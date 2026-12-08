@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1120">
+<title>محل موبيلات</title>
+<style>
+:root{
+  --bg:#0a1120;--bg2:#0d1728;--card:#141f33;--card2:#1a2740;--line:#24334d;
+  --ink:#e9f1fa;--ink2:#b3c2d6;--muted:#7d8ea6;
+  --accent:#2dd4bf;--accent-2:#14b8a6;--accent-ink:#052521;--accent-soft:rgba(45,212,191,.14);
+  --ok:#34d399;--ok-soft:rgba(52,211,153,.14);
+  --warn:#fbbf24;--warn-soft:rgba(251,191,36,.14);
+  --bad:#f87171;--bad-soft:rgba(248,113,113,.14);
+  --r:18px;--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 14px 30px -20px rgba(0,0,0,.9);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+body.locked{overflow:hidden}
+.top{position:sticky;top:0;z-index:20;background:rgba(10,17,32,.94);backdrop-filter:blur(12px);padding-bottom:4px}
+.top-in{max-width:560px;margin:0 auto;padding:14px 16px 2px}
+.shop{font-size:21px;font-weight:900;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.shop .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.lead{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px 12px 8px;max-width:560px;margin:0 auto}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{height:44px;display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);text-decoration:none;font-size:10px;font-weight:800;line-height:1.2;text-align:center;white-space:normal}
+.tabs a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 8px 20px -12px var(--accent)}
+.app{max-width:560px;margin:0 auto;padding:6px 14px 60px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:15px;padding:11px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.stat .k{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.25}
+.stat .v{font-size:15.5px;font-weight:900;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stat .v.teal{color:var(--accent)}
+.stats2 .stat .v{font-size:18px}
+.card{background:var(--card);border-radius:var(--r);padding:13px 14px;border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:9px}
+.tap{cursor:pointer}
+.tap:active{transform:scale(.995)}
+.row-b{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.t-main{font-weight:800;font-size:15px}
+.t-sub{font-size:12.5px;color:var(--ink2);margin-top:3px}
+.t-meta{font-size:11.5px;color:var(--muted);margin-top:6px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+.chip{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--ink2);white-space:nowrap;flex:none;border:1px solid var(--line)}
+.chip.info{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.filters{display:flex;flex-wrap:wrap;gap:7px;padding:0 0 10px}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-weight:800;font-size:12px;font-family:inherit}
+.filters button.on{background:var(--accent-soft);border-color:rgba(45,212,191,.4);color:var(--accent)}
+.row-srch{display:flex;gap:8px;margin-bottom:12px}
+.inp{width:100%;min-height:50px;border:1px solid var(--line);background:var(--card);border-radius:13px;padding:0 14px;color:var(--ink);outline:none;font-size:16px;font-family:inherit}
+.inp::placeholder{color:#5d6d85}
+.inp:focus{border-color:rgba(45,212,191,.6);box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:50px;padding:0 16px;border-radius:13px;border:1px solid transparent;
+  background:var(--card2);color:var(--ink);font-weight:800;font-size:15px;width:100%;font-family:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 24px -14px var(--accent)}
+.btn.ghost{background:var(--card);border-color:var(--line)}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.btn.sm{min-height:44px;font-size:13.5px;border-radius:12px}
+.btn.add{width:auto;flex:none;padding:0 14px;font-size:13.5px;gap:5px;min-height:50px}
+.field{margin-bottom:12px}
+.field>label{display:block;font-size:12px;color:var(--ink2);margin-bottom:6px;font-weight:800}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.seg{display:flex;gap:5px;background:#0c1526;padding:4px;border-radius:12px;border:1px solid var(--line)}
+.seg button{flex:1;min-height:42px;border:0;background:transparent;border-radius:9px;font-weight:800;color:var(--ink2);font-size:13.5px;font-family:inherit;cursor:pointer}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+.seg button:disabled{opacity:.35}
+.sheet-wrap{position:fixed;inset:0;z-index:60;background:rgba(4,8,16,.66);display:flex;align-items:flex-end;justify-content:center}
+.sheet-wrap[hidden]{display:none}
+.sheet{background:var(--bg2);width:100%;max-width:560px;max-height:92vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;
+  border-top:1px solid var(--line);animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(22px);opacity:.5}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line)}
+.sheet-title{font-size:17px;font-weight:900}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:16px;font-family:inherit;cursor:pointer}
+.sheet-body{padding:14px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom));z-index:90;background:#e9f1fa;color:#0a1120;
+  padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:800;max-width:88%;text-align:center;box-shadow:0 16px 40px -16px #000}
+.toast[hidden]{display:none}
+.tbl-card{background:var(--card);border-radius:var(--r);padding:12px 12px 4px;border:1px solid var(--line);box-shadow:var(--shadow)}
+table.inv{width:100%;border-collapse:collapse;table-layout:fixed}
+table.inv th{font-size:10px;color:var(--muted);font-weight:800;text-align:right;padding:0 0 7px;letter-spacing:.2px}
+table.inv th.c,table.inv td.c{text-align:center}
+table.inv td{padding:11px 0;border-top:1px solid var(--line);vertical-align:middle}
+table.inv td.c{font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:800;white-space:nowrap;color:var(--ink2);padding-inline:2px}
+table.inv tr[data-act]{cursor:pointer}
+table.inv tr[data-act]:active{opacity:.7}
+.nm{font-weight:800;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
+.kind{font-size:9px;font-weight:800;letter-spacing:0}
+.kind.d{color:var(--accent)}
+.kind.a{color:var(--muted)}
+.q0{color:var(--bad)!important}
+.q1{color:var(--warn)!important}
+.inv-imei{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{background:var(--card);border:1px dashed #2b3c58;border-radius:var(--r);padding:22px 16px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--ink2);font-size:14.5px;margin-bottom:4px}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 9px}
+.sec-t{font-size:13.5px;font-weight:900;color:var(--ink2)}
+.bar-row{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:11.5px;color:var(--ink2);font-weight:800}
+.bar-row .bar{flex:1;height:8px;border-radius:5px;background:#0c1526;overflow:hidden;border:1px solid var(--line)}
+.bar-row .bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.bar-row .bar i.g{background:#34d399}
+.bar-row b{font-variant-numeric:tabular-nums;min-width:72px;text-align:left;font-size:11.5px}
+.inv-shop{font-size:19px;font-weight:900;text-align:center}
+.inv-shop-p{font-size:12px;color:var(--muted);text-align:center;margin-top:3px}
+.inv-hr{border:0;border-top:1px dashed #33445f;margin:13px 0}
+.inv-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.inv-row.mut{color:var(--muted);font-size:11.5px}
+.inv-cust{margin-top:9px;font-size:13px;font-weight:800}
+.inv-tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+.inv-tbl td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+.inv-tbl td:last-child{text-align:left;white-space:nowrap;font-weight:900;font-variant-numeric:tabular-nums}
+.inv-tot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:2px solid var(--accent);font-size:16px;font-weight:900}
+.inv-w{font-size:11.5px;color:var(--ok);background:var(--ok-soft);border-radius:9px;padding:8px 10px;margin-top:10px;font-weight:800}
+.inv-f{text-align:center;font-size:11px;color:var(--muted);margin-top:14px}
+.note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
+.srch-n{font-size:11px;color:var(--muted);font-weight:800;margin:0 2px 8px;display:block}
+.banner{border-radius:14px;padding:11px 13px;font-size:12px;font-weight:700;margin-bottom:12px;line-height:1.55;text-align:right}
+.banner b{display:block;font-size:13px;margin-bottom:3px;font-weight:900}
+.banner.warn{background:var(--warn-soft);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+.banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid rgba(248,113,113,.3)}
+.licrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;font-size:12.5px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--line)}
+.licrow b{color:var(--ink);font-size:13px}
+.devcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;color:var(--accent)!important;font-size:14px!important}
+.bd-row{display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 0;border-top:1px solid var(--line)}
+.bd-row:first-of-type{border-top:0;padding-top:2px}
+.bd-row>span:first-child{font-weight:800;color:var(--ink2);flex:1}
+.bd-row .bd-c{color:var(--muted);font-size:11px;font-weight:700}
+.bd-row b{font-variant-numeric:tabular-nums;min-width:72px;text-align:left;font-size:12.5px}
+.lockrow{display:flex;align-items:center;gap:7px;margin-top:8px;background:#0c1526;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px}
+.lockrow .lock-l{color:var(--muted);font-weight:800;font-size:11px}
+.lockrow .lock-v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;color:var(--accent);flex:1;font-size:13px}
+.eye{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;font-size:11px;font-weight:800;padding:4px 9px;font-family:inherit;cursor:pointer}
+.last{background:#0c1526;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11.5px;font-weight:700;color:var(--muted);margin:10px 0}
+.last b{color:var(--ink);display:block;font-size:14px;margin-top:3px;font-weight:900}
+.slim{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:12px;font-weight:800;color:var(--muted)}
+.slim b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+@media(min-width:640px){.sheet-wrap{align-items:center;padding:22px}.sheet{border-radius:22px;max-height:86vh}}
+@media print{
+  body>*:not(#sheetWrap){display:none!important}
+  body{background:#fff}
+  #sheetWrap{position:static;display:block!important;background:#fff;padding:0}
+  #sheetWrap .sheet{box-shadow:none;border:0;border-radius:0;max-width:none;max-height:none;width:auto;background:#fff;color:#0f172a}
+  .sheet-head,.sheet-foot,.no-print{display:none!important}
+  .sheet-body{overflow:visible;padding:12mm 12mm}
+  .inv-shop,.inv-row,.inv-tot,.inv-cust,.inv-tbl td{color:#0f172a}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheetWrap" class="sheet-wrap" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+(function(){
+'use strict';
+
+/* ============ storage ============ */
+var KEY='mobile_shop_v1', mem=null, storageOK=true;
+function load(){
+  try{ var raw=localStorage.getItem(KEY); return raw?JSON.parse(raw):null; }
+  catch(e){ storageOK=false; return mem?JSON.parse(mem):null; }
+}
+function save(){
+  var raw=JSON.stringify(S);
+  mem=raw;
+  try{ localStorage.setItem(KEY,raw); }catch(e){ storageOK=false; }
+}
+
+/* ============ helpers ============ */
+var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function p2(n){return (n<10?'0':'')+n;}
+function fd(iso){var x=new Date(iso);return x.getDate()+' '+MONTHS[x.getMonth()];}
+function fdy(iso){var x=new Date(iso);return x.getDate()+' '+MONTHS[x.getMonth()]+' '+x.getFullYear();}
+function fdt(iso){var x=new Date(iso);return fdy(iso)+' · '+p2(x.getHours())+':'+p2(x.getMinutes());}
+var nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+var nf2=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+function num(n){n=Number(n)||0;return Number.isInteger(n)?nf0.format(n):nf2.format(n);}
+function egp(n){return num(n)+' جنيه';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function todayISO(){var x=new Date();x.setHours(12,0,0,0);return x.toISOString();}
+function sameDay(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate();}
+function sameMonth(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth();}
+function addMonths(iso,m){var x=new Date(iso);x.setMonth(x.getMonth()+Number(m));return x.toISOString();}
+function daysLeft(iso){return Math.ceil((new Date(iso)-new Date())/86400000);}
+var toastT;
+function toast(m){var el=document.getElementById('toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},2400);}
+var LOW=2;
+function isLow(it){return it.type==='acc'?it.qty<=LOW:it.qty<=0;}
+
+/* ============ sample data ============ */
+function seed(){
+  var now=new Date();
+  function back(off,h,m){var x=new Date(now);x.setDate(x.getDate()-off);x.setHours(h,m,0,0);return x.toISOString();}
+  function dev(o){o.type='device';if(o.qty==null)o.qty=1;o.id=uid();return o;}
+  function acc(o){o.type='acc';o.id=uid();return o;}
+  var items=[
+    dev({name:'iPhone 15',brand:'Apple',storage:'256GB',color:'أسود',cond:'new',imei:'356789104561230',buy:52000,sell:57500,supplier:'الشركة المصرية للتوزيع',dateIn:back(1,12,30)}),
+    dev({name:'Galaxy A55',brand:'Samsung',storage:'128GB',color:'أزرق فاتح',cond:'new',imei:'356789104561231',buy:16800,sell:18900,supplier:'الشركة المصرية للتوزيع',dateIn:back(3,11,10)}),
+    dev({name:'Redmi Note 13',brand:'Xiaomi',storage:'128GB',color:'رمادي',cond:'new',imei:'356789104561232',buy:8700,sell:9900,supplier:'موبايل ستورز',dateIn:back(3,16,40)}),
+    dev({name:'A78',brand:'Oppo',storage:'128GB',color:'أخضر',cond:'new',imei:'356789104561233',buy:9100,sell:10500,supplier:'موبايل ستورز',dateIn:back(5,13,5)}),
+    dev({name:'iPhone 12',brand:'Apple',storage:'64GB',color:'أبيض',cond:'used',imei:'356789104561234',buy:14500,sell:17500,supplier:'عمرو تجارة',dateIn:back(6,17,20)}),
+    dev({name:'Galaxy S21',brand:'Samsung',storage:'128GB',color:'رمادي',cond:'used',imei:'356789104561235',buy:11000,sell:13500,supplier:'عمرو تجارة',dateIn:back(8,12,0)}),
+    dev({name:'iPhone 13',brand:'Apple',storage:'128GB',color:'أزرق',cond:'used',imei:'356789104561236',buy:27500,sell:31000,supplier:'النور موبايل',dateIn:back(4,10,45),qty:0}),
+    acc({name:'كفر سيليكون شفاف',storage:'',color:'',cond:'new',imei:'',buy:60,sell:150,supplier:'سوق العتبة',dateIn:back(9,10,0),qty:14}),
+    acc({name:'شاشة حماية زجاج',storage:'',color:'',cond:'new',imei:'',buy:35,sell:100,supplier:'سوق العتبة',dateIn:back(9,10,5),qty:2}),
+    acc({name:'شاحن سريع 20W',storage:'',color:'',cond:'new',imei:'',buy:240,sell:380,supplier:'التوحيد للإكسسوار',dateIn:back(9,10,10),qty:7}),
+    acc({name:'كابل Type-C',storage:'',color:'',cond:'new',imei:'',buy:40,sell:90,supplier:'التوحيد للإكسسوار',dateIn:back(9,10,15),qty:18}),
+    acc({name:'سماعة بلوتوث',storage:'',color:'',cond:'new',imei:'',buy:420,sell:650,supplier:'التوحيد للإكسسوار',dateIn:back(9,10,20),qty:5}),
+    acc({name:'باور بانك 10000mAh',storage:'',color:'',cond:'new',imei:'',buy:480,sell:750,supplier:'التوحيد للإكسسوار',dateIn:back(9,10,25),qty:1})
+  ];
+  var iphone13=items[6], charger=items[9];
+  var sales=[
+    {id:uid(),serial:'INV-1001',date:back(0,13,20),kind:'device',itemId:iphone13.id,title:'Apple iPhone 13',sub:'128GB · أزرق · مستعمل',imei:iphone13.imei,qty:1,price:31000,cost:27500,profit:3500,customer:'أحمد سامي',phone:'01001234567',payment:'cash',warranty:3},
+    {id:uid(),serial:'INV-1002',date:back(2,17,5),kind:'acc',itemId:charger.id,title:'شاحن سريع 20W',sub:'إكسسوار',imei:'',qty:1,price:380,cost:240,profit:140,customer:'منى عبد الله',phone:'01122334455',payment:'cash',warranty:0}
+  ];
+  var repairs=[
+    {id:uid(),customer:'محمود فتحي',phone:'01233445566',device:'iPhone 11',imei:'356789104560999',fault:'شاشة مكسورة ومحتاجة تغيير',status:'in_progress',price:1800,dateIn:back(2,10,15),dateOut:'',lockType:'pin',lockCode:'1985'}
+  ];
+  var services=[
+    {id:uid(),type:'فواتير',channel:'كاش',ref:'1234567890',opRef:'',amount:340,fee:5,date:back(0,11,5)},
+    {id:uid(),type:'شحن رصيد',channel:'فودافون كاش',ref:'01001234567',opRef:'VF88231',amount:100,fee:3,date:back(0,12,40)},
+    {id:uid(),type:'تحويل فلوس',channel:'إنستا باي',ref:'01122334455',opRef:'IP-4471',amount:750,fee:7,date:back(1,18,20)}
+  ];
+  return {shop:{name:'موبايلات النور',phone:'01001234567'},items:items,sales:sales,repairs:repairs,services:services,seq:1003,seeded:true,meta:{lastBackupAt:null}};
+}
+function emptyDB(){
+  return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
+}
+
+var S=load();
+if(!S||!S.items){ S=seed(); save(); }
+['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
+if(!S.shop) S.shop={name:'محل موبيلات',phone:''};
+if(!S.seq) S.seq=1001;
+if(!S.meta) S.meta={lastBackupAt:null};
+S.services.forEach(function(x){
+  if(!x.type){ x.type = (x.service==='كاش')?'شحن رصيد':'فواتير'; x.channel = (x.service==='فوري')?'كاش':(x.service||'كاش'); x.opRef = x.opRef||''; }
+});
+S.repairs.forEach(function(r){ if(!r.lockType){ r.lockType='none'; r.lockCode=''; } });
+
+/* ============ router ============ */
+var UI={route:'inv',invQ:'',filter:'all',warrQ:'',repFilter:'all',repQ:'',svcFilter:'all',revealed:{}};
+var TABS=[['inv','المخزون'],['sales','المبيعات'],['repair','الصيانة'],['fawry','خدمات فوري'],['backup','احتياطي'],['settings','الإعدادات']];
+var TITLES={inv:'المخزون',sales:'المبيعات',repair:'الصيانة',fawry:'خدمات فوري',backup:'النسخة الاحتياطية',settings:'الإعدادات'};
+var LEADS={inv:'الأجهزة والإكسسوارات في مكان واحد. البيانات محفوظة على جهازك.',
+  sales:'الفواتير ومكسب الشهر والضمان، كله من شاشة واحدة.',
+  repair:'أجهزة العملاء اللي في الصيانة وحالتها.',
+  fawry:'الخدمات اللي بتقبضها للعملاء والرسوم وتوتال اليوم.',
+  backup:'نسخة من بياناتك ترجعها في أي وقت، ووقت آخر نسخة.',
+  settings:'اسم المحل وبياناتك، والتحكم في البيانات.'};
+
+function route(){
+  var h=(location.hash||'').replace('#','');
+  UI.route=TITLES[h]?h:'inv';
+  render();
+  window.scrollTo(0,0);
+}
+function render(){
+  var r=UI.route;
+  var tabs=TABS.map(function(t){return '<a href="#'+t[0]+'" class="'+(t[0]===r?'on':'')+'">'+t[1]+'</a>';}).join('');
+  document.getElementById('app').innerHTML=
+    '<header class="top"><div class="top-in"><div class="shop"><span class="dot"></span>'+esc(S.shop.name||'محل موبيلات')+'</div>'+
+    '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
+    '<main class="app">'+licBanner()+screen(r)+'</main>';
+  if(r==='inv') applyInv();
+  if(r==='sales') applyWarr();
+  if(r==='repair') applyRep();
+}
+
+function licBanner(){
+  var L=licState();
+  if(L.ok) return '';
+  if(L.locked) return '<div class="banner bad"><b>انتهت فترة التجربة</b>البيانات كلها موجودة زي ما هي. فعّل النسخة من الإعدادات عشان تكمل تسجيل بيع أو صيانة.</div>';
+  return '<div class="banner warn"><b>نسخة تجريبية · باقي '+L.days+' يوم</b>بعد كده هتقف شاشات الإدخال لحد ما تفعّل النسخة من الإعدادات.</div>';
+}
+
+/* ============ inventory ============ */
+function itemLabel(it){ return it.type==='device' ? ((it.brand?it.brand+' ':'')+it.name) : it.name; }
+function itemSub(it){
+  if(it.type==='device') return [it.storage,it.color,it.cond==='new'?'جديد':'مستعمل'].filter(Boolean).join(' · ');
+  return 'إكسسوار';
+}
+function screenInv(){
+  var items=S.items, avail=items.filter(function(i){return i.qty>0;});
+  var capital=items.reduce(function(a,i){return a+i.qty*i.buy;},0);
+  var low=items.filter(isLow).length;
+  var rows=items.slice().sort(function(a,b){return (b.dateIn||'').localeCompare(a.dateIn||'');}).map(function(it){
+    var q=esc((itemLabel(it)+' '+(it.imei||'')+' '+itemSub(it)).toLowerCase());
+    var meta=it.type==='device'?itemSub(it):(it.supplier||'');
+    return '<tr data-act="item-sheet" data-id="'+it.id+'" data-kind="'+it.type+'" data-low="'+(isLow(it)?1:0)+'" data-q="'+q+'">'+
+      '<td><div class="nm">'+esc(itemLabel(it))+'</div>'+
+      (it.imei?'<div class="inv-imei">'+esc(it.imei)+'</div>':'')+
+      (meta?'<div class="inv-imei">'+esc(meta)+'</div>':'')+'</td>'+
+      '<td class="c"><span class="kind '+(it.type==='device'?'d':'a')+'">'+(it.type==='device'?'جهاز':'إكسسوار')+'</span></td>'+
+      '<td class="c '+(it.qty===0?'q0':(isLow(it)?'q1':''))+'">'+it.qty+'</td>'+
+      '<td class="c">'+num(it.buy)+'</td><td class="c" style="color:var(--accent)">'+num(it.sell)+'</td></tr>';
+  }).join('');
+  var filt=[['all','الكل'],['device','أجهزة'],['acc','إكسسوارات'],['low','مخزون قليل']].map(function(f){
+    return '<button data-act="filter" data-f="'+f[0]+'" class="'+(UI.filter===f[0]?'on':'')+'">'+f[1]+'</button>';}).join('');
+  return '<div class="stats3">'+
+    '<div class="stat"><div class="k">أصناف متاحة</div><div class="v teal">'+avail.length+'</div></div>'+
+    '<div class="stat"><div class="k">قيمة المخزون</div><div class="v">'+num(capital)+'</div></div>'+
+    '<div class="stat"><div class="k">مخزون قليل</div><div class="v" style="color:var(--warn)">'+low+'</div></div>'+
+    '</div>'+
+    '<div class="row-srch"><input id="invSearch" class="inp" placeholder="دوّر بالاسم أو الـIMEI" value="'+esc(UI.invQ)+'" autocomplete="off">'+
+    '<button class="btn primary add" data-act="add-item">+ إضافة صنف</button></div>'+
+    '<div class="filters" id="invFilters">'+filt+'</div>'+
+    (items.length?'<div class="tbl-card"><table class="inv"><colgroup><col style="width:42%"><col style="width:15%"><col style="width:10%"><col style="width:16.5%"><col style="width:16.5%"></colgroup><thead><tr><th>الصنف</th><th class="c">النوع</th><th class="c">الكمية</th><th class="c">شراء</th><th class="c">بيع</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="srch-n" id="invCount"></div><div class="note">الأسعار بالجنيه المصري. الكمية بالأحمر يعني خلص، وبالأصفر مخزون قليل. اضغط على أي صنف عشان تعدله.</div>'
+      :'<div class="empty"><b>المخزون فاضي</b>اضغط "إضافة صنف" وابدأ تدخل الأجهزة والإكسسوارات.</div>');
+}
+function applyInv(){
+  var q=(UI.invQ||'').trim().toLowerCase(), shown=0, total=0;
+  document.querySelectorAll('table.inv tbody tr').forEach(function(tr){
+    total++;
+    var okQ=!q||(tr.getAttribute('data-q')||'').indexOf(q)>=0;
+    var okF=UI.filter==='all'||tr.getAttribute('data-kind')===UI.filter||(UI.filter==='low'&&tr.getAttribute('data-low')==='1');
+    var vis=okQ&&okF;
+    tr.hidden=!vis;
+    if(vis)shown++;
+  });
+  var c=document.getElementById('invCount');
+  if(c)c.textContent='بيبان '+shown+' من '+total+' صنف';
+}
+function itemSheet(id){
+  var it=id?S.items.filter(function(x){return x.id===id;})[0]:null;
+  var isDev=!it||it.type==='device';
+  var td=new Date(); td.setHours(12,0,0,0);
+  var dIn=it&&it.dateIn?new Date(it.dateIn):td;
+  var dVal=dIn.getFullYear()+'-'+p2(dIn.getMonth()+1)+'-'+p2(dIn.getDate());
+  openSheet('<form id="itemForm" data-id="'+(it?it.id:'')+'" novalidate>'+
+    '<div class="sheet-head"><div class="sheet-title">'+(it?'تعديل صنف':'إضافة صنف')+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+    '<div class="sheet-body">'+
+    '<div class="field"><label>النوع</label><div class="seg" data-seg="type">'+
+      '<button type="button" data-val="device" class="'+(isDev?'on':'')+'">جهاز</button>'+
+      '<button type="button" data-val="acc" class="'+(!isDev?'on':'')+'">إكسسوار</button></div>'+
+      '<input type="hidden" name="type" value="'+(isDev?'device':'acc')+'"></div>'+
+    '<div class="field"><label>الصنف</label><input class="inp" name="name" value="'+(it?esc(it.name):'')+'" placeholder="مثال: iPhone 13 أو كابل Type-C"></div>'+
+    '<div id="devFields" '+(isDev?'':'hidden')+'>'+
+      '<div class="grid2"><div class="field"><label>الماركة</label><input class="inp" name="brand" value="'+(it?esc(it.brand||''):'')+'" placeholder="Apple"></div>'+
+      '<div class="field"><label>السعة</label><input class="inp" name="storage" value="'+(it?esc(it.storage||''):'')+'" placeholder="128GB"></div></div>'+
+      '<div class="grid2"><div class="field"><label>اللون</label><input class="inp" name="color" value="'+(it?esc(it.color||''):'')+'" placeholder="أسود"></div>'+
+      '<div class="field"><label>الحالة</label><div class="seg" data-seg="cond">'+
+        '<button type="button" data-val="new" class="'+(!it||it.cond==='new'?'on':'')+'">جديد</button>'+
+        '<button type="button" data-val="used" class="'+(it&&it.cond==='used'?'on':'')+'">مستعمل</button></div>'+
+        '<input type="hidden" name="cond" value="'+(it?it.cond:'new')+'"></div></div>'+
+      '<div class="field"><label>IMEI</label><input class="inp" name="imei" inputmode="numeric" value="'+(it?esc(it.imei||''):'')+'" placeholder="15 رقم"></div>'+
+    '</div>'+
+    '<div class="field" id="qtyField" '+(!isDev?'':'hidden')+'><label>الكمية</label><input class="inp" name="qty" inputmode="numeric" value="'+(it&&!isDev?it.qty:1)+'"></div>'+
+    '<div class="grid2"><div class="field"><label>سعر الشراء</label><input class="inp" name="buy" inputmode="decimal" value="'+(it?it.buy:'')+'" placeholder="0"></div>'+
+    '<div class="field"><label>سعر البيع</label><input class="inp" name="sell" inputmode="decimal" value="'+(it?it.sell:'')+'" placeholder="0"></div></div>'+
+    '<div class="grid2"><div class="field"><label>المورد</label><input class="inp" name="supplier" value="'+(it?esc(it.supplier||''):'')+'" placeholder="اسم المورد"></div>'+
+    '<div class="field"><label>تاريخ الدخول</label><input class="inp" name="dateIn" type="date" value="'+dVal+'"></div></div>'+
+    '</div>'+
+    '<div class="sheet-foot"><button class="btn primary" type="submit">'+(it?'حفظ التعديل':'إضافة الصنف')+'</button>'+
+    (it?'<button class="btn danger" type="button" data-act="del-item" data-id="'+it.id+'">حذف الصنف</button>':'')+'</div></form>');
+}
+
+/* ============ sales ============ */
+function screenSales(){
+  var now=new Date();
+  var today=S.sales.filter(function(s){return sameDay(s.date,now);});
+  var month=S.sales.filter(function(s){return sameMonth(s.date,now);});
+  function sum(a,k){return a.reduce(function(x,y){return x+(Number(y[k])||0);},0);}
+  var stockVal=S.items.reduce(function(a,i){return a+i.qty*i.buy;},0);
+  var feeMonth=S.services.filter(function(x){return sameMonth(x.date,now);}).reduce(function(a,x){return a+(Number(x.fee)||0);},0);
+  var feeToday=S.services.filter(function(x){return sameDay(x.date,now);}).reduce(function(a,x){return a+(Number(x.fee)||0);},0);
+  var inv=S.sales.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+  var invHtml=inv.length?inv.map(function(s){
+    return '<div class="card tap" data-act="view-sale" data-id="'+s.id+'">'+
+      '<div class="row-b"><div class="t-main">'+esc(s.title)+'</div><div class="chip info">'+esc(s.serial)+'</div></div>'+
+      '<div class="t-sub">'+esc(s.customer)+(s.phone?' · '+esc(s.phone):'')+'</div>'+
+      '<div class="row-b" style="margin-top:8px"><span class="t-meta">'+fdt(s.date)+' · '+(s.payment==='cash'?'كاش':'تقسيط')+'</span>'+
+      '<b style="font-variant-numeric:tabular-nums">'+egp(s.price)+'</b></div></div>';
+  }).join(''):'<div class="empty"><b>مفيش فواتير لسه</b>اضغط "بيع جديد" وسجّل أول عملية.</div>';
+
+  var warr=S.sales.filter(function(s){return s.kind==='device'&&Number(s.warranty)>0;})
+    .sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+  var warrHtml=warr.length?warr.map(function(s){
+    var end=addMonths(s.date,s.warranty), left=daysLeft(end);
+    var chip=left<0?'<span class="chip bad">انتهى</span>':(left<=30?'<span class="chip warn">باقي '+left+' يوم</span>':'<span class="chip ok">باقي '+left+' يوم</span>');
+    return '<div class="card" data-w="'+esc((s.title+' '+s.imei+' '+s.customer).toLowerCase())+'">'+
+      '<div class="row-b"><div class="t-main">'+esc(s.title)+'</div>'+chip+'</div>'+
+      '<div class="inv-imei">IMEI '+esc(s.imei||'غير مسجل')+'</div>'+
+      '<div class="t-meta">'+esc(s.customer)+' · اتباع '+fd(s.date)+' · الضمان لحد '+fdy(end)+'</div></div>';
+  }).join(''):'<div class="empty"><b>مفيش ضمانات</b>لما تبيع جهاز بضمان هيظهر هنا مع تاريخ انتهاء الضمان.</div>';
+
+  return '<div class="stats2">'+
+    '<div class="stat"><div class="k">مبيعات النهارده</div><div class="v teal">'+egp(sum(today,'price'))+'</div></div>'+
+    '<div class="stat"><div class="k">مبيعات الشهر</div><div class="v">'+egp(sum(month,'price'))+'</div></div>'+
+    '<div class="stat"><div class="k">مكسب الأجهزة</div><div class="v" style="color:var(--ok)">'+egp(sum(month,'profit'))+'</div></div>'+
+    '<div class="stat"><div class="k">مكسب فوري</div><div class="v" style="color:var(--ok)">'+egp(feeMonth)+'</div></div>'+
+    '</div>'+
+    '<div class="slim"><span>قيمة المخزون بسعر الشراء</span><b>'+egp(stockVal)+'</b></div>'+
+    '<div class="slim"><span>رسوم فوري النهارده</span><b>'+egp(feeToday)+'</b></div>'+
+    '<button class="btn primary" data-act="new-sale" style="margin-bottom:6px">+ بيع جديد</button>'+
+    '<div class="sec"><div class="sec-t">الفواتير ('+S.sales.length+')</div></div>'+invHtml+
+    '<div class="sec"><div class="sec-t">الضمان</div></div>'+
+    '<input id="warrSearch" class="inp" placeholder="دوّر بـ IMEI أو اسم العميل" value="'+esc(UI.warrQ)+'" autocomplete="off" style="margin-bottom:10px">'+
+    '<div id="warrList">'+warrHtml+'</div>';
+}
+function applyWarr(){
+  var q=(UI.warrQ||'').trim().toLowerCase();
+  document.querySelectorAll('#warrList .card[data-w]').forEach(function(el){
+    el.hidden=!!q&&(el.getAttribute('data-w')||'').indexOf(q)<0;
+  });
+}
+function saleSheet(){
+  var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0;});
+  var accs=S.items.filter(function(i){return i.type==='acc'&&i.qty>0;});
+  if(!devs.length&&!accs.length){toast('مفيش أصناف متاحة في المخزون');return;}
+  var start=devs.length?'device':'acc';
+  openSheet('<form id="saleForm" novalidate>'+
+    '<div class="sheet-head"><div class="sheet-title">بيع جديد</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+    '<div class="sheet-body">'+
+    '<div class="field"><label>النوع</label><div class="seg" data-seg="kind">'+
+      '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'" '+(devs.length?'':'disabled')+'>جهاز</button>'+
+      '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
+      '<input type="hidden" name="kind" value="'+start+'"></div>'+
+    '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select></div>'+
+    '<div class="grid2"><div class="field"><label>سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
+    '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
+    '<div class="grid2"><div class="field"><label>اسم العميل</label><input class="inp" name="customer" placeholder="عميل نقدي"></div>'+
+    '<div class="field"><label>رقم الموبايل</label><input class="inp" name="phone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div>'+
+    '<div class="field"><label>طريقة الدفع</label><div class="seg" data-seg="payment">'+
+      '<button type="button" data-val="cash" class="on">كاش</button>'+
+      '<button type="button" data-val="installment">تقسيط</button></div>'+
+      '<input type="hidden" name="payment" value="cash"></div>'+
+    '<div class="field"><label>الضمان</label><select class="inp" name="warranty" id="saleWarr">'+
+      '<option value="0">بدون ضمان</option><option value="3">3 شهور</option><option value="6">6 شهور</option>'+
+      '<option value="12">سنة</option><option value="24">سنتين</option></select></div>'+
+    '</div><div class="sheet-foot"><button class="btn primary" type="submit">إصدار الفاتورة</button></div></form>');
+  fillSaleItems(start);
+}
+function fillSaleItems(kind){
+  var sel=document.getElementById('saleItem'); if(!sel)return;
+  var qtyWrap=document.getElementById('qtyWrap');
+  if(kind==='device'){
+    var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0;});
+    sel.innerHTML=devs.length?devs.map(function(d){
+      var tail=(d.imei||'').slice(-6);
+      return '<option value="'+d.id+'" data-price="'+d.sell+'" data-cond="'+d.cond+'">'+esc(itemLabel(d))+(d.storage?' · '+esc(d.storage):'')+(tail?' · '+tail:'')+'</option>';
+    }).join(''):'<option value="">مفيش أجهزة</option>';
+    if(qtyWrap)qtyWrap.hidden=true;
+  } else {
+    var accs=S.items.filter(function(i){return i.type==='acc'&&i.qty>0;});
+    sel.innerHTML=accs.length?accs.map(function(a){
+      return '<option value="'+a.id+'" data-price="'+a.sell+'" data-max="'+a.qty+'">'+esc(a.name)+' (متاح '+a.qty+')</option>';
+    }).join(''):'<option value="">مفيش إكسسوارات</option>';
+    if(qtyWrap)qtyWrap.hidden=false;
+  }
+  onSaleItem();
+}
+function onSaleItem(){
+  var sel=document.getElementById('saleItem'), price=document.getElementById('salePrice'), warr=document.getElementById('saleWarr');
+  if(!sel||!price)return;
+  var opt=sel.options[sel.selectedIndex];
+  if(opt&&opt.getAttribute('data-price')!=null)price.value=opt.getAttribute('data-price');
+  var kind=document.querySelector('#saleForm input[name=kind]');
+  if(warr){
+    if(kind&&kind.value==='device') warr.value=(opt&&opt.getAttribute('data-cond')==='used')?'3':'12';
+    else warr.value='0';
+  }
+}
+function invoiceSheet(id){
+  var s=S.sales.filter(function(x){return x.id===id;})[0]; if(!s)return;
+  var end=Number(s.warranty)>0?addMonths(s.date,s.warranty):null;
+  openSheet('<div class="sheet-head no-print"><div class="sheet-title">الفاتورة</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+    '<div class="sheet-body"><div class="inv">'+
+    '<div class="inv-shop">'+esc(S.shop.name||'اسم المحل')+'</div>'+
+    '<div class="inv-shop-p">'+(S.shop.phone?'ت: '+esc(S.shop.phone):'موبايلات وإكسسوارات')+'</div>'+
+    '<hr class="inv-hr">'+
+    '<div class="inv-row"><span>فاتورة رقم</span><b>'+esc(s.serial)+'</b></div>'+
+    '<div class="inv-row mut"><span>'+fdt(s.date)+'</span><span>'+(s.payment==='cash'?'كاش':'تقسيط')+'</span></div>'+
+    '<div class="inv-cust">العميل: '+esc(s.customer)+(s.phone?' · '+esc(s.phone):'')+'</div>'+
+    '<table class="inv-tbl"><tr><td>'+esc(s.title)+(s.sub?'<div class="inv-imei" style="color:#64748b">'+esc(s.sub)+'</div>':'')+
+      (s.imei?'<div class="inv-imei" style="color:#64748b">IMEI '+esc(s.imei)+'</div>':'')+'</td><td>'+s.qty+' × '+num(s.price)+'</td></tr></table>'+
+    '<div class="inv-tot"><span>الإجمالي</span><span>'+egp(s.price)+'</span></div>'+
+    (end?'<div class="inv-w">الضمان لحد '+fdy(end)+'</div>':'')+
+    '<div class="inv-f">شكراً لتعاملكم معانا · الأسعار بالجنيه المصري</div>'+
+    '</div></div>'+
+    '<div class="sheet-foot no-print"><button class="btn primary" data-act="print">طباعة</button>'+
+    '<button class="btn ghost" data-act="close-sheet">تم</button></div>');
+}
+
+/* ============ repairs ============ */
+var REPAIR_ST=['received','in_progress','done','delivered'];
+var REPAIR_LB={received:'تم الاستلام',in_progress:'جاري العمل',done:'خلص',delivered:'اتسلم'};
+var REPAIR_CH={received:'info',in_progress:'warn',done:'ok',delivered:''};
+var REPAIR_SH={received:'مستلم',in_progress:'جاري',done:'خلص',delivered:'اتسلم'};
+var LOCK_TYPES=[['none','بدون'],['pin','رقم سري'],['pattern','نمط'],['bio','بصمة/وش']];
+function lockLabel(t){var o='بدون';LOCK_TYPES.forEach(function(x){if(x[0]===t)o=x[1];});return o;}
+function lockRow(r){
+  if(!r.lockType||r.lockType==='none'||!r.lockCode)return '';
+  var on=!!UI.revealed[r.id];
+  return '<div class="lockrow"><span class="lock-l">'+lockLabel(r.lockType)+'</span>'+
+    '<b class="lock-v">'+(on?esc(r.lockCode):'••••••')+'</b>'+
+    '<button type="button" class="eye" data-act="reveal" data-id="'+r.id+'">'+(on?'إخفاء':'إظهار')+'</button></div>';
+}
+function screenRepair(){
+  var now=new Date();
+  var active=S.repairs.filter(function(r){return r.status==='received'||r.status==='in_progress';});
+  var ready=S.repairs.filter(function(r){return r.status==='done';});
+  var monthIn=S.repairs.filter(function(r){return r.status==='delivered'&&sameMonth(r.dateOut||r.dateIn,now);});
+  var monthSum=monthIn.reduce(function(a,r){return a+(Number(r.price)||0);},0);
+  var list=S.repairs.slice().sort(function(a,b){return (b.dateIn||'').localeCompare(a.dateIn||'');})
+    .filter(function(r){return UI.repFilter==='all'||r.status===UI.repFilter;});
+  var rows=list.length?list.map(function(r){
+    var q=esc((r.customer+' '+(r.phone||'')+' '+r.device+' '+(r.imei||'')+' '+(r.fault||'')+' '+(r.lockCode||'')).toLowerCase());
+    return '<div class="card tap" data-act="repair-sheet" data-id="'+r.id+'" data-q="'+q+'">'+
+      '<div class="row-b"><div class="t-main">'+esc(r.device)+'</div><span class="chip '+(REPAIR_CH[r.status]||'')+'">'+REPAIR_LB[r.status]+'</span></div>'+
+      '<div class="t-sub">'+esc(r.fault||'')+'</div>'+
+      lockRow(r)+
+      '<div class="row-b" style="margin-top:8px"><span class="t-meta">'+esc(r.customer)+' · '+esc(r.phone||'')+' · دخل '+fd(r.dateIn)+'</span>'+
+      '<b style="font-variant-numeric:tabular-nums">'+egp(r.price)+'</b></div></div>';
+  }).join(''):'<div class="empty"><b>مفيش أجهزة هنا</b>غيّر الفلتر أو سجّل صيانة جديدة.</div>';
+  var chips=[['all','الكل']].concat(REPAIR_ST.map(function(x){return [x,REPAIR_SH[x]];}))
+    .map(function(f){return '<button data-act="rep-filter" data-f="'+f[0]+'" class="'+(UI.repFilter===f[0]?'on':'')+'">'+f[1]+'</button>';}).join('');
+  return '<div class="stats3">'+
+    '<div class="stat"><div class="k">في الورشة</div><div class="v" style="color:var(--warn)">'+active.length+'</div></div>'+
+    '<div class="stat"><div class="k">جاهز للتسليم</div><div class="v teal">'+ready.length+'</div></div>'+
+    '<div class="stat"><div class="k">دخل الشهر</div><div class="v">'+num(monthSum)+'</div></div>'+
+    '</div>'+
+    '<button class="btn primary" data-act="new-repair" style="margin-bottom:10px">+ صيانة جديدة</button>'+
+    '<input id="repSearch" class="inp" placeholder="دوّر باسم العميل أو الجهاز أو الباسورد" value="'+esc(UI.repQ)+'" autocomplete="off" style="margin-bottom:10px">'+
+    '<div class="filters">'+chips+'</div>'+rows;
+}
+function applyRep(){
+  var q=(UI.repQ||'').trim().toLowerCase();
+  document.querySelectorAll('#app .card[data-q]').forEach(function(el){
+    el.hidden=!!q&&(el.getAttribute('data-q')||'').indexOf(q)<0;
+  });
+}
+function repairSheet(id){
+  var r=id?S.repairs.filter(function(x){return x.id===id;})[0]:null;
+  var td=new Date();td.setHours(12,0,0,0);
+  function dv(iso){var x=iso?new Date(iso):td;return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate());}
+  var st=r?r.status:'received';
+  var lk=r?(r.lockType||'none'):'none';
+  return openSheet('<form id="repairForm" data-id="'+(r?r.id:'')+'" novalidate>'+
+    '<div class="sheet-head"><div class="sheet-title">'+(r?'تفاصيل الصيانة':'صيانة جديدة')+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+    '<div class="sheet-body">'+
+    '<div class="grid2"><div class="field"><label>اسم العميل</label><input class="inp" name="customer" value="'+(r?esc(r.customer):'')+'" placeholder="اسم العميل"></div>'+
+    '<div class="field"><label>الموبايل</label><input class="inp" name="phone" inputmode="tel" value="'+(r?esc(r.phone||''):'')+'" placeholder="01xxxxxxxxx"></div></div>'+
+    '<div class="grid2"><div class="field"><label>الجهاز</label><input class="inp" name="device" value="'+(r?esc(r.device):'')+'" placeholder="iPhone 11"></div>'+
+    '<div class="field"><label>IMEI</label><input class="inp" name="imei" inputmode="numeric" value="'+(r?esc(r.imei||''):'')+'" placeholder="اختياري"></div></div>'+
+    '<div class="field"><label>العطل</label><input class="inp" name="fault" value="'+(r?esc(r.fault||''):'')+'" placeholder="شاشة مكسورة، بطارية..."></div>'+
+    '<div class="field"><label>نوع القفل</label><div class="seg" data-seg="lockType">'+
+      LOCK_TYPES.map(function(x){return '<button type="button" data-val="'+x[0]+'" class="'+(lk===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+
+      '</div><input type="hidden" name="lockType" value="'+lk+'"></div>'+
+    '<div class="field"><label>الباسورد أو الرمز</label><input class="inp" name="lockCode" value="'+(r?esc(r.lockCode||''):'')+'" placeholder="مثال: 1985 أو L-2-5-8" autocomplete="off"></div>'+
+    '<div class="field"><label>السعر</label><input class="inp" name="price" inputmode="decimal" value="'+(r?r.price:'')+'" placeholder="0"></div>'+
+    '<div class="field"><label>الحالة</label><div class="seg" data-seg="status">'+
+      REPAIR_ST.map(function(x){return '<button type="button" data-val="'+x+'" class="'+(st===x?'on':'')+'">'+REPAIR_LB[x]+'</button>';}).join('')+
+      '</div><input type="hidden" name="status" value="'+st+'"></div>'+
+    '<div class="grid2"><div class="field"><label>تاريخ الاستلام</label><input class="inp" name="dateIn" type="date" value="'+dv(r?r.dateIn:null)+'"></div>'+
+    '<div class="field"><label>تاريخ التسليم</label><input class="inp" name="dateOut" type="date" value="'+(r&&r.dateOut?dv(r.dateOut):'')+'"></div></div>'+
+    '<div class="note">الباسورد بيظهر مخفي في الكارت، ومش بيطلع في أي فاتورة مطبوعة.</div>'+
+    '</div><div class="sheet-foot"><button class="btn primary" type="submit">'+(r?'حفظ':'إضافة الصيانة')+'</button>'+
+    (r?'<button class="btn danger" type="button" data-act="del-repair" data-id="'+r.id+'">حذف</button>':'')+'</div></form>');
+}
+
+/* ============ fawry services ============ */
+var SVC_TYPES=['شحن رصيد','فواتير','تحويل فلوس','استلام فلوس'];
+var SVC_CHANNELS=['فودافون كاش','إتصالات كاش','أورنج كاش','وي باي','إنستا باي','كاش'];
+function screenFawry(){
+  var now=new Date();
+  var today=S.services.filter(function(x){return sameDay(x.date,now);});
+  function sum(a,k){return a.reduce(function(x,y){return x+(Number(y[k])||0);},0);}
+  var bd=SVC_TYPES.map(function(t){
+    var rows=today.filter(function(x){return x.type===t;});
+    return '<div class="bd-row"><span>'+t+'</span><span class="bd-c">'+rows.length+' عملية</span><b>'+egp(sum(rows,'amount'))+'</b></div>';
+  }).join('');
+  var chips=[['all','الكل']].concat(SVC_TYPES.map(function(t){return [t,t];}))
+    .map(function(f){return '<button data-act="svc-filter" data-f="'+f[0]+'" class="'+(UI.svcFilter===f[0]?'on':'')+'">'+f[1]+'</button>';}).join('');
+  var list=S.services.filter(function(x){return UI.svcFilter==='all'||x.type===UI.svcFilter;})
+    .sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+  var rows=list.length?list.map(function(x){
+    return '<div class="card tap" data-act="svc-sheet" data-id="'+x.id+'">'+
+      '<div class="row-b"><div class="t-main">'+esc(x.type)+'</div><b style="font-variant-numeric:tabular-nums">'+egp(x.amount)+'</b></div>'+
+      '<div class="row-b" style="margin-top:7px"><span class="chip info">'+esc(x.channel)+'</span>'+
+      '<span class="t-meta">'+esc(x.ref||'')+' · '+fdt(x.date)+'</span></div>'+
+      '<div class="t-meta">رسوم '+egp(x.fee)+(x.opRef?' · عملية '+esc(x.opRef):'')+'</div></div>';
+  }).join(''):'<div class="empty"><b>مفيش عمليات هنا</b>غيّر الفلتر أو سجّل عملية جديدة.</div>';
+  return '<div class="stats3">'+
+    '<div class="stat"><div class="k">عمليات النهارده</div><div class="v teal">'+today.length+'</div></div>'+
+    '<div class="stat"><div class="k">محصل النهارده</div><div class="v">'+num(sum(today,'amount'))+'</div></div>'+
+    '<div class="stat"><div class="k">رسوم النهارده</div><div class="v" style="color:var(--ok)">'+num(sum(today,'fee'))+'</div></div>'+
+    '</div>'+
+    '<div class="card"><div class="sec-t" style="margin-bottom:4px">تفصيل النهارده</div>'+bd+'</div>'+
+    '<button class="btn primary" data-act="new-svc" style="margin:2px 0 12px">+ عملية جديدة</button>'+
+    '<div class="filters">'+chips+'</div>'+rows+
+    '<div class="note">الرسوم هي مكسبك من الخدمة، وبتتحسب في التقارير منفصلة عن مكسب الأجهزة.</div>';
+}
+function svcSheet(){
+  return openSheet('<form id="svcForm" novalidate>'+
+    '<div class="sheet-head"><div class="sheet-title">عملية خدمة جديدة</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+    '<div class="sheet-body">'+
+    '<div class="field"><label>نوع الخدمة</label><select class="inp" name="type">'+
+      SVC_TYPES.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select></div>'+
+    '<div class="field"><label>القناة أو المحفظة</label><select class="inp" name="channel">'+
+      SVC_CHANNELS.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select></div>'+
+    '<div class="field"><label>رقم العميل أو المحفظة</label><input class="inp" name="ref" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
+    '<div class="field"><label>رقم العملية أو المرجع (اختياري)</label><input class="inp" name="opRef" placeholder="اختياري"></div>'+
+    '<div class="grid2"><div class="field"><label>المبلغ المحصل</label><input class="inp" name="amount" inputmode="decimal" placeholder="0"></div>'+
+    '<div class="field"><label>الرسوم</label><input class="inp" name="fee" inputmode="decimal" placeholder="0"></div></div>'+
+    '<div class="note">التاريخ والوقت بيتسجلوا أوتوماتيك وقت الحفظ.</div>'+
+    '</div><div class="sheet-foot"><button class="btn primary" type="submit">حفظ العملية</button></div></form>');
+}
+
+/* ============ settings & backup ============ */
+var DRIVE={clientId:'',scope:'https://www.googleapis.com/auth/drive.file',origin:''};
+function driveReady(){ return !!(DRIVE.clientId && location.protocol==='https:'); }
+function driveBackup(){
+  if(!driveReady()){ toast('محتاج التطبيق يبقى على لينك https ومربوط بجوجل الأول'); return; }
+  toast('الربط جاهز، ناقص تسجيل الدخول');
+}
+function screenSettings(){
+  var L=licState();
+  var state=L.ok?'<b style="color:var(--ok)">مفعّلة</b>':(L.locked?'<b style="color:var(--bad)">التجربة انتهت</b>':'<b style="color:var(--warn)">تجربة · باقي '+L.days+' يوم</b>');
+  return '<div class="card"><div class="sec-t" style="margin-bottom:4px">الترخيص</div>'+
+    '<div class="licrow"><span>رقم الجهاز</span><b class="devcode">'+L.device+'</b></div>'+
+    '<div class="licrow" style="border-bottom:0"><span>حالة النسخة</span>'+state+'</div>'+
+    (L.ok?'':'<form id="actForm" style="margin-top:8px"><div class="field" style="margin-bottom:8px"><label>كود التفعيل</label>'+
+      '<input class="inp" name="code" placeholder="ABCD-EFGH-IJKL" autocomplete="off" value=""></div>'+
+      '<button class="btn primary" type="submit">تفعيل النسخة</button></form>'+
+      '<div class="note">ابعت رقم الجهاز للمالك وهو يديك كود التفعيل. التجربة '+TRIAL_DAYS+' يوم من أول تشغيل.</div>')+
+    '</div>'+
+    '<form id="shopForm">'+
+    '<div class="card"><div class="sec-t" style="margin-bottom:10px">بيانات المحل</div>'+
+    '<div class="field"><label>اسم المحل (بيظهر في الفاتورة)</label><input class="inp" name="name" value="'+esc(S.shop.name||'')+'" placeholder="اسم المحل"></div>'+
+    '<div class="field"><label>رقم التليفون</label><input class="inp" name="phone" inputmode="tel" value="'+esc(S.shop.phone||'')+'" placeholder="01xxxxxxxxx"></div>'+
+    '<button class="btn primary" type="submit">حفظ</button></div></form>'+
+    '<div class="card"><div class="sec-t" style="margin-bottom:6px">البيانات</div>'+
+    '<div class="note" style="margin-top:0">البيانات محفوظة على الجهاز ده بس، مفيش سيرفر ولا حساب.'+
+    (storageOK?'':' <b style="color:var(--bad)">المتصفح مش بيسمح بالحفظ هنا، فالتعديلات هتضيع لما تقفل الصفحة.</b>')+'</div>'+
+    '<div style="display:grid;gap:8px;margin-top:12px">'+
+    '<button class="btn danger" type="button" data-act="wipe">امسح البيانات وابدأ من الصفر</button>'+
+    '<button class="btn ghost" type="button" data-act="reseed">رجّع البيانات التجريبية</button></div></div>'+
+    '<div class="card"><div class="sec-t" style="margin-bottom:6px">الملخص</div>'+
+    '<div class="note" style="margin-top:0">'+S.items.length+' صنف في المخزون · '+S.sales.length+' فاتورة · '+S.repairs.length+' صيانة · '+S.services.length+' عملية خدمة</div></div>';
+}
+function screenBackup(){
+  var last=S.meta&&S.meta.lastBackupAt;
+  var drive = driveReady()
+    ? '<button class="btn ghost" type="button" data-act="drive-backup">اربط جوجل درايف ونسخ</button>'
+    : '<button class="btn ghost" type="button" disabled style="opacity:.55">اربط جوجل درايف (محتاج لينك https)</button>'+
+      '<div class="note">الربط بجوجل درايف محتاج التطبيق يشتغل على عنوان https ثابت + تسجيل دخول جوجل. النسخة دي محلية، فالنسخ والاسترجاع شغالين بالملف.</div>';
+  return '<div class="card"><div class="sec-t" style="margin-bottom:6px">نسخة على الجهاز</div>'+
+    '<div class="last">آخر نسخة احتياطية'+(last?'<b>'+fdt(last)+'</b>':'<b style="color:var(--muted)">لسه مفيش نسخة احتياطية</b>')+'</div>'+
+    '<div style="display:grid;gap:8px">'+
+    '<button class="btn primary" type="button" data-act="export">نسخ احتياطي الآن (ملف)</button>'+
+    '<button class="btn ghost" type="button" data-act="import">استرجاع من ملف</button>'+
+    '<input type="file" id="importFile" accept="application/json,.json" hidden></div>'+
+    '<div class="note">الملف بينزل على جهازك، وتقدر ترجعه في أي وقت أو على موبايل تاني لو الجهاز باظ.</div></div>'+
+    '<div class="card"><div class="sec-t" style="margin-bottom:6px">Google Drive</div>'+drive+'</div>'+
+    '<div class="card"><div class="sec-t" style="margin-bottom:6px">ملاحظة</div>'+
+    '<div class="note" style="margin-top:0">النسخة الاحتياطية فيها كل حاجة: المخزون، الفواتير، الضمان، الصيانة، خدمات فوري، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.</div></div>';
+}
+function exportJSON(){
+  S.meta=S.meta||{}; S.meta.lastBackupAt=new Date().toISOString(); save();
+  var d=new Date();
+  var name='mobile-shop-backup-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'.json';
+  var blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download=name; a.style.display='none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},1200);
+  render();
+  toast('النسخة اتنزلت على جهازك');
+}
+function importJSON(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var obj=null;
+    try{ obj=JSON.parse(String(fr.result)); }catch(e){ obj=null; }
+    if(!obj||!Array.isArray(obj.items)||!Array.isArray(obj.sales)){ toast('الملف مش نسخة احتياطية صحيحة'); return; }
+    S=obj;
+    ['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
+    if(!S.shop)S.shop={name:'محل موبيلات',phone:''};
+    if(!S.seq)S.seq=1001;
+    if(!S.meta)S.meta={lastBackupAt:null};
+    save(); render(); toast('رجعت البيانات من الملف');
+  };
+  fr.onerror=function(){ toast('مش قادر أقرا الملف'); };
+  fr.readAsText(file);
+}
+
+/* ============ license ============ */
+var TRIAL_DAYS=14;
+var _KM=[126,100,25,138,86,103,157,28,61,9,65,98,28,75,11,105,144,193,41,147,29,221,223,220,156,169,156,54,198,212,185,244], _KX=[28,7,123,191,110,85,248,46,14,106,112,91,127,45,63,10,241,241,29,240,37,239,239,238,255,156,169,87,245,183,139,195];
+var SHA_K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function _secret(){var s='';for(var i=0;i<_KM.length;i++)s+=String.fromCharCode(_KM[i]^_KX[i]);return s;}
+function ror(x,n){return (x>>>n)|(x<<(32-n));}
+function sha256(msg){
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var bytes=[],i,c;
+  for(i=0;i<msg.length;i++){c=msg.charCodeAt(i);
+    if(c<128)bytes.push(c);
+    else if(c<2048){bytes.push(192|(c>>6),128|(c&63));}
+    else {bytes.push(224|(c>>12),128|((c>>6)&63),128|(c&63));}}
+  var bitLen=bytes.length*8;
+  bytes.push(0x80);
+  while(bytes.length%64!==56)bytes.push(0);
+  var hi=Math.floor(bitLen/4294967296),lo=bitLen>>>0;
+  bytes.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+  for(var off=0;off<bytes.length;off+=64){
+    var w=new Array(64);
+    for(i=0;i<16;i++)w[i]=(bytes[off+i*4]<<24)|(bytes[off+i*4+1]<<16)|(bytes[off+i*4+2]<<8)|bytes[off+i*4+3];
+    for(i=16;i<64;i++){
+      var s0=ror(w[i-15],7)^ror(w[i-15],18)^(w[i-15]>>>3);
+      var s1=ror(w[i-2],17)^ror(w[i-2],19)^(w[i-2]>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    var a=H[0],b=H[1],cc=H[2],d=H[3],e=H[4],f=H[5],g=H[6],hh=H[7];
+    for(i=0;i<64;i++){
+      var S1=ror(e,6)^ror(e,11)^ror(e,25);
+      var ch=(e&f)^(~e&g);
+      var t1=(hh+S1+ch+SHA_K[i]+w[i])|0;
+      var S0=ror(a,2)^ror(a,13)^ror(a,22);
+      var maj=(a&b)^(a&cc)^(b&cc);
+      var t2=(S0+maj)|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=b;b=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+hh)|0;
+  }
+  var out='';
+  for(i=0;i<8;i++)out+=('00000000'+(H[i]>>>0).toString(16)).slice(-8);
+  return out;
+}
+var B32A='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function b32(num,len){var s='';for(var i=0;i<len;i++){s=B32A[Number(num&31n)]+s;num=num>>5n;}return s;}
+function fnv64(str){var h=0xcbf29ce484222325n;for(var i=0;i<str.length;i++){h^=BigInt(str.charCodeAt(i));h=(h*0x100000001b3n)&0xffffffffffffffffn;}return h;}
+function group12(x){return x.slice(0,4)+'-'+x.slice(4,8)+'-'+x.slice(8,12);}
+function normCode(v){return String(v||'').toUpperCase().replace(/[^0-9A-Z]/g,'');}
+function deviceSeed(){
+  try{var s=localStorage.getItem('mobile_shop_seed');
+    if(!s){s='';for(var i=0;i<8;i++)s+=('000'+Math.floor(Math.random()*65536).toString(16)).slice(-4);
+      localStorage.setItem('mobile_shop_seed',s);}
+    return s;}catch(e){return 'noseed';}
+}
+function deviceId(){
+  var sc=window.screen||{};
+  var parts=[navigator.userAgent||'',navigator.language||'',(sc.width||0)+'x'+(sc.height||0)+'x'+(sc.colorDepth||0),
+    new Date().getTimezoneOffset(),navigator.hardwareConcurrency||0,navigator.platform||'',deviceSeed()];
+  return group12(b32(fnv64(parts.join('|')),12));
+}
+function codeFor(dev){
+  var h=sha256(_secret()+':'+normCode(dev));
+  var n=BigInt('0x'+h.slice(0,16));
+  return group12(b32(n,12));
+}
+function licState(){
+  var d=deviceId();
+  if(!S.meta)S.meta={};
+  if(!S.meta.firstOpen){S.meta.firstOpen=new Date().toISOString();save();}
+  var act=S.meta.activation;
+  var ok=!!(act&&act.code&&normCode(act.code)===normCode(codeFor(d)));
+  var used=(Date.now()-new Date(S.meta.firstOpen).getTime())/86400000;
+  var days=Math.max(0,Math.ceil(TRIAL_DAYS-used));
+  return {ok:ok,days:days,locked:!ok&&days<=0,device:d,code:act?act.code:''};
+}
+function canWrite(){var L=licState();return L.ok||!L.locked;}
+function needLic(){if(canWrite())return true;toast('النسخة مش مفعّلة. فعّلها من الإعدادات');return false;}
+
+/* ============ sheet ============ */
+function openSheet(html){
+  var w=document.getElementById('sheetWrap');
+  w.innerHTML='<div class="sheet">'+html+'</div>';
+  w.hidden=false; document.body.classList.add('locked');
+  var b=w.querySelector('.sheet-body'); if(b)b.scrollTop=0;
+}
+function closeSheet(){
+  var w=document.getElementById('sheetWrap');
+  w.hidden=true; w.innerHTML=''; document.body.classList.remove('locked');
+}
+function screen(r){
+  if(r==='inv')return screenInv();
+  if(r==='sales')return screenSales();
+  if(r==='repair')return screenRepair();
+  if(r==='fawry')return screenFawry();
+  if(r==='backup')return screenBackup();
+  return screenSettings();
+}
+
+/* ============ events ============ */
+document.addEventListener('click',function(e){
+  var segBtn=e.target.closest('.seg button');
+  if(segBtn){
+    var seg=segBtn.parentNode;
+    seg.querySelectorAll('button').forEach(function(b){b.classList.remove('on');});
+    segBtn.classList.add('on');
+    var hidden=seg.parentNode.querySelector('input[type=hidden]');
+    if(hidden){
+      hidden.value=segBtn.getAttribute('data-val');
+      if(hidden.name==='type'){
+        var devF=document.getElementById('devFields'), qtyF=document.getElementById('qtyField');
+        var isDev=hidden.value==='device';
+        if(devF)devF.hidden=!isDev;
+        if(qtyF)qtyF.hidden=isDev;
+      }
+      if(hidden.name==='kind')fillSaleItems(hidden.value);
+    }
+    return;
+  }
+  var t=e.target.closest('[data-act]');
+  if(!t){
+    if(e.target.id==='sheetWrap')closeSheet();
+    return;
+  }
+  var act=t.getAttribute('data-act'), id=t.getAttribute('data-id');
+  var guarded={ 'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'del-repair':1,'del-svc':1 };
+  if(guarded[act]&&!needLic())return;
+  if(act==='close-sheet')closeSheet();
+  else if(act==='add-item')itemSheet(null);
+  else if(act==='item-sheet')itemSheet(id);
+  else if(act==='filter'){UI.filter=t.getAttribute('data-f');render();}
+  else if(act==='rep-filter'){UI.repFilter=t.getAttribute('data-f');render();}
+  else if(act==='new-sale')saleSheet();
+  else if(act==='view-sale')invoiceSheet(id);
+  else if(act==='print')window.print();
+  else if(act==='export')exportJSON();
+  else if(act==='drive-backup')driveBackup();
+  else if(act==='reveal'){var rid=t.getAttribute('data-id');UI.revealed[rid]=!UI.revealed[rid];render();}
+  else if(act==='svc-filter'){UI.svcFilter=t.getAttribute('data-f');render();}
+  else if(act==='import'){var fi=document.getElementById('importFile'); if(fi)fi.click();}
+  else if(act==='new-repair')repairSheet(null);
+  else if(act==='repair-sheet')repairSheet(id);
+  else if(act==='new-svc')svcSheet();
+  else if(act==='svc-sheet'){
+    var sv=S.services.filter(function(x){return x.id===id;})[0];
+    if(sv)openSheet('<div class="sheet-head"><div class="sheet-title">'+esc(sv.service)+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+      '<div class="sheet-body"><div class="inv-row"><span>المرجع</span><b>'+esc(sv.ref||'-')+'</b></div>'+
+      '<div class="inv-row"><span>المبلغ</span><b>'+egp(sv.amount)+'</b></div>'+
+      '<div class="inv-row"><span>الرسوم</span><b>'+egp(sv.fee)+'</b></div>'+
+      '<div class="inv-row mut"><span>'+fdt(sv.date)+'</span><span></span></div></div>'+
+      '<div class="sheet-foot"><button class="btn danger" type="button" data-act="del-svc" data-id="'+sv.id+'">حذف العملية</button></div>');
+  }
+  else if(act==='del-item'){
+    if(!confirm('تحذف الصنف ده من المخزون؟'))return;
+    S.items=S.items.filter(function(x){return x.id!==id;}); save(); closeSheet(); render(); toast('اتحذف');
+  }
+  else if(act==='del-repair'){
+    if(!confirm('تحذف سجل الصيانة ده؟'))return;
+    S.repairs=S.repairs.filter(function(x){return x.id!==id;}); save(); closeSheet(); render(); toast('اتحذف');
+  }
+  else if(act==='del-svc'){
+    if(!confirm('تحذف العملية دي؟'))return;
+    S.services=S.services.filter(function(x){return x.id!==id;}); save(); closeSheet(); render(); toast('اتحذفت');
+  }
+  else if(act==='wipe'){
+    if(!confirm('هتتمسح كل الأصناف والفواتير والصيانات. تكمّل؟'))return;
+    var keep=S.shop; S=emptyDB(); S.shop=keep||S.shop; save(); render(); toast('اتمسحت البيانات، ابدأ من الصفر');
+  }
+  else if(act==='reseed'){
+    if(!confirm('هترجع البيانات التجريبية وتضيع اللي انت دخّلته. تكمّل؟'))return;
+    var keep2=S.shop; S=seed(); S.shop=keep2||S.shop; save(); render(); toast('رجعت البيانات التجريبية');
+  }
+});
+document.addEventListener('input',function(e){
+  if(e.target.id==='invSearch'){UI.invQ=e.target.value;applyInv();}
+  if(e.target.id==='warrSearch'){UI.warrQ=e.target.value;applyWarr();}
+  if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
+});
+document.addEventListener('change',function(e){
+  if(e.target.id==='saleItem')onSaleItem();
+  if(e.target.id==='importFile'&&e.target.files&&e.target.files[0]){ importJSON(e.target.files[0]); e.target.value=''; }
+});
+document.addEventListener('submit',function(e){
+  var f=e.target; e.preventDefault();
+  var d=new FormData(f);
+
+  if(f.id==='itemForm'){
+    if(!needLic())return;
+    var type=d.get('type'), name=(d.get('name')||'').trim();
+    var buy=Number(d.get('buy'))||0, sell=Number(d.get('sell'))||0;
+    if(!name){toast('اكتب اسم الصنف');return;}
+    if(sell<=0){toast('اكتب سعر البيع');return;}
+    var id=f.getAttribute('data-id');
+    var it=id?S.items.filter(function(x){return x.id===id;})[0]:null;
+    if(!it){it={id:uid()};S.items.push(it);}
+    it.type=type; it.name=name; it.buy=buy; it.sell=sell;
+    it.supplier=(d.get('supplier')||'').trim();
+    var din=d.get('dateIn');
+    it.dateIn=din?new Date(din+'T12:00:00').toISOString():todayISO();
+    if(type==='device'){
+      it.brand=(d.get('brand')||'').trim(); it.storage=(d.get('storage')||'').trim();
+      it.color=(d.get('color')||'').trim(); it.cond=d.get('cond')||'new';
+      it.imei=(d.get('imei')||'').trim(); it.qty=1;
+    } else {
+      it.brand=''; it.storage=''; it.color=''; it.cond='new'; it.imei='';
+      it.qty=Math.max(0,Math.floor(Number(d.get('qty'))||0));
+    }
+    save(); closeSheet(); render(); toast(it.id?'اتحفظ':'اتضاف للمخزون');
+    return;
+  }
+
+  if(f.id==='saleForm'){
+    if(!needLic())return;
+    var kind=d.get('kind'), itemId=d.get('item');
+    var item=S.items.filter(function(x){return x.id===itemId;})[0];
+    var price=Number(d.get('price'))||0;
+    if(!item){toast('اختار الصنف');return;}
+    if(price<=0){toast('اكتب سعر البيع');return;}
+    var qty=kind==='device'?1:Math.max(1,Math.floor(Number(d.get('qty'))||1));
+    if(kind==='acc'&&qty>item.qty){toast('الكمية أكبر من المتاح');return;}
+    var cost=item.buy*qty;
+    var sale={id:uid(),serial:'INV-'+(S.seq++),date:new Date().toISOString(),kind:kind,itemId:item.id,
+      title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,price:price,cost:cost,profit:price-cost,
+      customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),
+      payment:d.get('payment')||'cash',warranty:Number(d.get('warranty'))||0};
+    S.sales.push(sale);
+    if(kind==='device'){item.qty=Math.max(0,item.qty-1);item.soldSerial=sale.serial;item.soldDate=sale.date;}
+    else item.qty=Math.max(0,item.qty-qty);
+    save(); closeSheet(); render(); invoiceSheet(sale.id);
+    return;
+  }
+
+  if(f.id==='repairForm'){
+    if(!needLic())return;
+    var id2=f.getAttribute('data-id');
+    var r=id2?S.repairs.filter(function(x){return x.id===id2;})[0]:null;
+    if(!r){r={id:uid()};S.repairs.push(r);}
+    r.customer=(d.get('customer')||'').trim()||'عميل';
+    r.phone=(d.get('phone')||'').trim();
+    r.device=(d.get('device')||'').trim();
+    r.imei=(d.get('imei')||'').trim();
+    r.fault=(d.get('fault')||'').trim();
+    r.price=Number(d.get('price'))||0;
+    r.status=d.get('status')||'received';
+    r.lockType=d.get('lockType')||'none';
+    r.lockCode=(d.get('lockCode')||'').trim();
+    var di=d.get('dateIn'); r.dateIn=di?new Date(di+'T12:00:00').toISOString():todayISO();
+    var doo=d.get('dateOut');
+    r.dateOut=doo?new Date(doo+'T12:00:00').toISOString():(r.status==='delivered'?new Date().toISOString():'');
+    if(!r.device){toast('اكتب نوع الجهاز');return;}
+    save(); closeSheet(); render(); toast(id2?'اتحفظ':'اتضافت للصيانة');
+    return;
+  }
+
+  if(f.id==='svcForm'){
+    if(!needLic())return;
+    var amount=Number(d.get('amount'))||0;
+    if(amount<=0){toast('اكتب المبلغ');return;}
+    S.services.push({id:uid(),type:d.get('type')||SVC_TYPES[1],channel:d.get('channel')||'كاش',
+      ref:(d.get('ref')||'').trim(),opRef:(d.get('opRef')||'').trim(),amount:amount,
+      fee:Number(d.get('fee'))||0,date:new Date().toISOString()});
+    save(); closeSheet(); render(); toast('اتحفظت العملية');
+    return;
+  }
+
+  if(f.id==='actForm'){
+    var codeIn=normCode(d.get('code'));
+    if(!codeIn){toast('اكتب كود التفعيل');return;}
+    if(codeIn===normCode(codeFor(deviceId()))){
+      S.meta.activation={code:group12(codeIn),at:new Date().toISOString(),device:deviceId()};
+      save(); render(); toast('تم تفعيل النسخة');
+    } else { toast('الكود مش صح للجهاز ده'); }
+    return;
+  }
+
+  if(f.id==='shopForm'){
+    S.shop.name=(d.get('name')||'').trim()||'محل موبيلات';
+    S.shop.phone=(d.get('phone')||'').trim();
+    save(); render(); toast('اتحفظ');
+    return;
+  }
+});
+window.addEventListener('hashchange',route);
+route();
+})();
+</script>
+</body>
+</html>
