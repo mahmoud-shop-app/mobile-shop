@@ -632,9 +632,9 @@ function screenSettings(){
     '<div class="licrow"><span>رقم الجهاز</span><b class="devcode">'+L.device+'</b></div>'+
     '<div class="licrow" style="border-bottom:0"><span>حالة النسخة</span>'+state+'</div>'+
     (L.ok?'':'<form id="actForm" style="margin-top:8px"><div class="field" style="margin-bottom:8px"><label>كود التفعيل</label>'+
-      '<input class="inp" name="code" placeholder="ABCD-EFGH-IJKL" autocomplete="off" value=""></div>'+
+      '<input class="inp" name="code" placeholder="MS2.xxxxxxxx" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" value=""></div>'+
       '<button class="btn primary" type="submit">تفعيل النسخة</button></form>'+
-      '<div class="note">ابعت رقم الجهاز للمالك وهو يديك كود التفعيل. التجربة '+TRIAL_DAYS+' يوم من أول تشغيل.</div>')+
+      '<div class="note">ابعت رقم الجهاز للمالك وهو يديك كود التفعيل والصقه هنا. التجربة '+TRIAL_DAYS+' يوم من أول تشغيل.</div>')+
     '</div>'+
     '<form id="shopForm">'+
     '<div class="card"><div class="sec-t" style="margin-bottom:10px">بيانات المحل</div>'+
@@ -699,9 +699,7 @@ function importJSON(file){
 
 /* ============ license ============ */
 var TRIAL_DAYS=14;
-var _KM=[126,100,25,138,86,103,157,28,61,9,65,98,28,75,11,105,144,193,41,147,29,221,223,220,156,169,156,54,198,212,185,244], _KX=[28,7,123,191,110,85,248,46,14,106,112,91,127,45,63,10,241,241,29,240,37,239,239,238,255,156,169,87,245,183,139,195];
 var SHA_K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-function _secret(){var s='';for(var i=0;i<_KM.length;i++)s+=String.fromCharCode(_KM[i]^_KX[i]);return s;}
 function ror(x,n){return (x>>>n)|(x<<(32-n));}
 function sha256(msg){
   var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
@@ -757,17 +755,31 @@ function deviceId(){
     new Date().getTimezoneOffset(),navigator.hardwareConcurrency||0,navigator.platform||'',deviceSeed()];
   return group12(b32(fnv64(parts.join('|')),12));
 }
-function codeFor(dev){
-  var h=sha256(_secret()+':'+normCode(dev));
-  var n=BigInt('0x'+h.slice(0,16));
-  return group12(b32(n,12));
+var LIC_PUB={ed:'cT22VcG7KAp7BSCQUSfCnPk4zMznGK_hgh6Xp3gX6Ig',ec:{kty:'EC',crv:'P-256',x:'WBJdnikQRAkz9Rg41bdA5kpS-KdKIkl-Y_O0ozqaaCM',y:'HUIdiwkI73o6p7cU_HVIvNj-9N-6AcBva1DZzHrN5uQ'}};
+function b64u(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function licMsg(dev){var t='mobile-shop:v1:'+normCode(dev),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;}
+function licNorm(c){return String(c||'').replace(/\s+/g,'');}
+function licHasCrypto(){return !!(window.crypto&&crypto.subtle&&crypto.subtle.importKey);}
+function licVerify(code,dev){
+  return new Promise(function(res){
+    var m=/^(MS[12])\.([A-Za-z0-9_-]{40,200})$/.exec(licNorm(code));
+    if(!m||!licHasCrypto()){res(false);return;}
+    var ed=m[1]==='MS1',sig;
+    try{sig=b64u(m[2]);}catch(e){res(false);return;}
+    if(sig.length!==64){res(false);return;}
+    var imp=ed?crypto.subtle.importKey('raw',b64u(LIC_PUB.ed),{name:'Ed25519'},false,['verify'])
+              :crypto.subtle.importKey('jwk',LIC_PUB.ec,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    imp.then(function(k){
+      return crypto.subtle.verify(ed?{name:'Ed25519'}:{name:'ECDSA',hash:'SHA-256'},k,sig,licMsg(dev));
+    }).then(function(ok){res(!!ok);},function(){res(false);});
+  });
 }
 function licState(){
   var d=deviceId();
   if(!S.meta)S.meta={};
   if(!S.meta.firstOpen){S.meta.firstOpen=new Date().toISOString();save();}
   var act=S.meta.activation;
-  var ok=!!(act&&act.code&&normCode(act.code)===normCode(codeFor(d)));
+  var ok=!!(act&&act.ok===true&&act.device&&normCode(act.device)===normCode(d));
   var used=(Date.now()-new Date(S.meta.firstOpen).getTime())/86400000;
   var days=Math.max(0,Math.ceil(TRIAL_DAYS-used));
   return {ok:ok,days:days,locked:!ok&&days<=0,device:d,code:act?act.code:''};
@@ -962,12 +974,16 @@ document.addEventListener('submit',function(e){
   }
 
   if(f.id==='actForm'){
-    var codeIn=normCode(d.get('code'));
-    if(!codeIn){toast('اكتب كود التفعيل');return;}
-    if(codeIn===normCode(codeFor(deviceId()))){
-      S.meta.activation={code:group12(codeIn),at:new Date().toISOString(),device:deviceId()};
-      save(); render(); toast('تم تفعيل النسخة');
-    } else { toast('الكود مش صح للجهاز ده'); }
+    var raw=d.get('code')||'';
+    if(!licNorm(raw)){toast('اكتب كود التفعيل');return;}
+    if(!licHasCrypto()){toast('افتح التطبيق من لينك https عشان التفعيل يشتغل');return;}
+    var dv=deviceId(), btn=f.querySelector('button[type=submit]');
+    if(btn){btn.disabled=true;btn.textContent='بيتحقق...';}
+    licVerify(raw,dv).then(function(ok){
+      if(ok){S.meta.activation={ok:true,device:dv,code:licNorm(raw),at:new Date().toISOString()};
+        save(); render(); toast('تم تفعيل النسخة');}
+      else{toast('الكود مش صح للجهاز ده');if(btn){btn.disabled=false;btn.textContent='تفعيل النسخة';}}
+    });
     return;
   }
 
