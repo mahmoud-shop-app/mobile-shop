@@ -131,6 +131,9 @@ table.inv tr[data-act]:active{opacity:.7}
 .licrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;font-size:12.5px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--line)}
 .licrow b{color:var(--ink);font-size:13px}
 .devcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.5px;color:var(--accent)!important;font-size:14px!important}
+.devwrap{display:flex;align-items:center;gap:8px}
+.copybtn{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:9px;padding:5px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
+.copybtn:active{opacity:.65}
 .bd-row{display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 0;border-top:1px solid var(--line)}
 .bd-row:first-of-type{border-top:0;padding-top:2px}
 .bd-row>span:first-child{font-weight:800;color:var(--ink2);flex:1}
@@ -629,7 +632,7 @@ function screenSettings(){
   var L=licState();
   var state=L.ok?'<b style="color:var(--ok)">مفعّلة</b>':(L.locked?'<b style="color:var(--bad)">التجربة انتهت</b>':'<b style="color:var(--warn)">تجربة · باقي '+L.days+' يوم</b>');
   return '<div class="card"><div class="sec-t" style="margin-bottom:4px">الترخيص</div>'+
-    '<div class="licrow"><span>رقم الجهاز</span><b class="devcode">'+L.device+'</b></div>'+
+    '<div class="licrow"><span>رقم الجهاز</span><span class="devwrap"><b class="devcode">'+L.device+'</b><button class="copybtn" type="button" data-act="copy-dev">نسخ</button></span></div>'+
     '<div class="licrow" style="border-bottom:0"><span>حالة النسخة</span>'+state+'</div>'+
     (L.ok?'':'<form id="actForm" style="margin-top:8px"><div class="field" style="margin-bottom:8px"><label>كود التفعيل</label>'+
       '<input class="inp" name="code" placeholder="MS2.xxxxxxxx" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:12px" value=""></div>'+
@@ -786,6 +789,31 @@ function licState(){
 }
 function canWrite(){var L=licState();return L.ok||!L.locked;}
 function needLic(){if(canWrite())return true;toast('النسخة مش مفعّلة. فعّلها من الإعدادات');return false;}
+function _legacyCopy(t){
+  try{
+    var d=document.createElement('div');
+    d.textContent=t; d.contentEditable='true'; d.setAttribute('aria-hidden','true');
+    d.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;margin:0;overflow:hidden;opacity:0;font-size:16px;white-space:pre;';
+    document.body.appendChild(d);
+    var r=document.createRange(); r.selectNodeContents(d);
+    var sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    d.focus();
+    var ok=document.execCommand('copy');
+    sel.removeAllRanges(); document.body.removeChild(d);
+    return !!ok;
+  }catch(e){ return false; }
+}
+function copyText(t){
+  return new Promise(function(res){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){res(true);},function(){res(_legacyCopy(t));});
+    } else { res(_legacyCopy(t)); }
+  });
+}
+function copyDeviceId(){
+  var d=deviceId();
+  copyText(d).then(function(ok){ toast(ok?'رقم الجهاز اتنسخ':'مش قادر أنسخ، اكتب الرقم بإيدك'); });
+}
 
 /* ============ sheet ============ */
 function openSheet(html){
@@ -836,6 +864,7 @@ document.addEventListener('click',function(e){
   var guarded={ 'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'del-repair':1,'del-svc':1 };
   if(guarded[act]&&!needLic())return;
   if(act==='close-sheet')closeSheet();
+  else if(act==='copy-dev')copyDeviceId();
   else if(act==='add-item')itemSheet(null);
   else if(act==='item-sheet')itemSheet(id);
   else if(act==='filter'){UI.filter=t.getAttribute('data-f');render();}
