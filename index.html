@@ -55,6 +55,10 @@ body.locked{overflow:hidden}
 .tabs a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 8px 20px -12px var(--accent)}
 .app{max-width:560px;margin:0 auto;padding:6px 14px 60px}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mrow{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.mrow .mlab{font-size:12px;font-weight:800;color:var(--muted);flex:none}
+.mrow .msel{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:13.5px;padding:0 12px;outline:none}
+.mrow .msel:focus{border-color:var(--accent-line2);box-shadow:0 0 0 3px var(--accent-soft)}
 .stats2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
 .stat{background:var(--card);border-radius:15px;padding:11px;border:1px solid var(--line);box-shadow:var(--shadow)}
 .stat .k{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.25}
@@ -173,18 +177,6 @@ table.inv tr[data-act]:active{opacity:.7}
 .last{background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11.5px;font-weight:700;color:var(--muted);margin:10px 0}
 .last b{color:var(--ink);display:block;font-size:14px;margin-top:3px;font-weight:900}
 .slim{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:12px;font-weight:800;color:var(--muted)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
-.panel .ptop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.panel .pt{font-size:12px;font-weight:800;color:var(--ink2);white-space:nowrap}
-.panel .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.panel .pcell{background:var(--sunken);border-radius:13px;padding:10px 12px;border:1px solid var(--line)}
-.panel .pcell.wide{grid-column:1/-1}
-.panel .pk{font-size:10.5px;color:var(--muted);font-weight:800;margin-bottom:4px}
-.panel .pv{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
-.panel .pv.teal{color:var(--accent)}
-.panel .pv.ok{color:var(--ok)}
-.panel .ps{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:3px;line-height:1.45}
-.panel .pnote{font-size:10.5px;color:var(--warn);font-weight:700;margin-top:9px;line-height:1.55}
 .slim b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
 
 /* ---- theme + font ---- */
@@ -327,7 +319,7 @@ S.services.forEach(function(x){
 S.repairs.forEach(function(r){ if(!r.lockType){ r.lockType='none'; r.lockCode=''; } });
 
 /* ============ router ============ */
-var UI={route:'inv',invQ:'',filter:'all',warrQ:'',repFilter:'all',repQ:'',svcFilter:'all',revealed:{},salesPeriod:'day'};
+var UI={route:'inv',invQ:'',filter:'all',warrQ:'',repFilter:'all',repQ:'',svcFilter:'all',revealed:{},salesMonth:null};
 var TABS=[['inv','المخزون'],['sales','المبيعات'],['repair','الصيانة'],['fawry','خدمات الدفع'],['backup','احتياطي'],['settings','الإعدادات']];
 var TITLES={inv:'المخزون',sales:'المبيعات',repair:'الصيانة',fawry:'خدمات الدفع',backup:'النسخة الاحتياطية',settings:'الإعدادات'};
 var LEADS={inv:'الأجهزة والإكسسوارات في مكان واحد. البيانات محفوظة على جهازك.',
@@ -378,7 +370,7 @@ function applyPrefs(){
   document.documentElement.setAttribute('lang',LANG);
   applyPrintSize(p.invoice);
 }
-var EN={"المخزون": "Stock", "المبيعات": "Sales", "الصيانة": "Repairs", "خدمات فوري": "Services", "خدمات الدفع": "Payments", "النسخة الاحتياطية فيها كل حاجة: المخزون، الفواتير، الضمان، الصيانة، خدمات الدفع، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.": "The backup holds everything: stock, invoices, warranty, repairs, payment services and the store name. The rest of the app runs offline with no connection.", "احتياطي": "Backup", "الإعدادات": "Settings", "النسخة الاحتياطية": "Backup", "الأجهزة والإكسسوارات في مكان واحد. البيانات محفوظة على جهازك.": "Devices and accessories in one place. Your data stays on this device.", "الفواتير ومكسب الشهر والضمان، كله من شاشة واحدة.": "Invoices, monthly profit and warranty, all on one screen.", "أجهزة العملاء اللي في الصيانة وحالتها.": "Customer devices in repair and where they stand.", "الخدمات اللي بتقبضها للعملاء والرسوم وتوتال اليوم.": "Services you collect for customers, the fees and today's total.", "نسخة من بياناتك ترجعها في أي وقت، ووقت آخر نسخة.": "A copy of your data you can restore any time, and when the last one was.", "اسم المحل وبياناتك، والتحكم في البيانات.": "Store name, your details and data controls.", "بعد كده هتقف شاشات الإدخال لحد ما تفعّل النسخة من الإعدادات.": "After that, entry screens lock until you activate from settings.", "انتهت فترة التجربة": "Trial ended", "البيانات كلها موجودة زي ما هي. فعّل النسخة من الإعدادات عشان تكمل تسجيل بيع أو صيانة.": "All your data is still here. Activate from settings to keep recording sales or repairs.", "أصناف متاحة": "Items in stock", "قيمة المخزون": "Stock value", "مخزون قليل": "Low stock", "+ إضافة صنف": "+ Add item", "الكل": "All", "أجهزة": "Devices", "إكسسوارات": "Accessories", "الصنف": "Item", "النوع": "Type", "الكمية": "Qty", "شراء": "Buy", "بيع": "Sell", "جهاز": "Device", "إكسسوار": "Accessory", "الأسعار بالجنيه المصري. الكمية بالأحمر يعني خلص، وبالأصفر مخزون قليل. اضغط على أي صنف عشان تعدله.": "Prices in Egyptian pounds. A red quantity means sold out, amber means low stock. Tap any item to edit it.", "مفيش أصناف متاحة في المخزون": "No items match", "المخزون فاضي": "Stock is empty", "اضغط \"إضافة صنف\" وابدأ تدخل الأجهزة والإكسسوارات.": "Tap \"Add item\" to start entering devices and accessories.", "دوّر بالاسم أو الـIMEI": "Search by name or IMEI", "جديد": "New", "مستعمل": "Used", "مبيعات النهارده": "Sales today", "مبيعات الشهر": "Sales this month", "مكسب الأجهزة": "Device profit", "مكسب فوري": "Service fees", "قيمة المخزون بسعر الشراء": "Stock value at cost", "رسوم فوري النهارده": "Service fees today", "+ بيع جديد": "+ New sale", "الفواتير": "Invoices", "الضمان": "Warranty", "مفيش فواتير لسه": "No invoices yet", "مفيش ضمانات": "No warranty records", "لما تبيع جهاز بضمان هيظهر هنا مع تاريخ انتهاء الضمان.": "When you sell a device with warranty it shows here with its end date.", "مستلم": "Received", "جاري": "In progress", "جاري العمل": "In progress", "خلص": "Done", "اتسلم": "Delivered", "جاهز للتسليم": "Ready", "في الورشة": "In workshop", "دخل الشهر": "In this month", "مفيش أجهزة": "No devices", "مفيش أجهزة هنا": "No devices here", "مفيش عمليات هنا": "No operations here", "غيّر الفلتر أو سجّل صيانة جديدة.": "Change the filter or add a new repair.", "غيّر الفلتر أو سجّل عملية جديدة.": "Change the filter or add a new service.", "دوّر بـ IMEI أو اسم العميل": "Search by IMEI or customer", "دوّر باسم العميل أو الجهاز أو الباسورد": "Search by customer, device or password", "إظهار": "Show", "إخفاء": "Hide", "رقم سري": "PIN", "بصمة/وش": "Biometric", "نمط": "Pattern", "بدون": "None", "نوع القفل": "Lock type", "الباسورد أو الرمز": "Password or code", "الباسورد بيظهر مخفي في الكارت، ومش بيطلع في أي فاتورة مطبوعة.": "The password stays hidden on the card and never appears on a printed invoice.", "العطل": "Fault", "الموبايل": "Phone", "تاريخ الاستلام": "Date in", "تاريخ التسليم": "Date out", "تم الاستلام": "Received", "السعر": "Price", "صيانة جديدة": "New repair", "إضافة الصيانة": "Add repair", "تفاصيل الصيانة": "Repair details", "حذف": "Delete", "حذف الصنف": "Delete item", "حذف العملية": "Delete operation", "حفظ": "Save", "تم": "Done", "طباعة": "Print", "عميل نقدي": "Cash customer", "اختياري": "Optional", "اسم العميل": "Customer name", "رقم الموبايل": "Mobile number", "طريقة الدفع": "Payment method", "تقسيط": "Instalment", "كاش": "Cash", "بدون ضمان": "No warranty", "شهور": "months", "سنة": "1 year", "سنتين": "2 years", "إصدار الفاتورة": "Issue invoice", "سعر البيع النهائي": "Final sell price", "الفاتورة": "Invoice", "فاتورة رقم": "Invoice no.", "الإجمالي": "Total", "شكراً لتعاملكم معانا · الأسعار بالجنيه المصري": "Thank you · Prices in Egyptian pounds", "بيع جديد": "New sale", "الماركة": "Brand", "السعة": "Storage", "اللون": "Colour", "الحالة": "Condition", "سعر الشراء": "Buy price", "سعر البيع": "Sell price", "المورد": "Supplier", "تاريخ الدخول": "Date in", "إضافة الصنف": "Add item", "إضافة صنف": "Add item", "تعديل صنف": "Edit item", "حفظ التعديل": "Save changes", "اسم المحل": "Store name", "اسم المحل (بيظهر في الفاتورة)": "Store name (shown on the invoice)", "رقم التليفون": "Phone number", "بيانات المحل": "Store details", "الترخيص": "Licence", "رقم الجهاز": "Device ID", "نسخ": "Copy", "حالة النسخة": "Licence status", "مفعّلة": "Activated", "التجربة انتهت": "Trial ended", "كود التفعيل": "Activation code", "تفعيل النسخة": "Activate", "ابعت رقم الجهاز للمالك وهو يديك كود التفعيل والصقه هنا. التجربة ": "Send the device ID to the owner, then paste the code here. The trial is ", " يوم من أول تشغيل.": " days from first launch.", "لون النظام": "Colour", "اللون بيتطبق على كل التطبيق وبيتحفظ على الجهاز ده.": "Applies to the whole app and is saved on this device.", "البيانات": "Data", "البيانات محفوظة على الجهاز ده بس، مفيش سيرفر ولا حساب.": "Data is stored on this device only. No server, no account.", "المتصفح مش بيسمح بالحفظ هنا، فالتعديلات هتضيع لما تقفل الصفحة.": "This browser blocks storage, so changes are lost when you close the page.", "امسح البيانات وابدأ من الصفر": "Erase data and start over", "رجّع البيانات التجريبية": "Restore sample data", "الملخص": "Summary", "آخر نسخة احتياطية": "Last backup", "لسه مفيش نسخة احتياطية": "No backup yet", "نسخ احتياطي الآن (ملف)": "Back up now (file)", "استرجاع من ملف": "Restore from file", "الملف بينزل على جهازك، وتقدر ترجعه في أي وقت أو على موبايل تاني لو الجهاز باظ.": "The file downloads to your device; restore it any time, or on another phone if this one breaks.", "نسخة على الجهاز": "On this device", "اربط جوجل درايف (محتاج لينك https)": "Connect Google Drive (needs an https link)", "الربط بجوجل درايف محتاج التطبيق يشتغل على عنوان https ثابت + تسجيل دخول جوجل. النسخة دي محلية، فالنسخ والاسترجاع شغالين بالملف.": "Google Drive needs the app on a fixed https address plus a Google sign-in. This build is local, so backup and restore work through the file.", "ملاحظة": "Note", "النسخة الاحتياطية فيها كل حاجة: المخزون، الفواتير، الضمان، الصيانة، خدمات الدفع، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.": "The backup holds everything: stock, invoices, warranty, repairs, services and the store name. The rest of the app runs offline with no connection.", "عمليات النهارده": "Operations today", "محصل النهارده": "Collected today", "رسوم النهارده": "Fees today", "تفصيل النهارده": "Today's breakdown", "عملية خدمة جديدة": "New service", "نوع الخدمة": "Service type", "القناة أو المحفظة": "Channel or wallet", "رقم العميل أو المحفظة": "Customer or wallet number", "رقم العملية أو المرجع (اختياري)": "Reference (optional)", "المبلغ المحصل": "Amount collected", "الرسوم": "Fees", "التاريخ والوقت بيتسجلوا أوتوماتيك وقت الحفظ.": "Date and time are recorded automatically when you save.", "حفظ العملية": "Save", "الرسوم هي مكسبك من الخدمة، وبتتحسب في التقارير منفصلة عن مكسب الأجهزة.": "The fee is your profit on the service, counted separately from device profit.", "شحن رصيد": "Top-up", "فواتير": "Bills", "تحويل فلوس": "Money transfer", "استلام فلوس": "Receive money", "فودافون كاش": "Vodafone Cash", "إتصالات كاش": "Etisalat Cash", "أورنج كاش": "Orange Cash", "وي باي": "WE Pay", "إنستا باي": "InstaPay", "شاشة مكسورة، بطارية...": "Broken screen, battery...", "مثال: 1985 أو L-2-5-8": "e.g. 1985 or L-2-5-8", "مثال: iPhone 13 أو كابل Type-C": "e.g. iPhone 13 or USB-C cable", "15 رقم": "15 digits", "اسم المورد": "Supplier name", "تم تفعيل النسخة": "Licence activated", "الكود مش صح للجهاز ده": "That code does not match this device", "اكتب كود التفعيل": "Enter the activation code", "افتح التطبيق من لينك https عشان التفعيل يشتغل": "Open the app from its https link so activation can work", "بيتحقق...": "Checking...", "رقم الجهاز اتنسخ": "Device ID copied", "مش قادر أنسخ، اكتب الرقم بإيدك": "Could not copy, type it manually", "اللون اتغير": "Colour changed", "اتحفظ": "Saved", "اتحفظت العملية": "Operation saved", "اتضاف للمخزون": "Added to stock", "اتضافت للصيانة": "Added to repairs", "اتحذف": "Deleted", "اتحذفت": "Deleted", "اتمسحت البيانات، ابدأ من الصفر": "Data erased, starting fresh", "رجعت البيانات التجريبية": "Sample data restored", "رجعت البيانات من الملف": "Data restored from the file", "النسخة اتنزلت على جهازك": "Backup downloaded", "مش قادر أقرا الملف": "Could not read the file", "الملف مش نسخة احتياطية صحيحة": "That file is not a valid backup", "النسخة مش مفعّلة. فعّلها من الإعدادات": "Not activated. Activate it from settings", "الكمية أكبر من المتاح": "Quantity is more than available", "اكتب اسم الصنف": "Enter the item name", "اكتب المبلغ": "Enter the amount", "اكتب سعر البيع": "Enter the sell price", "اكتب نوع الجهاز": "Enter the device type", "اختار الصنف": "Choose the item", "محتاج التطبيق يبقى على لينك https ومربوط بجوجل الأول": "The app must be on an https link and connected to Google first", "الربط جاهز، ناقص تسجيل الدخول": "Connection ready, sign-in still needed", "تحذف الصنف ده من المخزون؟": "Delete this item from stock?", "تحذف العملية دي؟": "Delete this operation?", "تحذف سجل الصيانة ده؟": "Delete this repair record?", "هتتمسح كل الأصناف والفواتير والصيانات. تكمّل؟": "All items, invoices and repairs will be erased. Continue?", "هترجع البيانات التجريبية وتضيع اللي انت دخّلته. تكمّل؟": "Sample data will replace what you entered. Continue?", "المظهر": "Appearance", "اللغة": "Language", "عربي": "Arabic", "الوضع": "Mode", "ليلي": "Dark", "نهاري": "Light", "حجم الخط": "Text size", "عادي": "Normal", "كبير": "Large", "مقاس الطباعة": "Print size", "حراري 80 مم": "80mm thermal", "شعار المحل": "Store logo", "ارفع صورة": "Upload image", "شيل": "Remove", "مفيش شعار": "No logo", "حفظ PDF": "Save PDF", "مشاركة واتساب": "Share on WhatsApp", "اختار Save as PDF من شاشة الطباعة": "Choose Save as PDF in the print dialog", "الضمان لحد ": "Warranty until ", "ملخص ": "Summary: ", "يومي": "Daily", "أسبوعي": "Weekly", "شهري": "Monthly", "النهارده": "today", "الأسبوع": "this week", "الشهر": "this month", "إجمالي البيع": "Total sales", "الربح": "Profit", "عدد الفواتير": "Invoices", "الخدمات": "Services", "من السبت ": "since Sat ", "من أول ": "from 1 ", "سعر البيع ناقص سعر الشراء": "sell price minus cost", "كل الفواتير بسعر شراء": "all invoices have a cost", "منها ": "of them ", " بدون سعر شراء": " without a cost", "اتسلموا": "delivered", "دخلوا": "received", "عمليات": "ops", "اتباع ": "Sold ", "+ عملية جديدة": "+ New service", "الشعار بيظهر في الفاتورة والطباعة، ومحفوظ على الجهاز بس.": "The logo appears on the invoice and in print, and is stored on this device only.", "الطباعة بتطلع من شاشة الطباعة في الجهاز، وتقدر تختار PDF من هناك.": "Printing goes through the device print dialog, where you can pick PDF.", "الفاتورة اتنسخت، الصقها في واتساب": "Invoice copied, paste it in WhatsApp", "جنيه": "EGP", "رسوم ": "Fees ", "عملية ": "ref ", "دخل ": "In ", "ضمان لحد ": "Warranty until ", "العميل: ": "Customer: ", "ت: ": "Tel: ", "اتنسخ": "Copied", "واتساب": "WhatsApp", "الصنف ده عليه فاتورة، فهيتأرشف مش يتحذف": "This item has an invoice, so it will be archived rather than deleted", "اتأرشف": "Archived", "اتأرشف من المخزون": "Archived from stock", "حذف الصنف من المخزون": "Delete from stock", "أرشفة الصنف": "Archive item", "الصنف ده مستخدم في فاتورة، فمش هيتحذف. هيتأرشف ويختفي من المخزون والإجماليات، والفاتورة تفضل زي ما هي.": "This item appears on an invoice, so it will not be deleted. It will be archived: it leaves stock and the totals, and the invoice stays as it is.", "هيتحذف نهائي من المخزون. مفيش فاتورة بتستخدمه.": "It will be removed from stock for good. No invoice uses it.", "الجهاز ده اتباع، فمش هينفع يتحذف. تقدر تأرشفه.": "This device was sold, so it cannot be deleted. You can archive it.", "حذف نهائي": "Delete for good", "أرشفة": "Archive", "إلغاء": "Cancel", "عرض المؤرشف": "Show archived", "المؤرشف": "Archived"};
+var EN={"المخزون": "Stock", "المبيعات": "Sales", "الصيانة": "Repairs", "خدمات فوري": "Services", "خدمات الدفع": "Payments", "النسخة الاحتياطية فيها كل حاجة: المخزون، الفواتير، الضمان، الصيانة، خدمات الدفع، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.": "The backup holds everything: stock, invoices, warranty, repairs, payment services and the store name. The rest of the app runs offline with no connection.", "احتياطي": "Backup", "الإعدادات": "Settings", "النسخة الاحتياطية": "Backup", "الأجهزة والإكسسوارات في مكان واحد. البيانات محفوظة على جهازك.": "Devices and accessories in one place. Your data stays on this device.", "الفواتير ومكسب الشهر والضمان، كله من شاشة واحدة.": "Invoices, monthly profit and warranty, all on one screen.", "أجهزة العملاء اللي في الصيانة وحالتها.": "Customer devices in repair and where they stand.", "الخدمات اللي بتقبضها للعملاء والرسوم وتوتال اليوم.": "Services you collect for customers, the fees and today's total.", "نسخة من بياناتك ترجعها في أي وقت، ووقت آخر نسخة.": "A copy of your data you can restore any time, and when the last one was.", "اسم المحل وبياناتك، والتحكم في البيانات.": "Store name, your details and data controls.", "بعد كده هتقف شاشات الإدخال لحد ما تفعّل النسخة من الإعدادات.": "After that, entry screens lock until you activate from settings.", "انتهت فترة التجربة": "Trial ended", "البيانات كلها موجودة زي ما هي. فعّل النسخة من الإعدادات عشان تكمل تسجيل بيع أو صيانة.": "All your data is still here. Activate from settings to keep recording sales or repairs.", "أصناف متاحة": "Items in stock", "قيمة المخزون": "Stock value", "مخزون قليل": "Low stock", "+ إضافة صنف": "+ Add item", "الكل": "All", "أجهزة": "Devices", "إكسسوارات": "Accessories", "الصنف": "Item", "النوع": "Type", "الكمية": "Qty", "شراء": "Buy", "بيع": "Sell", "جهاز": "Device", "إكسسوار": "Accessory", "الأسعار بالجنيه المصري. الكمية بالأحمر يعني خلص، وبالأصفر مخزون قليل. اضغط على أي صنف عشان تعدله.": "Prices in Egyptian pounds. A red quantity means sold out, amber means low stock. Tap any item to edit it.", "مفيش أصناف متاحة في المخزون": "No items match", "المخزون فاضي": "Stock is empty", "اضغط \"إضافة صنف\" وابدأ تدخل الأجهزة والإكسسوارات.": "Tap \"Add item\" to start entering devices and accessories.", "دوّر بالاسم أو الـIMEI": "Search by name or IMEI", "جديد": "New", "مستعمل": "Used", "مبيعات النهارده": "Sales today", "مبيعات الشهر": "Sales this month", "مكسب الشهر": "Profit this month", "مكسب الأجهزة": "Device profit", "مكسب فوري": "Service fees", "قيمة المخزون بسعر الشراء": "Stock value at cost", "رسوم فوري النهارده": "Service fees today", "+ بيع جديد": "+ New sale", "الفواتير": "Invoices", "الضمان": "Warranty", "مفيش فواتير لسه": "No invoices yet", "مفيش ضمانات": "No warranty records", "لما تبيع جهاز بضمان هيظهر هنا مع تاريخ انتهاء الضمان.": "When you sell a device with warranty it shows here with its end date.", "مستلم": "Received", "جاري": "In progress", "جاري العمل": "In progress", "خلص": "Done", "اتسلم": "Delivered", "جاهز للتسليم": "Ready", "في الورشة": "In workshop", "دخل الشهر": "In this month", "مفيش أجهزة": "No devices", "مفيش أجهزة هنا": "No devices here", "مفيش عمليات هنا": "No operations here", "غيّر الفلتر أو سجّل صيانة جديدة.": "Change the filter or add a new repair.", "غيّر الفلتر أو سجّل عملية جديدة.": "Change the filter or add a new service.", "دوّر بـ IMEI أو اسم العميل": "Search by IMEI or customer", "دوّر باسم العميل أو الجهاز أو الباسورد": "Search by customer, device or password", "إظهار": "Show", "إخفاء": "Hide", "رقم سري": "PIN", "بصمة/وش": "Biometric", "نمط": "Pattern", "بدون": "None", "نوع القفل": "Lock type", "الباسورد أو الرمز": "Password or code", "الباسورد بيظهر مخفي في الكارت، ومش بيطلع في أي فاتورة مطبوعة.": "The password stays hidden on the card and never appears on a printed invoice.", "العطل": "Fault", "الموبايل": "Phone", "تاريخ الاستلام": "Date in", "تاريخ التسليم": "Date out", "تم الاستلام": "Received", "السعر": "Price", "صيانة جديدة": "New repair", "إضافة الصيانة": "Add repair", "تفاصيل الصيانة": "Repair details", "حذف": "Delete", "حذف الصنف": "Delete item", "حذف العملية": "Delete operation", "حفظ": "Save", "تم": "Done", "طباعة": "Print", "عميل نقدي": "Cash customer", "اختياري": "Optional", "اسم العميل": "Customer name", "رقم الموبايل": "Mobile number", "طريقة الدفع": "Payment method", "تقسيط": "Instalment", "كاش": "Cash", "بدون ضمان": "No warranty", "شهور": "months", "سنة": "1 year", "سنتين": "2 years", "إصدار الفاتورة": "Issue invoice", "سعر البيع النهائي": "Final sell price", "الفاتورة": "Invoice", "فاتورة رقم": "Invoice no.", "الإجمالي": "Total", "شكراً لتعاملكم معانا · الأسعار بالجنيه المصري": "Thank you · Prices in Egyptian pounds", "بيع جديد": "New sale", "الماركة": "Brand", "السعة": "Storage", "اللون": "Colour", "الحالة": "Condition", "سعر الشراء": "Buy price", "سعر البيع": "Sell price", "المورد": "Supplier", "تاريخ الدخول": "Date in", "إضافة الصنف": "Add item", "إضافة صنف": "Add item", "تعديل صنف": "Edit item", "حفظ التعديل": "Save changes", "اسم المحل": "Store name", "اسم المحل (بيظهر في الفاتورة)": "Store name (shown on the invoice)", "رقم التليفون": "Phone number", "بيانات المحل": "Store details", "الترخيص": "Licence", "رقم الجهاز": "Device ID", "نسخ": "Copy", "حالة النسخة": "Licence status", "مفعّلة": "Activated", "التجربة انتهت": "Trial ended", "كود التفعيل": "Activation code", "تفعيل النسخة": "Activate", "ابعت رقم الجهاز للمالك وهو يديك كود التفعيل والصقه هنا. التجربة ": "Send the device ID to the owner, then paste the code here. The trial is ", " يوم من أول تشغيل.": " days from first launch.", "لون النظام": "Colour", "اللون بيتطبق على كل التطبيق وبيتحفظ على الجهاز ده.": "Applies to the whole app and is saved on this device.", "البيانات": "Data", "البيانات محفوظة على الجهاز ده بس، مفيش سيرفر ولا حساب.": "Data is stored on this device only. No server, no account.", "المتصفح مش بيسمح بالحفظ هنا، فالتعديلات هتضيع لما تقفل الصفحة.": "This browser blocks storage, so changes are lost when you close the page.", "امسح البيانات وابدأ من الصفر": "Erase data and start over", "رجّع البيانات التجريبية": "Restore sample data", "الملخص": "Summary", "آخر نسخة احتياطية": "Last backup", "لسه مفيش نسخة احتياطية": "No backup yet", "نسخ احتياطي الآن (ملف)": "Back up now (file)", "استرجاع من ملف": "Restore from file", "الملف بينزل على جهازك، وتقدر ترجعه في أي وقت أو على موبايل تاني لو الجهاز باظ.": "The file downloads to your device; restore it any time, or on another phone if this one breaks.", "نسخة على الجهاز": "On this device", "اربط جوجل درايف (محتاج لينك https)": "Connect Google Drive (needs an https link)", "الربط بجوجل درايف محتاج التطبيق يشتغل على عنوان https ثابت + تسجيل دخول جوجل. النسخة دي محلية، فالنسخ والاسترجاع شغالين بالملف.": "Google Drive needs the app on a fixed https address plus a Google sign-in. This build is local, so backup and restore work through the file.", "ملاحظة": "Note", "النسخة الاحتياطية فيها كل حاجة: المخزون، الفواتير، الضمان، الصيانة، خدمات الدفع، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.": "The backup holds everything: stock, invoices, warranty, repairs, services and the store name. The rest of the app runs offline with no connection.", "عمليات النهارده": "Operations today", "محصل النهارده": "Collected today", "رسوم النهارده": "Fees today", "تفصيل النهارده": "Today's breakdown", "عملية خدمة جديدة": "New service", "نوع الخدمة": "Service type", "القناة أو المحفظة": "Channel or wallet", "رقم العميل أو المحفظة": "Customer or wallet number", "رقم العملية أو المرجع (اختياري)": "Reference (optional)", "المبلغ المحصل": "Amount collected", "الرسوم": "Fees", "التاريخ والوقت بيتسجلوا أوتوماتيك وقت الحفظ.": "Date and time are recorded automatically when you save.", "حفظ العملية": "Save", "الرسوم هي مكسبك من الخدمة، وبتتحسب في التقارير منفصلة عن مكسب الأجهزة.": "The fee is your profit on the service, counted separately from device profit.", "شحن رصيد": "Top-up", "فواتير": "Bills", "تحويل فلوس": "Money transfer", "استلام فلوس": "Receive money", "فودافون كاش": "Vodafone Cash", "إتصالات كاش": "Etisalat Cash", "أورنج كاش": "Orange Cash", "وي باي": "WE Pay", "إنستا باي": "InstaPay", "شاشة مكسورة، بطارية...": "Broken screen, battery...", "مثال: 1985 أو L-2-5-8": "e.g. 1985 or L-2-5-8", "مثال: iPhone 13 أو كابل Type-C": "e.g. iPhone 13 or USB-C cable", "15 رقم": "15 digits", "اسم المورد": "Supplier name", "تم تفعيل النسخة": "Licence activated", "الكود مش صح للجهاز ده": "That code does not match this device", "اكتب كود التفعيل": "Enter the activation code", "افتح التطبيق من لينك https عشان التفعيل يشتغل": "Open the app from its https link so activation can work", "بيتحقق...": "Checking...", "رقم الجهاز اتنسخ": "Device ID copied", "مش قادر أنسخ، اكتب الرقم بإيدك": "Could not copy, type it manually", "اللون اتغير": "Colour changed", "اتحفظ": "Saved", "اتحفظت العملية": "Operation saved", "اتضاف للمخزون": "Added to stock", "اتضافت للصيانة": "Added to repairs", "اتحذف": "Deleted", "اتحذفت": "Deleted", "اتمسحت البيانات، ابدأ من الصفر": "Data erased, starting fresh", "رجعت البيانات التجريبية": "Sample data restored", "رجعت البيانات من الملف": "Data restored from the file", "النسخة اتنزلت على جهازك": "Backup downloaded", "مش قادر أقرا الملف": "Could not read the file", "الملف مش نسخة احتياطية صحيحة": "That file is not a valid backup", "النسخة مش مفعّلة. فعّلها من الإعدادات": "Not activated. Activate it from settings", "الكمية أكبر من المتاح": "Quantity is more than available", "اكتب اسم الصنف": "Enter the item name", "اكتب المبلغ": "Enter the amount", "اكتب سعر البيع": "Enter the sell price", "اكتب نوع الجهاز": "Enter the device type", "اختار الصنف": "Choose the item", "محتاج التطبيق يبقى على لينك https ومربوط بجوجل الأول": "The app must be on an https link and connected to Google first", "الربط جاهز، ناقص تسجيل الدخول": "Connection ready, sign-in still needed", "تحذف الصنف ده من المخزون؟": "Delete this item from stock?", "تحذف العملية دي؟": "Delete this operation?", "تحذف سجل الصيانة ده؟": "Delete this repair record?", "هتتمسح كل الأصناف والفواتير والصيانات. تكمّل؟": "All items, invoices and repairs will be erased. Continue?", "هترجع البيانات التجريبية وتضيع اللي انت دخّلته. تكمّل؟": "Sample data will replace what you entered. Continue?", "المظهر": "Appearance", "اللغة": "Language", "عربي": "Arabic", "الوضع": "Mode", "ليلي": "Dark", "نهاري": "Light", "حجم الخط": "Text size", "عادي": "Normal", "كبير": "Large", "مقاس الطباعة": "Print size", "حراري 80 مم": "80mm thermal", "شعار المحل": "Store logo", "ارفع صورة": "Upload image", "شيل": "Remove", "مفيش شعار": "No logo", "حفظ PDF": "Save PDF", "مشاركة واتساب": "Share on WhatsApp", "اختار Save as PDF من شاشة الطباعة": "Choose Save as PDF in the print dialog", "الضمان لحد ": "Warranty until ", "ملخص ": "Summary: ", "يومي": "Daily", "أسبوعي": "Weekly", "شهري": "Monthly", "النهارده": "today", "الأسبوع": "this week", "الشهر": "Month", "الإجمالي": "Total", "إجمالي البيع": "Total sales", "الربح": "Profit", "عدد الفواتير": "Invoices", "الخدمات": "Services", "من السبت ": "since Sat ", "من أول ": "from 1 ", "سعر البيع ناقص سعر الشراء": "sell price minus cost", "كل الفواتير بسعر شراء": "all invoices have a cost", "منها ": "of them ", " بدون سعر شراء": " without a cost", "اتسلموا": "delivered", "دخلوا": "received", "عمليات": "ops", "اتباع ": "Sold ", "+ عملية جديدة": "+ New service", "الشعار بيظهر في الفاتورة والطباعة، ومحفوظ على الجهاز بس.": "The logo appears on the invoice and in print, and is stored on this device only.", "الطباعة بتطلع من شاشة الطباعة في الجهاز، وتقدر تختار PDF من هناك.": "Printing goes through the device print dialog, where you can pick PDF.", "الفاتورة اتنسخت، الصقها في واتساب": "Invoice copied, paste it in WhatsApp", "جنيه": "EGP", "رسوم ": "Fees ", "عملية ": "ref ", "دخل ": "In ", "ضمان لحد ": "Warranty until ", "العميل: ": "Customer: ", "ت: ": "Tel: ", "اتنسخ": "Copied", "واتساب": "WhatsApp", "الصنف ده عليه فاتورة، فهيتأرشف مش يتحذف": "This item has an invoice, so it will be archived rather than deleted", "اتأرشف": "Archived", "اتأرشف من المخزون": "Archived from stock", "حذف الصنف من المخزون": "Delete from stock", "أرشفة الصنف": "Archive item", "الصنف ده مستخدم في فاتورة، فمش هيتحذف. هيتأرشف ويختفي من المخزون والإجماليات، والفاتورة تفضل زي ما هي.": "This item appears on an invoice, so it will not be deleted. It will be archived: it leaves stock and the totals, and the invoice stays as it is.", "هيتحذف نهائي من المخزون. مفيش فاتورة بتستخدمه.": "It will be removed from stock for good. No invoice uses it.", "الجهاز ده اتباع، فمش هينفع يتحذف. تقدر تأرشفه.": "This device was sold, so it cannot be deleted. You can archive it.", "حذف نهائي": "Delete for good", "أرشفة": "Archive", "إلغاء": "Cancel", "عرض المؤرشف": "Show archived", "المؤرشف": "Archived"};
 var EN_RULES=[["نسخة تجريبية · باقي (\\d+) يوم", "Trial · $1 days left"], ["تجربة · باقي (\\d+) يوم", "Trial · $1 days left"], ["باقي (\\d+) يوم", "$1 days left"], ["بيبان (\\d+) من (\\d+) صنف", "Showing $1 of $2 items"], ["(\\d+) صنف في المخزون · (\\d+) فاتورة · (\\d+) صيانة · (\\d+) عملية خدمة", "$1 items · $2 invoices · $3 repairs · $4 services"], ["(\\d+) عملية", "$1 ops"], ["دخل (\\d+ [^·]+)", "In $1"]];
 EN['الشعار اتحفظ']='Logo saved';EN['اتشال']='Removed';EN['مش قادر أقرا الصورة']='Could not read the image';
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
@@ -536,67 +528,44 @@ function itemSheet(id){
 }
 
 /* ============ sales ============ */
-function periodRange(k){
-  var now=new Date(), start=new Date(now);
-  start.setHours(0,0,0,0);
-  if(k==='week'){
-    var dow=start.getDay();        /* 0=Sun .. 6=Sat */
-    var back=(dow+1)%7;            /* Sat=0, Sun=1 ... Fri=6 : week starts Saturday */
-    start.setDate(start.getDate()-back);
-  } else if(k==='month'){
-    start=new Date(now.getFullYear(),now.getMonth(),1); start.setHours(0,0,0,0);
+function inSel(iso){
+  var k=UI.salesMonth;
+  if(!k)return sameMonth(iso,new Date());
+  if(k==='all')return true;
+  var p=k.split('-'), y=Number(p[0]), m=Number(p[1])-1, x=new Date(iso);
+  return x.getFullYear()===y&&x.getMonth()===m;
+}
+function monthList(){
+  var now=new Date(), out=[], y=now.getFullYear(), m=now.getMonth(), min=null;
+  S.sales.forEach(function(s){var d=new Date(s.date); if(!min||d<min)min=d;});
+  var sy=min?min.getFullYear():y, sm=min?min.getMonth():m, guard=0;
+  while((y>sy||(y===sy&&m>=sm))&&guard<48){
+    out.push({y:y,m:m}); guard++;
+    m--; if(m<0){m=11;y--;}
   }
-  return {start:start,end:now};
+  return out;
 }
-function inPeriod(iso,r){
-  if(!iso)return false;
-  var t=new Date(iso);
-  return t>=r.start && t<=r.end;
-}
-function saleCounts(s){
-  return !(s.refunded||s.voided||s.status==='refunded'||s.status==='cancelled'||s.status==='void');
-}
-function periodStats(k){
-  var r=periodRange(k);
-  var sales=S.sales.filter(function(s){return saleCounts(s)&&inPeriod(s.date,r);});
-  var total=0,profit=0,unknown=0;
-  sales.forEach(function(s){
-    total+=Number(s.price)||0;
-    var known=(s.costKnown===true)||(s.costKnown===undefined&&Number(s.cost)>0);
-    if(known)profit+=(Number(s.price)||0)-(Number(s.cost)||0); else unknown++;
-  });
-  var repsIn=S.repairs.filter(function(x){return inPeriod(x.dateIn,r);});
-  var repsOut=S.repairs.filter(function(x){return inPeriod(x.dateOut,r);});
-  var repMoney=repsOut.reduce(function(a,x){return a+(Number(x.price)||0);},0);
-  var svcs=S.services.filter(function(x){return inPeriod(x.date,r);});
-  var svcMoney=svcs.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
-  return {start:r.start,sales:sales.length,total:total,profit:profit,unknown:unknown,
-          repsIn:repsIn.length,repsOut:repsOut.length,repMoney:repMoney,
-          svcs:svcs.length,svcMoney:svcMoney};
-}
-function perSeg(cur){
-  return '<div class="optseg">'+[['day','يومي'],['week','أسبوعي'],['month','شهري']].map(function(o){
-    return '<button type="button" data-act="sper" data-f="'+o[0]+'" class="'+(cur===o[0]?'on':'')+'">'+o[1]+'</button>';
-  }).join('')+'</div>';
-}
-function salesPanel(){
-  var k=UI.salesPeriod||'day', st=periodStats(k);
-  var lbl={day:'النهارده',week:'الأسبوع',month:'الشهر'}[k]||'';
-  var range = k==='day' ? fd(st.start)
-    : (k==='week' ? ('من السبت '+fd(st.start)) : ('من أول '+mname(st.start.getMonth())));
-  return '<div class="panel">'+
-    '<div class="ptop"><span class="pt">ملخص '+lbl+'</span>'+perSeg(k)+'</div>'+
-    '<div class="pgrid">'+
-      '<div class="pcell wide"><div class="pk">إجمالي البيع</div><div class="pv teal">'+egp(st.total)+'</div><div class="ps">'+range+'</div></div>'+
-      '<div class="pcell"><div class="pk">الربح</div><div class="pv ok">'+egp(st.profit)+'</div><div class="ps">سعر البيع ناقص سعر الشراء</div></div>'+
-      '<div class="pcell"><div class="pk">عدد الفواتير</div><div class="pv">'+st.sales+'</div></div>'+
-      '<div class="pcell"><div class="pk">الصيانة</div><div class="pv">'+egp(st.repMoney)+'</div><div class="ps">'+st.repsOut+' اتسلموا · '+st.repsIn+' دخلوا</div></div>'+
-      '<div class="pcell"><div class="pk">الخدمات</div><div class="pv">'+egp(st.svcMoney)+'</div><div class="ps">'+st.svcs+' عمليات</div></div>'+
-    '</div>'+
-  '</div>';
+function monthLabel(d){return mname(d.getMonth())+' '+d.getFullYear();}
+function monthPicker(){
+  var now=new Date(), curKey=now.getFullYear()+'-'+p2(now.getMonth()+1);
+  var sel=UI.salesMonth||curKey;
+  var opts='<option value="all"'+(sel==='all'?' selected':'')+'>الإجمالي</option>'+
+    monthList().map(function(o){
+      var k=o.y+'-'+p2(o.m+1), d=new Date(o.y,o.m,1);
+      return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+monthLabel(d)+'</option>';
+    }).join('');
+  return '<div class="mrow"><span class="mlab">الشهر</span><select class="msel" data-act="mon-pick" aria-label="الشهر">'+opts+'</select></div>';
 }
 function screenSales(){
+  var now=new Date();
+  var today=S.sales.filter(function(s){return sameDay(s.date,now);});
+  function sum(a,k){return a.reduce(function(x,y){return x+(Number(y[k])||0);},0);}
   var stockVal=S.items.filter(function(i){return !i.archived;}).reduce(function(a,i){return a+i.qty*i.buy;},0);
+  var mSales=S.sales.filter(function(s){return inSel(s.date);});
+  var mProfit=mSales.reduce(function(a,s){
+    var known=(s.costKnown===true)||(s.costKnown===undefined&&Number(s.cost)>0);
+    return a+(known?((Number(s.price)||0)-(Number(s.cost)||0)):0);
+  },0);
   var inv=S.sales.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
   var invHtml=inv.length?inv.map(function(s){
     return '<div class="card tap" data-act="view-sale" data-id="'+s.id+'">'+
@@ -617,8 +586,18 @@ function screenSales(){
       '<div class="t-meta">'+esc(s.customer)+' · اتباع '+fd(s.date)+' · الضمان لحد '+fdy(end)+'</div></div>';
   }).join(''):'<div class="empty"><b>مفيش ضمانات</b>لما تبيع جهاز بضمان هيظهر هنا مع تاريخ انتهاء الضمان.</div>';
 
-  return salesPanel()+
-    '<div class="slim"><span>قيمة المخزون بسعر الشراء</span><b>'+egp(stockVal)+'</b></div>'+
+  var labS='مبيعات الشهر', labP='مكسب الشهر';
+  if(UI.salesMonth==='all'){ labS=LANG==='en'?'Total sales':'إجمالي المبيعات'; labP=LANG==='en'?'Total profit':'إجمالي المكسب'; }
+  else if(UI.salesMonth){ var pp=UI.salesMonth.split('-'), md=new Date(Number(pp[0]),Number(pp[1])-1,1);
+    labS=(LANG==='en'?'Sales ':'مبيعات ')+mname(md.getMonth());
+    labP=(LANG==='en'?'Profit ':'مكسب ')+mname(md.getMonth()); }
+  return monthPicker()+
+    '<div class="stats2">'+
+    '<div class="stat"><div class="k">مبيعات النهارده</div><div class="v teal">'+egp(sum(today,'price'))+'</div></div>'+
+    '<div class="stat"><div class="k">'+labS+'</div><div class="v">'+egp(sum(mSales,'price'))+'</div></div>'+
+    '<div class="stat"><div class="k">قيمة المخزون</div><div class="v">'+egp(stockVal)+'</div></div>'+
+    '<div class="stat"><div class="k">'+labP+'</div><div class="v" style="color:var(--ok)">'+egp(mProfit)+'</div></div>'+
+    '</div>'+
     '<button class="btn primary" data-act="new-sale" style="margin-bottom:6px">+ بيع جديد</button>'+
     '<div class="sec"><div class="sec-t">الفواتير ('+S.sales.length+')</div></div>'+invHtml+
     '<div class="sec"><div class="sec-t">الضمان</div></div>'+
@@ -1173,7 +1152,6 @@ document.addEventListener('click',function(e){
   else if(act==='add-item')itemSheet(null);
   else if(act==='item-sheet')itemSheet(id);
   else if(act==='filter'){UI.filter=t.getAttribute('data-f');render();}
-  else if(act==='sper'){UI.salesPeriod=t.getAttribute('data-f');render();}
   else if(act==='rep-filter'){UI.repFilter=t.getAttribute('data-f');render();}
   else if(act==='new-sale')saleSheet();
   else if(act==='view-sale')invoiceSheet(id);
@@ -1231,6 +1209,7 @@ document.addEventListener('input',function(e){
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
 });
 document.addEventListener('change',function(e){
+  if(e.target.getAttribute&&e.target.getAttribute('data-act')==='mon-pick'){ var _n=new Date(); UI.salesMonth=(e.target.value===_n.getFullYear()+'-'+p2(_n.getMonth()+1))?null:e.target.value; render(); return; }
   if(e.target.id==='saleItem')onSaleItem();
   if(e.target.id==='logoFile'&&e.target.files&&e.target.files[0]){ handleLogo(e.target.files[0]); e.target.value=''; }
   if(e.target.id==='importFile'&&e.target.files&&e.target.files[0]){ importJSON(e.target.files[0]); e.target.value=''; }
@@ -1344,4 +1323,4 @@ route();
 })();
 </script>
 </body>
-    </html>
+  </html>
