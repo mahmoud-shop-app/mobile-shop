@@ -584,17 +584,15 @@ function salesPanel(){
   var lbl={day:'النهارده',week:'الأسبوع',month:'الشهر'}[k]||'';
   var range = k==='day' ? fd(st.start)
     : (k==='week' ? ('من السبت '+fd(st.start)) : ('من أول '+mname(st.start.getMonth())));
-  var costSub = st.unknown ? ('منها '+st.unknown+' بدون سعر شراء') : 'كل الفواتير بسعر شراء';
   return '<div class="panel">'+
     '<div class="ptop"><span class="pt">ملخص '+lbl+'</span>'+perSeg(k)+'</div>'+
     '<div class="pgrid">'+
       '<div class="pcell wide"><div class="pk">إجمالي البيع</div><div class="pv teal">'+egp(st.total)+'</div><div class="ps">'+range+'</div></div>'+
       '<div class="pcell"><div class="pk">الربح</div><div class="pv ok">'+egp(st.profit)+'</div><div class="ps">سعر البيع ناقص سعر الشراء</div></div>'+
-      '<div class="pcell"><div class="pk">عدد الفواتير</div><div class="pv">'+st.sales+'</div><div class="ps">'+costSub+'</div></div>'+
+      '<div class="pcell"><div class="pk">عدد الفواتير</div><div class="pv">'+st.sales+'</div></div>'+
       '<div class="pcell"><div class="pk">الصيانة</div><div class="pv">'+egp(st.repMoney)+'</div><div class="ps">'+st.repsOut+' اتسلموا · '+st.repsIn+' دخلوا</div></div>'+
       '<div class="pcell"><div class="pk">الخدمات</div><div class="pv">'+egp(st.svcMoney)+'</div><div class="ps">'+st.svcs+' عمليات</div></div>'+
     '</div>'+
-    (st.unknown?('<div class="pnote">'+st.unknown+' فاتورة من غير سعر شراء مسجل، فالربح محسوب على الفواتير اللي ليها سعر شراء بس.</div>'):'')+
   '</div>';
 }
 function screenSales(){
@@ -1346,4 +1344,4 @@ route();
 })();
 </script>
 </body>
-                                                                       </html>
+    </html>
