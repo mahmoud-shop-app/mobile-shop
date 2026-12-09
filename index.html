@@ -351,6 +351,7 @@ function num(n){n=Number(n)||0;return Number.isInteger(n)?nf0.format(n):nf2.form
 function egp(n){return num(n)+(LANG==='en'?' EGP':' جنيه');}
 function saleDisc(s){var v=Number(s&&s.disc);return v>0?Math.round(v*100)/100:0;}
 function saleTotal(s){var p=Number(s&&s.price)||0;var t=p-saleDisc(s);return t<0?0:Math.round(t*100)/100;}
+function sumTotal(a){return a.reduce(function(x,s){return x+saleTotal(s);},0);}
 /* money masking: dots by default, one eye reveals, settings can keep it visible */
 var EYE_SVG='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.6 8S3.9 3.9 8 3.9 14.4 8 14.4 8 12.1 12.1 8 12.1 1.6 8 1.6 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>';
 function moneyShown(){ if(prefs().money==='show')return true; return !!UI.moneyShown; }
@@ -727,8 +728,8 @@ function screenSales(){
     labP=(LANG==='en'?'Profit ':'مكسب ')+mname(md.getMonth()); }
   return monthPicker()+moneyBar()+
     '<div class="stats2">'+
-    '<div class="stat"><div class="k">مبيعات النهارده</div><div class="v teal">'+mv(sum(today,'price'))+'</div></div>'+
-    '<div class="stat"><div class="k">'+labS+'</div><div class="v">'+mv(sum(mSales,'price'))+'</div></div>'+
+    '<div class="stat"><div class="k">مبيعات النهارده</div><div class="v teal">'+mv(sumTotal(today))+'</div></div>'+
+    '<div class="stat"><div class="k">'+labS+'</div><div class="v">'+mv(sumTotal(mSales))+'</div></div>'+
     '<div class="stat"><div class="k">قيمة المخزون</div><div class="v">'+mv(stockVal)+'</div></div>'+
     '<div class="stat"><div class="k">'+labP+'</div><div class="v" style="color:var(--ok)">'+mv(mProfit)+'</div></div>'+
     '</div>'+
