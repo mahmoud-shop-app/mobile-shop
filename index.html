@@ -162,6 +162,7 @@ table.inv tr[data-act]:active{opacity:.7}
 .bar-row .bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
 .bar-row .bar i.g{background:#34d399}
 .bar-row b{font-variant-numeric:tabular-nums;min-width:72px;text-align:left;font-size:11.5px}
+.wa-other{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 10px}
 .inv-shop{font-size:23px;font-weight:900;text-align:center;letter-spacing:-.3px;line-height:1.35}
 .inv-shop-a{font-size:13.5px;color:var(--muted);text-align:center;margin-top:5px;line-height:1.55;font-weight:600}
 .inv-shop-p{font-size:14px;color:var(--muted);text-align:center;margin-top:5px;font-weight:700}
@@ -488,6 +489,9 @@ EN['رقم واتساب العميل']="Customer's WhatsApp number";EN['افتح
 EN['التاريخ']='Date';EN['الدفع']='Payment';EN['العميل']='Customer';
 EN['العنوان (اختياري)']='Address (optional)';EN['رقم تليفون تاني (اختياري)']='Second phone (optional)';
 EN['الصورة اتحفظت على جهازك، ارفقها في الشات']='Image saved to your device, attach it in the chat';
+EN['الصورة اتحملت، اسحبها في الشات']='Image downloaded, drag it into the chat';
+EN['الصورة اتنسخت، اضغط Ctrl+V بعدين Enter']='Image copied, press Ctrl+V then Enter';
+EN['إرسال لرقم تاني']='Send to another number';
 EN['اكتب اسم العميل الأول']='Enter the customer name first';EN['اكتب العطل']='Enter the fault';EN['اكتب الإجمالي']='Enter the total';
 EN['مسح']='Clear';EN['لسه مفيش نمط']='No pattern yet';EN['دوس على النقط بنفس ترتيب العميل']="Tap the dots in the customer's order";
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
@@ -806,6 +810,7 @@ function invoiceSheet(id){
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+
     '<button class="btn ghost" data-act="pdf" data-id="'+esc(s.id)+'">حفظ PDF</button>'+
     '<button class="btn ghost" data-act="wa" data-id="'+esc(s.id)+'">مشاركة واتساب</button></div>'+
+    '<button type="button" class="wa-other" data-act="wa-other" data-id="'+esc(s.id)+'">إرسال لرقم تاني</button>'+
     '<button class="btn ghost" data-act="close-sheet" style="margin-top:8px">تم</button></div>');
   setDocTitle((S.shop.name||'اسم المحل')+' - '+T('فاتورة رقم')+' '+s.serial);
 }
@@ -978,6 +983,18 @@ function invDownload(blob,name){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){URL.revokeObjectURL(url);},6000);
 }
+function canShareSheet(){
+  /* only a phone hands the image straight to WhatsApp; on a computer the share
+     dialog asks him to pick a contact instead of using the invoice number */
+  try{
+    if(!(navigator.share&&navigator.canShare))return false;
+    var ua=String(navigator.userAgent||'');
+    if(!/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua))return false;
+    var coarse=false;
+    try{ coarse=!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches); }catch(_e){}
+    return coarse;
+  }catch(_e){ return false; }
+}
 function shareInvoiceImg(s,num){
   var txt=invoiceText(s);
   var cap=T('فاتورة رقم')+' '+s.serial+' · '+egp(s.price);
@@ -987,25 +1004,50 @@ function shareInvoiceImg(s,num){
       if(!blob){ waOpen(num,txt); return; }
       var file=null;
       try{ file=new File([blob],name,{type:'image/png'}); }catch(_e){}
-      if(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+      if(file&&canShareSheet()&&navigator.canShare({files:[file]})){
         navigator.share({files:[file],text:cap}).catch(function(e){
           if(e&&(e.name==='AbortError'||e.name==='NotAllowedError'))return;
-          fallbackImg();
+          noShare();
         });
         return;
       }
-      fallbackImg();
-      function fallbackImg(){
+      noShare();
+      function noShare(){
+        /* computer: the share sheet cannot use the invoice number, so save the PNG,
+           put it on the clipboard when the browser allows, then open that customer's chat */
         invDownload(blob,name);
-        toast(T('الصورة اتحفظت على جهازك، ارفقها في الشات'));
-        waOpen(num,txt);
+        var done=false, copied=false;
+        function after(){
+          if(done)return; done=true;
+          toast(T(copied?'الصورة اتنسخت، اضغط Ctrl+V بعدين Enter':'الصورة اتحملت، اسحبها في الشات'));
+          waOpen(num,txt);
+        }
+        try{
+          if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
+            setTimeout(after,1400);
+            navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(function(){copied=true;after();},function(){copied=false;after();});
+            return;
+          }
+        }catch(_e){}
+        after();
       }
     },'image/png');
   });
 }
-function shareInvoice(id){
+function shareInvoice(id,forceAsk){
   var s=S.sales.filter(function(x){return x.id===id;})[0]; if(!s)return;
-  askPhone(s.phone||'').then(function(n){ if(n)shareInvoiceImg(s,n); });
+  var num=waNum(s.phone);
+  if(num&&!forceAsk){ shareInvoiceImg(s,num); return; }
+  askPhone(s.phone||'').then(function(n){
+    if(!n)return;
+    if(!num){
+      /* he typed a number for an invoice that had none: keep it on that invoice only */
+      s.phone=(n.length===12&&n.indexOf('20')===0)?('0'+n.slice(2)):n;
+      save();
+      if(document.querySelector('#sheetWrap .inv'))invoiceSheet(s.id);
+    }
+    shareInvoiceImg(s,n);
+  });
 }
 
 /* ============ repairs ============ */
@@ -1609,6 +1651,7 @@ document.addEventListener('click',async function(e){
   else if(act==='print')window.print();
   else if(act==='pdf'){toast('اختار Save as PDF من شاشة الطباعة');setTimeout(function(){window.print();},400);}
   else if(act==='wa')shareInvoice(id);
+  else if(act==='wa-other')shareInvoice(id,true);
   else if(act==='export')exportJSON();
   else if(act==='drive-backup')driveBackup();
   else if(act==='reveal'){var rid=t.getAttribute('data-id');UI.revealed[rid]=!UI.revealed[rid];render();}
@@ -1807,4 +1850,4 @@ route();
 })();
 </script>
 </body>
-          </html>
+  </html>
