@@ -491,6 +491,8 @@ EN['العنوان (اختياري)']='Address (optional)';EN['رقم تليفو
 EN['الصورة اتحفظت على جهازك، ارفقها في الشات']='Image saved to your device, attach it in the chat';
 EN['الصورة اتحملت، اسحبها في الشات']='Image downloaded, drag it into the chat';
 EN['الصورة اتنسخت، اضغط Ctrl+V بعدين Enter']='Image copied, press Ctrl+V then Enter';
+EN['الفاتورة اتحملت PDF']='Invoice PDF downloaded';
+EN['مش قادر أعمل PDF، استخدم طباعة']='Could not build the PDF, use Print';
 EN['إرسال لرقم تاني']='Send to another number';
 EN['اكتب اسم العميل الأول']='Enter the customer name first';EN['اكتب العطل']='Enter the fault';EN['اكتب الإجمالي']='Enter the total';
 EN['مسح']='Clear';EN['لسه مفيش نمط']='No pattern yet';EN['دوس على النقط بنفس ترتيب العميل']="Tap the dots in the customer's order";
@@ -982,6 +984,75 @@ function invDownload(blob,name){
   a.href=url; a.download=name; a.rel='noopener';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){URL.revokeObjectURL(url);},6000);
+}
+function invFileName(s){
+  var shop=String((S.shop&&S.shop.name)||'').replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+  var ser=String(s.serial||'').replace(/[^\w\-]+/g,'');
+  var parts=['فاتورة'];
+  if(ser)parts.push(ser);
+  if(shop)parts.push(shop);
+  return parts.join('-')+'.pdf';
+}
+function deflateBytes(u8){
+  return new Promise(function(res,rej){
+    if(!(window.CompressionStream&&window.Response&&window.Blob)){rej(new Error('no deflate'));return;}
+    try{
+      var st=new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'));
+      new Response(st).arrayBuffer().then(function(b){res(new Uint8Array(b));},rej);
+    }catch(e){ rej(e); }
+  });
+}
+function pdfBytes(w,h,data,filter,cs){
+  /* one page that is exactly the invoice image: no margins, no dialog */
+  var enc=function(str){var o=new Uint8Array(str.length);for(var i=0;i<str.length;i++)o[i]=str.charCodeAt(i)&255;return o;};
+  var PW=Math.round(w/2*100)/100, PH=Math.round(h/2*100)/100;
+  var parts=[],off=[],len=0;
+  function add(x){var b=(typeof x==='string')?enc(x):x;parts.push(b);len+=b.length;}
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  var content='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+  function obj(n,body,stream){
+    off[n]=len;
+    add(n+' 0 obj\n'+body+'\n');
+    if(stream!=null){add('stream\n');add(stream);add('\nendstream\n');}
+    add('endobj\n');
+  }
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+  obj(4,'<< /Length '+content.length+' >>',content);
+  obj(5,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace '+cs+' /BitsPerComponent 8 /Filter '+filter+' /Length '+data.length+' >>',data);
+  var xref=len;
+  var t='xref\n0 6\n0000000000 65535 f \n';
+  for(var i=1;i<=5;i++){var o=String(off[i]);while(o.length<10)o='0'+o;t+=o+' 00000 n \n';}
+  t+='trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  add(t);
+  var out=new Uint8Array(len),pos=0;
+  for(var k=0;k<parts.length;k++){out.set(parts[k],pos);pos+=parts[k].length;}
+  return out;
+}
+function invSavePdf(s){
+  buildInvoiceCanvas(s).then(function(cv){
+    var w=cv.width,h=cv.height;
+    function jpegPath(){
+      return new Promise(function(res,rej){
+        cv.toBlob(function(b){
+          if(!b){rej(new Error('no blob'));return;}
+          b.arrayBuffer().then(function(ab){res(pdfBytes(w,h,new Uint8Array(ab),'/DCTDecode','/DeviceRGB'));},rej);
+        },'image/jpeg',0.95);
+      });
+    }
+    var px=null;
+    try{ px=cv.getContext('2d').getImageData(0,0,w,h).data; }catch(_e){}
+    if(px&&window.CompressionStream){
+      var rgb=new Uint8Array(w*h*3),j=0;
+      for(var i=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2];}
+      return deflateBytes(rgb).then(function(z){return pdfBytes(w,h,z,'/FlateDecode','/DeviceRGB');},jpegPath);
+    }
+    return jpegPath();
+  }).then(function(bytes){
+    invDownload(new Blob([bytes],{type:'application/pdf'}),invFileName(s));
+    toast(T('الفاتورة اتحملت PDF'));
+  }).catch(function(){ toast(T('مش قادر أعمل PDF، استخدم طباعة')); });
 }
 function canShareSheet(){
   /* only a phone hands the image straight to WhatsApp; on a computer the share
@@ -1649,7 +1720,7 @@ document.addEventListener('click',async function(e){
   else if(act==='new-sale')saleSheet();
   else if(act==='view-sale')invoiceSheet(id);
   else if(act==='print')window.print();
-  else if(act==='pdf'){toast('اختار Save as PDF من شاشة الطباعة');setTimeout(function(){window.print();},400);}
+  else if(act==='pdf'){var _ps=S.sales.filter(function(x){return x.id===id;})[0];if(_ps)invSavePdf(_ps);}
   else if(act==='wa')shareInvoice(id);
   else if(act==='wa-other')shareInvoice(id,true);
   else if(act==='export')exportJSON();
