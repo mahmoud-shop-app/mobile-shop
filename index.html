@@ -162,6 +162,14 @@ table.inv tr[data-act]:active{opacity:.7}
 .bar-row .bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
 .bar-row .bar i.g{background:#34d399}
 .bar-row b{font-variant-numeric:tabular-nums;min-width:72px;text-align:left;font-size:11.5px}
+.disc-row{display:flex;gap:8px;align-items:center}
+.disc-row .inp{flex:1;min-width:0}
+.disc-row .seg{flex:none;width:112px}
+.sale-sum{margin:12px 0 2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.sale-sum .sr{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;color:var(--ink2);padding:2px 0}
+.sale-sum .sr b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.sale-sum .sr.tot{font-size:15px}
+.sale-sum .sr.tot b{color:var(--accent);font-size:17px}
 .wa-other{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 10px}
 .inv-shop{font-size:23px;font-weight:900;text-align:center;letter-spacing:-.3px;line-height:1.35}
 .inv-shop-a{font-size:13.5px;color:var(--muted);text-align:center;margin-top:5px;line-height:1.55;font-weight:600}
@@ -341,6 +349,8 @@ var nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 var nf2=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 function num(n){n=Number(n)||0;return Number.isInteger(n)?nf0.format(n):nf2.format(n);}
 function egp(n){return num(n)+(LANG==='en'?' EGP':' جنيه');}
+function saleDisc(s){var v=Number(s&&s.disc);return v>0?Math.round(v*100)/100:0;}
+function saleTotal(s){var p=Number(s&&s.price)||0;var t=p-saleDisc(s);return t<0?0:Math.round(t*100)/100;}
 /* money masking: dots by default, one eye reveals, settings can keep it visible */
 var EYE_SVG='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.6 8S3.9 3.9 8 3.9 14.4 8 14.4 8 12.1 12.1 8 12.1 1.6 8 1.6 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>';
 function moneyShown(){ if(prefs().money==='show')return true; return !!UI.moneyShown; }
@@ -492,6 +502,9 @@ EN['الصورة اتحفظت على جهازك، ارفقها في الشات']
 EN['الصورة اتحملت، اسحبها في الشات']='Image downloaded, drag it into the chat';
 EN['الصورة اتنسخت، اضغط Ctrl+V بعدين Enter']='Image copied, press Ctrl+V then Enter';
 EN['الفاتورة اتحملت PDF']='Invoice PDF downloaded';
+EN['الخصم']='Discount';EN['المطلوب']='Amount due';EN['٪']='%';
+EN['الخصم مش أكتر من 100%']='Discount cannot be more than 100%';
+EN['الخصم أكتر من سعر البيع']='Discount is more than the sell price';
 EN['مش قادر أعمل PDF، استخدم طباعة']='Could not build the PDF, use Print';
 EN['إرسال لرقم تاني']='Send to another number';
 EN['اكتب اسم العميل الأول']='Enter the customer name first';EN['اكتب العطل']='Enter the fault';EN['اكتب الإجمالي']='Enter the total';
@@ -691,7 +704,7 @@ function screenSales(){
   var mSales=S.sales.filter(function(s){return inSel(s.date);});
   var mProfit=mSales.reduce(function(a,s){
     var known=(s.costKnown===true)||(s.costKnown===undefined&&Number(s.cost)>0);
-    return a+(known?((Number(s.price)||0)-(Number(s.cost)||0)):0);
+    return a+(known?(saleTotal(s)-(Number(s.cost)||0)):0);
   },0);
   var dayISO=UI.salesDay?UI.salesDay+'T12:00:00':null;
   var inv=(UI.salesDay?S.sales.filter(function(s){return sameDay(s.date,new Date(dayISO));}):S.sales).slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
@@ -701,7 +714,7 @@ function screenSales(){
       '<div class="t-sub">'+esc(s.customer)+(s.phone?' · '+esc(s.phone):'')+'</div>'+
       (soldLine(s)?'<div class="t-ago">'+soldLine(s)+'</div>':'')+
       '<div class="row-b" style="margin-top:8px"><span class="t-meta">'+fdt(s.date)+' · '+(s.payment==='cash'?'كاش':'تقسيط')+'</span>'+
-      '<b style="font-variant-numeric:tabular-nums">'+egp(s.price)+'</b></div></div>';
+      '<b style="font-variant-numeric:tabular-nums">'+egp(saleTotal(s))+'</b></div></div>';
   }).join(''):(UI.salesDay
     ?'<div class="empty"><b>مفيش فواتير في اليوم ده</b>اختار يوم تاني أو امسح اليوم ترجع للشهر.</div>'
     :'<div class="empty"><b>مفيش فواتير لسه</b>اضغط "بيع جديد" وسجّل أول عملية.</div>');
@@ -745,6 +758,11 @@ function saleSheet(){
     '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select></div>'+
     '<div class="grid2"><div class="field"><label>سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
     '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
+    '<div class="field"><label>الخصم</label><div class="disc-row">'+
+      '<input class="inp" name="disc" id="saleDisc" inputmode="decimal" placeholder="0">'+
+      '<div class="seg" data-seg="disckind"><button type="button" data-val="egp" class="on">جنيه</button><button type="button" data-val="pct">٪</button></div>'+
+      '<input type="hidden" name="disckind" value="egp"></div></div>'+
+    '<div class="sale-sum" id="saleSum"></div>'+
     '<div class="grid2"><div class="field"><label>اسم العميل</label><input class="inp" name="customer" placeholder="عميل نقدي"></div>'+
     '<div class="field"><label>رقم الموبايل</label><input class="inp" name="phone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div>'+
     '<div class="field"><label>طريقة الدفع</label><div class="seg" data-seg="payment">'+
@@ -753,6 +771,21 @@ function saleSheet(){
       '<input type="hidden" name="payment" value="cash"></div>'+
     '</div><div class="sheet-foot"><button class="btn primary" type="submit">إصدار الفاتورة</button></div></form>');
   fillSaleItems(start);
+}
+function updateSaleSum(){
+  var f=document.getElementById('saleForm'), box=document.getElementById('saleSum');
+  if(!f||!box)return;
+  var pi=f.querySelector('[name=price]'), di=f.querySelector('[name=disc]'), ki=f.querySelector('input[name=disckind]');
+  var price=Number(String(pi&&pi.value||'').replace(/[^\d.]/g,''))||0;
+  var raw=Number(String(di&&di.value||'').replace(/[^\d.]/g,''))||0;
+  if(!(raw>0))raw=0;
+  var kind=(ki&&ki.value)||'egp';
+  if(kind==='pct')raw=Math.min(100,raw); else raw=Math.min(price,raw);
+  var disc=Math.round((kind==='pct'?price*raw/100:raw)*100)/100;
+  var net=Math.max(0,Math.round((price-disc)*100)/100);
+  box.innerHTML='<div class="sr"><span>'+T('الإجمالي')+'</span><b>'+num(price)+'</b></div>'+
+    (disc>0?'<div class="sr"><span>'+T('الخصم')+'</span><b>('+num(disc)+')</b></div>':'')+
+    '<div class="sr tot"><span>'+T('المطلوب')+'</span><b>'+num(net)+'</b></div>';
 }
 function fillSaleItems(kind){
   var sel=document.getElementById('saleItem'); if(!sel)return;
@@ -806,7 +839,11 @@ function invoiceSheet(id){
       '<div class="inv-it"><div class="inv-it-l"><span class="inv-it-name">'+esc(s.title)+'</span>'+sub+imei+'</div>'+
       '<div class="inv-it-r"><span class="inv-it-amt">'+num(s.price)+'</span>'+(s.qty>1?'<span class="inv-it-qty">الكمية '+s.qty+'</span>':'')+'</div></div>'+
     '</div>'+
-    '<div class="inv-total"><span class="inv-total-l">الإجمالي</span><span class="inv-total-v">'+egp(s.price)+'</span></div>'+
+    (saleDisc(s)>0?'<div class="inv-sec">'+
+      '<div class="inv-row sub"><span>الإجمالي</span><b>'+num(s.price)+'</b></div>'+
+      '<div class="inv-row sub"><span>الخصم'+(s.discKind==='pct'&&s.discIn?' '+num(s.discIn)+'%':'')+'</span><b>('+num(saleDisc(s))+')</b></div>'+
+    '</div>':'')+
+    '<div class="inv-total"><span class="inv-total-l">'+(saleDisc(s)>0?'المطلوب':'الإجمالي')+'</span><span class="inv-total-v">'+egp(saleTotal(s))+'</span></div>'+
     '</div></div>'+
     '<div class="sheet-foot no-print"><button class="btn primary" data-act="print">طباعة</button>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+
@@ -831,7 +868,11 @@ function invoiceText(s){
   L.push(s.title+(s.sub?'\n'+s.sub:'')+(s.imei?'\nIMEI '+s.imei:''));
   if(s.qty>1)L.push(T('الكمية')+': '+s.qty);
   L.push('');
-  L.push(T('الإجمالي')+': '+egp(s.price));
+  if(saleDisc(s)>0){
+    L.push(T('الإجمالي')+': '+egp(s.price));
+    L.push(T('الخصم')+(s.discKind==='pct'&&s.discIn?' '+num(s.discIn)+'%':'')+': ('+egp(saleDisc(s))+')');
+  }
+  L.push(T(saleDisc(s)>0?'المطلوب':'الإجمالي')+': '+egp(saleTotal(s)));
   return L.join('\n');
 }
 function waNum(v){
@@ -956,18 +997,22 @@ function drawInv(ctx,s,W,img){
   ctx.fillStyle=MUT; ctx.font=invF('500',13.5);
   if(s.sub){ var sl=invWrap(ctx,String(s.sub),W-2*PAD); for(var q=0;q<sl.length;q++){ y+=Math.round(13.5*1.5); ctx.fillText(sl[q],R,y); } }
   if(s.imei){ var il=invWrap(ctx,'IMEI '+s.imei,W-2*PAD); ctx.font=invF('500',12.5); for(var z=0;z<il.length;z++){ y+=Math.round(12.5*1.55); ctx.fillText(il[z],R,y); } }
+  if(saleDisc(s)>0){
+    row(T('الإجمالي'),num(s.price),false,14.5);
+    row(T('الخصم')+(s.discKind==='pct'&&s.discIn?' \u200e'+num(s.discIn)+'%':''),'('+num(saleDisc(s))+')',false,14.5);
+  }
   y+=16;
   ctx.save(); ctx.strokeStyle=ACC; ctx.lineWidth=2;
   ctx.beginPath(); ctx.moveTo(L,y+1); ctx.lineTo(R,y+1); ctx.stroke(); ctx.restore(); y+=14;
   ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=MUT; ctx.font=invF('800',14);
-  ctx.fillText(T('الإجمالي'), R, y+24);
+  ctx.fillText(T(saleDisc(s)>0?'المطلوب':'الإجمالي'), R, y+24);
   ctx.direction='rtl'; ctx.textAlign='left'; ctx.fillStyle=ACC; ctx.font=invF('900',30);
-  ctx.fillText(egp(s.price), L, y+26); y+=26;
+  ctx.fillText(egp(saleTotal(s)), L, y+26); y+=26;
   return y+PAD;
 }
-function buildInvoiceCanvas(s){
+function buildInvoiceCanvas(s,SC){
   return invLoadImg((S.meta&&S.meta.logo)?S.meta.logo:'').then(function(img){
-    var W=380, SC=2;
+    var W=380; SC=SC||2;
     var c0=document.createElement('canvas'); c0.width=W*SC; c0.height=900*SC;
     var x0=c0.getContext('2d'); x0.scale(SC,SC);
     var H=Math.ceil(drawInv(x0,s,W,img));
@@ -1002,14 +1047,14 @@ function deflateBytes(u8){
     }catch(e){ rej(e); }
   });
 }
-function pdfBytes(w,h,data,filter,cs){
-  /* one page that is exactly the invoice image: no margins, no dialog */
+function pdfBytes(w,h,data,filter,cs,L){
+  /* one page, the invoice image placed on it: no dialog */
   var enc=function(str){var o=new Uint8Array(str.length);for(var i=0;i<str.length;i++)o[i]=str.charCodeAt(i)&255;return o;};
-  var PW=Math.round(w/2*100)/100, PH=Math.round(h/2*100)/100;
+  var PW=L.pw, PH=L.ph;
   var parts=[],off=[],len=0;
   function add(x){var b=(typeof x==='string')?enc(x):x;parts.push(b);len+=b.length;}
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  var content='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+  var content='q '+L.dw+' 0 0 '+L.dh+' '+L.x+' '+L.y+' cm /Im0 Do Q';
   function obj(n,body,stream){
     off[n]=len;
     add(n+' 0 obj\n'+body+'\n');
@@ -1030,14 +1075,22 @@ function pdfBytes(w,h,data,filter,cs){
   for(var k=0;k<parts.length;k++){out.set(parts[k],pos);pos+=parts[k].length;}
   return out;
 }
+function r2(n){return Math.round(n*100)/100;}
+function pdfLayout(w,h){
+  var pw=595, ph=842, m=28.35;            /* A4 portrait, 10 mm margin */
+  var aw=pw-2*m, ah=ph-2*m;
+  var dw=aw, dh=dw*h/w;
+  if(dh>ah){ dh=ah; dw=dh*w/h; }          /* a very long invoice still stays on one page */
+  return {pw:pw,ph:ph,dw:r2(dw),dh:r2(dh),x:r2((pw-dw)/2),y:r2(ph-m-dh)};
+}
 function invSavePdf(s){
-  buildInvoiceCanvas(s).then(function(cv){
-    var w=cv.width,h=cv.height;
+  buildInvoiceCanvas(s,3).then(function(cv){
+    var w=cv.width,h=cv.height,L=pdfLayout(w,h);
     function jpegPath(){
       return new Promise(function(res,rej){
         cv.toBlob(function(b){
           if(!b){rej(new Error('no blob'));return;}
-          b.arrayBuffer().then(function(ab){res(pdfBytes(w,h,new Uint8Array(ab),'/DCTDecode','/DeviceRGB'));},rej);
+          b.arrayBuffer().then(function(ab){res(pdfBytes(w,h,new Uint8Array(ab),'/DCTDecode','/DeviceRGB',L));},rej);
         },'image/jpeg',0.95);
       });
     }
@@ -1046,7 +1099,7 @@ function invSavePdf(s){
     if(px&&window.CompressionStream){
       var rgb=new Uint8Array(w*h*3),j=0;
       for(var i=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2];}
-      return deflateBytes(rgb).then(function(z){return pdfBytes(w,h,z,'/FlateDecode','/DeviceRGB');},jpegPath);
+      return deflateBytes(rgb).then(function(z){return pdfBytes(w,h,z,'/FlateDecode','/DeviceRGB',L);},jpegPath);
     }
     return jpegPath();
   }).then(function(bytes){
@@ -1068,7 +1121,7 @@ function canShareSheet(){
 }
 function shareInvoiceImg(s,num){
   var txt=invoiceText(s);
-  var cap=T('فاتورة رقم')+' '+s.serial+' · '+egp(s.price);
+  var cap=T('فاتورة رقم')+' '+s.serial+' · '+egp(saleTotal(s));
   var name='invoice-'+String(s.serial||'').replace(/[^\w\-]+/g,'')+'.png';
   buildInvoiceCanvas(s).then(function(cv){
     cv.toBlob(function(blob){
@@ -1687,6 +1740,7 @@ document.addEventListener('click',async function(e){
         var lcInp=document.getElementById('lockCodeInp'); if(lcInp)lcInp.value='';
         pattSync();
       }
+      if(hidden.name==='disckind'){setTimeout(updateSaleSum,0);}
       if(hidden.name==='type'){
         var devF=document.getElementById('devFields'), qtyF=document.getElementById('qtyField');
         var isDev=hidden.value==='device';
@@ -1780,6 +1834,7 @@ document.addEventListener('input',function(e){
   if(e.target.id==='saleSearch'){UI.saleQ=e.target.value;applySale();}
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
   if(e.target.name==='price'||e.target.name==='parts'){updateRepProfit();}
+  if(e.target.id==='salePrice'||e.target.id==='saleDisc'){updateSaleSum();}
 });
 document.addEventListener('change',function(e){
   if(e.target.closest&&e.target.closest('#sheetWrap'))sheetDirty=true;
@@ -1834,14 +1889,22 @@ document.addEventListener('submit',async function(e){
     var price=Number(d.get('price'))||0;
     if(!item){fieldErr(f,'item','اختار الصنف');return;}
     if(price<=0){fieldErr(f,'price','اكتب سعر البيع');return;}
+    var discKind=d.get('disckind')==='pct'?'pct':'egp';
+    var discRaw=Number(String(d.get('disc')||'').replace(/[^\d.]/g,''))||0;
+    if(!(discRaw>0))discRaw=0;
+    if(discKind==='pct'&&discRaw>100){fieldErr(f,'disc','الخصم مش أكتر من 100%');return;}
+    if(discKind==='egp'&&discRaw>price){fieldErr(f,'disc','الخصم أكتر من سعر البيع');return;}
+    var discAmt=Math.round((discKind==='pct'?price*discRaw/100:discRaw)*100)/100;
+    var net=Math.max(0,Math.round((price-discAmt)*100)/100);
     var qty=kind==='device'?1:Math.max(1,Math.floor(Number(d.get('qty'))||1));
     if(kind==='acc'&&qty>item.qty){toast('الكمية أكبر من المتاح');return;}
     var cost=item.buy*qty;
-    if(cost>0&&price<cost&&!(await askConfirm(LANG==='en'
-      ? 'Sell price ('+egp(price)+') is lower than buy price ('+egp(cost)+'). Are you sure you want to continue?'
-      : 'سعر البيع ('+egp(price)+') أقل من سعر الشراء ('+egp(cost)+'). متأكد إنك عايز تكمّل؟')))return;
+    if(cost>0&&net<cost&&!(await askConfirm(LANG==='en'
+      ? 'The amount after discount ('+egp(net)+') is lower than the buy price ('+egp(cost)+'). Are you sure you want to continue?'
+      : 'المطلوب بعد الخصم ('+egp(net)+') أقل من سعر الشراء ('+egp(cost)+'). متأكد إنك عايز تكمّل؟')))return;
     var sale={id:uid(),serial:'INV-'+(S.seq++),date:new Date().toISOString(),kind:kind,itemId:item.id,
-      title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,price:price,cost:cost,profit:price-cost,
+      title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,price:price,
+      disc:discAmt,discKind:discKind,discIn:discRaw,total:net,cost:cost,profit:net-cost,
       customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),costKnown:Number(item.buy)>0,
       payment:d.get('payment')||'cash'};
     S.sales.push(sale);
