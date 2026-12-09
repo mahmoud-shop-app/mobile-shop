@@ -298,15 +298,87 @@ html[data-font="large"] body{zoom:1.12}
 
 /* ============ storage ============ */
 var KEY='mobile_shop_v1', mem=null, storageOK=true;
+var saveFail=false, writeLock=false, bootBroken='';
+var STORE_LIMIT=5*1024*1024, STORE_WARN=0.8;
 function load(){
-  try{ var raw=localStorage.getItem(KEY); return raw?JSON.parse(raw):null; }
-  catch(e){ storageOK=false; return mem?JSON.parse(mem):null; }
+  var raw=null;
+  try{ raw=localStorage.getItem(KEY); }
+  catch(e){ storageOK=false; return {data:null,broken:false}; }
+  if(!raw) return {data:null,broken:false};
+  try{ return {data:JSON.parse(raw),broken:false}; }
+  catch(e){ return {data:null,broken:true,raw:raw}; }
 }
+function storeBytes(){
+  var n=0;
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i); if(k==null)continue;
+      n+=(String(k).length+String(localStorage.getItem(k)||'').length)*2;
+    }
+  }catch(e){ return 0; }
+  return n;
+}
+function storePct(){ return Math.min(1,storeBytes()/STORE_LIMIT); }
 function save(){
   var raw=JSON.stringify(S);
   mem=raw;
-  try{ localStorage.setItem(KEY,raw); }catch(e){ storageOK=false; }
+  if(writeLock){ if(!document.querySelector('#sheetWrap .sheet'))brokenDataSheet(); return false; }
+  try{ localStorage.setItem(KEY,raw); }
+  catch(e){ storageOK=false; saveFail=true; showSaveFail(); return false; }
+  saveFail=false;
+  return true;
 }
+/* a failed save must never look like a success: loud error, no success popup, backup right there */
+function showSaveFail(){
+  if(document.getElementById('saveFailWrap'))return;
+  var w=document.createElement('div');
+  w.id='saveFailWrap'; w.className='cfm-wrap';
+  w.innerHTML=T('<div class="cfm" role="alertdialog" aria-modal="true">'+
+    '<div class="cfm-msg"><b style="display:block;margin-bottom:6px;color:var(--bad)">الحفظ فشل، التعديل مش محفوظ</b>'+
+    'مساحة التخزين في المتصفح امتلت، فآخر تعديل مش اتحفظ ومش هتلاقيه بعد ما تقفل الصفحة. صدّر نسخة احتياطية دلوقتي عشان شغلك ميضيعش.</div>'+
+    '<div style="display:grid;gap:8px;margin-top:12px">'+
+    '<button type="button" class="btn primary" data-sf="exp">صدّر نسخة احتياطية دلوقتي</button>'+
+    '<button type="button" class="btn ghost" data-sf="ok">تم</button></div></div>');
+  w.addEventListener('click',function(e){
+    var t=e.target.closest('[data-sf]');
+    if(!t){ if(e.target===w)w.remove(); return; }
+    if(t.getAttribute('data-sf')==='exp')exportJSON();
+    w.remove();
+  });
+  document.body.appendChild(w);
+}
+function storeBanner(){
+  if(saveFail)return '<div class="banner bad"><b>الحفظ مش شغال دلوقتي</b>مساحة التخزين في المتصفح امتلت، فالتعديلات الجديدة مش بتتحفظ.'+
+    '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">صدّر نسخة احتياطية دلوقتي</button></div>';
+  var pct=storePct();
+  if(pct>=STORE_WARN)return '<div class="banner warn"><b>المساحة قرّبت تمتلي ('+Math.round(pct*100)+'%)</b>اعمل نسخة احتياطية دلوقتي، وشيل صور أو أصناف مش محتاجها.'+
+    '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">صدّر نسخة احتياطية دلوقتي</button></div>';
+  return '';
+}
+function downloadBroken(){
+  try{
+    var blob=new Blob([bootBroken||''],{type:'application/json'});
+    var url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='mobile-shop-broken-'+new Date().getTime()+'.json'; a.style.display='none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},1200);
+    toast('الملف نزل على جهازك',true);
+  }catch(e){ toast('مش قادر أنزّل الملف'); }
+}
+function brokenDataSheet(){
+  if(document.querySelector('#sheetWrap .sheet'))return;
+  openSheet('<div class="sheet-head"><div class="sheet-title">البيانات المحفوظة مش مقروءة</div></div>'+
+    '<div class="sheet-body"><div class="note" style="margin-top:0">البيانات اللي على الجهاز اتخربت ومش مقروءة. التطبيق مش هيمسحها ومش هيرجع بيانات تجريبية فوقها. '+
+    'رجّع نسخة احتياطية من ملف، أو نزّل الملف اللي اتخرب عشان تحتفظ بيه.</div>'+
+    '<div style="display:grid;gap:8px;margin-top:12px">'+
+    '<button class="btn primary" type="button" data-act="import">استرجاع من ملف نسخة احتياطية</button>'+
+    '<button class="btn ghost" type="button" data-act="broken-dl">نزّل البيانات اللي اتخربت</button>'+
+    '<button class="btn danger" type="button" data-act="broken-fresh">ابدأ من الصفر</button></div>'+
+    '<input type="file" id="importFile" accept="application/json,.json" hidden></div>');
+}
+window.addEventListener('beforeunload',function(e){
+  if(saveFail){ e.preventDefault(); e.returnValue=''; return ''; }
+});
 
 /* ============ helpers ============ */
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -380,7 +452,9 @@ function todayISO(){var x=new Date();x.setHours(12,0,0,0);return x.toISOString()
 function sameDay(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate();}
 function sameMonth(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth();}
 var toastT;
-function toast(m){var el=document.getElementById('toast');el.textContent=T(m);el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},2400);}
+function toast(m,force){
+  if(saveFail&&!force){showSaveFail();return;}
+  var el=document.getElementById('toast');el.textContent=T(m);el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},2400);}
 var LOW=2;
 function isLow(it){return it.type==='acc'?it.qty<=LOW:it.qty<=0;}
 
@@ -424,8 +498,9 @@ function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
 }
 
-var S=load();
-if(!S||!S.items){ S=seed(); save(); }
+var _boot=load(), S=null;
+if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
+else { S=_boot.data; if(!S||!S.items){ S=seed(); save(); } }
 ['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
 if(!S.shop) S.shop={name:'محل موبيلات',phone:''};
 if(!S.seq) S.seq=1001;
@@ -510,6 +585,25 @@ EN['مش قادر أعمل PDF، استخدم طباعة']='Could not build the 
 EN['إرسال لرقم تاني']='Send to another number';
 EN['اكتب اسم العميل الأول']='Enter the customer name first';EN['اكتب العطل']='Enter the fault';EN['اكتب الإجمالي']='Enter the total';
 EN['مسح']='Clear';EN['لسه مفيش نمط']='No pattern yet';EN['دوس على النقط بنفس ترتيب العميل']="Tap the dots in the customer's order";
+EN['سعر الوحدة']='Unit price';
+EN['الكمية لازم رقم صحيح من غير كسور']='Quantity must be a whole number, no fractions';
+EN['الكمية لازم 1 على الأقل']='Quantity must be at least 1';
+EN['الحفظ فشل، التعديل مش محفوظ']='Save failed, your change is not saved';
+EN['مساحة التخزين في المتصفح امتلت، فآخر تعديل مش اتحفظ ومش هتلاقيه بعد ما تقفل الصفحة. صدّر نسخة احتياطية دلوقتي عشان شغلك ميضيعش.']='Browser storage is full, so the last change was not saved and will be gone when you close the page. Export a backup now so your work is not lost.';
+EN['صدّر نسخة احتياطية دلوقتي']='Export a backup now';
+EN['الحفظ مش شغال دلوقتي']='Saving is not working now';
+EN['مساحة التخزين في المتصفح امتلت، فالتعديلات الجديدة مش بتتحفظ.']='Browser storage is full, so new changes are not being saved.';
+EN['المساحة قرّبت تمتلي (']='Storage almost full (';
+EN['اعمل نسخة احتياطية دلوقتي، وشيل صور أو أصناف مش محتاجها.']='Make a backup now, and remove pictures or items you do not need.';
+EN['مساحة التخزين المستخدمة: ']='Storage used: ';
+EN[' من المتاح.']=' of the space.';
+EN['قرّبت تمتلي، اعمل نسخة احتياطية دلوقتي.']='Almost full, make a backup now.';
+EN['البيانات المحفوظة مش مقروءة']='Saved data cannot be read';
+EN['البيانات اللي على الجهاز اتخربت ومش مقروءة. التطبيق مش هيمسحها ومش هيرجع بيانات تجريبية فوقها. رجّع نسخة احتياطية من ملف، أو نزّل الملف اللي اتخرب عشان تحتفظ بيه.']='The data on this device is damaged and cannot be read. The app will not erase it and will not put sample data over it. Restore a backup file, or download the damaged file to keep it.';
+EN['استرجاع من ملف نسخة احتياطية']='Restore from a backup file';
+EN['نزّل البيانات اللي اتخربت']='Download the damaged data';
+EN['ابدأ من الصفر']='Start from empty';
+EN['هتبدأ من الصفر وتضيع البيانات اللي على الجهاز؟']='Start from empty and lose the data on this device?';
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
 function _arw(ch){return !!ch && /[\u0621-\u064A]/.test(ch);}
 function _rep(o,k,v){
@@ -566,7 +660,7 @@ function render(){
   var _h=
     '<header class="top"><div class="top-in"><div class="brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div><div class="shop"><span class="dot"></span>'+esc(S.shop.name||'محل موبيلات')+'</div>'+
     '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
-    '<main class="app">'+licBanner()+screen(r)+'</main>';
+    '<main class="app">'+licBanner()+storeBanner()+screen(r)+'</main>';
   document.getElementById('app').innerHTML=T(_h);
   if(r==='inv') applyInv();
   if(r==='sales') applySale();
@@ -757,7 +851,7 @@ function saleSheet(){
       '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
     '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select></div>'+
-    '<div class="grid2"><div class="field"><label>سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
+    '<div class="grid2"><div class="field"><label id="priceLab">سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
     '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
     '<div class="field"><label>الخصم</label><div class="disc-row">'+
       '<input class="inp" name="disc" id="saleDisc" inputmode="decimal" placeholder="0">'+
@@ -776,17 +870,24 @@ function saleSheet(){
 function updateSaleSum(){
   var f=document.getElementById('saleForm'), box=document.getElementById('saleSum');
   if(!f||!box)return;
-  var pi=f.querySelector('[name=price]'), di=f.querySelector('[name=disc]'), ki=f.querySelector('input[name=disckind]');
-  var price=Number(String(pi&&pi.value||'').replace(/[^\d.]/g,''))||0;
+  var pi=f.querySelector('[name=price]'), di=f.querySelector('[name=disc]'), ki=f.querySelector('input[name=disckind]'),
+      qi=f.querySelector('[name=qty]'), kk=f.querySelector('input[name=kind]');
+  var unit=Number(String(pi&&pi.value||'').replace(/[^\d.]/g,''))||0;
+  var qTxt=String(qi&&qi.value||'').trim();
+  var qOk=(!(kk&&kk.value==='acc'))||(/^[0-9]+$/.test(qTxt)&&Number(qTxt)>0);
+  var qty=(kk&&kk.value==='acc')?(qOk?Number(qTxt):1):1;
+  var price=Math.round(unit*qty*100)/100;
   var raw=Number(String(di&&di.value||'').replace(/[^\d.]/g,''))||0;
   if(!(raw>0))raw=0;
   var kind=(ki&&ki.value)||'egp';
   if(kind==='pct')raw=Math.min(100,raw); else raw=Math.min(price,raw);
   var disc=Math.round((kind==='pct'?price*raw/100:raw)*100)/100;
   var net=Math.max(0,Math.round((price-disc)*100)/100);
-  box.innerHTML='<div class="sr"><span>'+T('الإجمالي')+'</span><b>'+num(price)+'</b></div>'+
+  box.innerHTML=(qty>1?'<div class="sr"><span>'+T('سعر الوحدة')+'</span><b>'+num(unit)+'</b></div>':'')+
+    '<div class="sr"><span>'+T('الإجمالي')+'</span><b>'+num(price)+'</b></div>'+
     (disc>0?'<div class="sr"><span>'+T('الخصم')+'</span><b>('+num(disc)+')</b></div>':'')+
-    '<div class="sr tot"><span>'+T('المطلوب')+'</span><b>'+num(net)+'</b></div>';
+    '<div class="sr tot"><span>'+T('المطلوب')+'</span><b>'+num(net)+'</b></div>'+
+    (qOk?'':'<div class="sr" style="color:var(--bad);font-size:12px">'+T('الكمية لازم رقم صحيح من غير كسور')+'</div>');
 }
 function fillSaleItems(kind){
   var sel=document.getElementById('saleItem'); if(!sel)return;
@@ -805,7 +906,10 @@ function fillSaleItems(kind){
     }).join(''):'<option value="">مفيش إكسسوارات</option>';
     if(qtyWrap)qtyWrap.hidden=false;
   }
+  var pl=document.getElementById('priceLab');
+  if(pl)pl.textContent=T(kind==='device'?'سعر البيع النهائي':'سعر الوحدة');
   onSaleItem();
+  updateSaleSum();
 }
 function onSaleItem(){
   var sel=document.getElementById('saleItem'), price=document.getElementById('salePrice');
@@ -838,7 +942,7 @@ function invoiceSheet(id){
     '</div>'+
     '<div class="inv-sec">'+
       '<div class="inv-it"><div class="inv-it-l"><span class="inv-it-name">'+esc(s.title)+'</span>'+sub+imei+'</div>'+
-      '<div class="inv-it-r"><span class="inv-it-amt">'+num(s.price)+'</span>'+(s.qty>1?'<span class="inv-it-qty">الكمية '+s.qty+'</span>':'')+'</div></div>'+
+      '<div class="inv-it-r"><span class="inv-it-amt">'+num(s.price)+'</span>'+(s.qty>1?'<span class="inv-it-qty">'+T('الكمية')+' '+s.qty+(s.unit?' × '+num(s.unit):'')+'</span>':'')+'</div></div>'+
     '</div>'+
     (saleDisc(s)>0?'<div class="inv-sec">'+
       '<div class="inv-row sub"><span>الإجمالي</span><b>'+num(s.price)+'</b></div>'+
@@ -867,7 +971,7 @@ function invoiceText(s){
   L.push(T('العميل: ')+s.customer+(s.phone?' · '+s.phone:''));
   L.push('');
   L.push(s.title+(s.sub?'\n'+s.sub:'')+(s.imei?'\nIMEI '+s.imei:''));
-  if(s.qty>1)L.push(T('الكمية')+': '+s.qty);
+  if(s.qty>1)L.push(T('الكمية')+': '+s.qty+(s.unit?' × '+num(s.unit):''));
   L.push('');
   if(saleDisc(s)>0){
     L.push(T('الإجمالي')+': '+egp(s.price));
@@ -991,7 +1095,7 @@ function drawInv(ctx,s,W,img){
   ctx.fillText(tl[0]||'',R,iy);
   ctx.textAlign='left'; ctx.fillStyle=INK; ctx.font=invF('900',16.5);
   ctx.fillText(num(s.price),L,iy);
-  if(s.qty>1){ ctx.fillStyle=MUT; ctx.font=invF('700',12.5); ctx.fillText(T('الكمية')+' '+s.qty,L,iy+18); }
+  if(s.qty>1){ ctx.fillStyle=MUT; ctx.font=invF('700',12.5); ctx.fillText(T('الكمية')+' '+s.qty+(s.unit?' × '+num(s.unit):''),L,iy+18); }
   y=iy+(s.qty>1?24:6);
   ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
   for(var i=1;i<tl.length;i++){ y+=Math.round(16.5*1.45); ctx.fillText(tl[i],R,y); }
@@ -1434,6 +1538,8 @@ function screenSettings(){
     '<div class="card">'+secHead(ico('data'),'البيانات')+
     '<div class="note" style="margin-top:0">البيانات محفوظة على الجهاز ده بس، مفيش سيرفر ولا حساب.'+
     (storageOK?'':' <b style="color:var(--bad)">المتصفح مش بيسمح بالحفظ هنا، فالتعديلات هتضيع لما تقفل الصفحة.</b>')+'</div>'+
+    '<div class="note">مساحة التخزين المستخدمة: '+Math.round(storePct()*100)+'% من المتاح.'+
+    (storePct()>=STORE_WARN?' <b style="color:var(--warn)">قرّبت تمتلي، اعمل نسخة احتياطية دلوقتي.</b>':'')+'</div>'+
     '<div style="display:grid;gap:8px;margin-top:12px">'+
     '<button class="btn danger" type="button" data-act="wipe">امسح البيانات وابدأ من الصفر</button>'+
     '<button class="btn ghost" type="button" data-act="reseed">رجّع البيانات التجريبية</button></div></div>'+
@@ -1457,7 +1563,7 @@ function exportJSON(){
   document.body.appendChild(a); a.click();
   setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},1200);
   render();
-  toast('النسخة اتنزلت على جهازك');
+  toast('النسخة اتنزلت على جهازك',true);
 }
 function handleLogo(file){
   if(!file)return;
@@ -1487,7 +1593,8 @@ function importJSON(file){
     if(!S.shop)S.shop={name:'محل موبيلات',phone:''};
     if(!S.seq)S.seq=1001;
     if(!S.meta)S.meta={lastBackupAt:null};
-    save(); render(); askDone('رجعت البيانات من الملف');
+    writeLock=false; bootBroken='';
+    save(); closeSheet(); render(); askDone('رجعت البيانات من الملف');
   };
   fr.onerror=function(){ toast('مش قادر أقرا الملف'); };
   fr.readAsText(file);
@@ -1642,6 +1749,7 @@ function askConfirm(msg){
   });
 }
 function askDone(msg){
+  if(saveFail){ showSaveFail(); return Promise.resolve(true); }
   return new Promise(function(res){
     var w=document.createElement('div');
     w.className='cfm-wrap';
@@ -1784,6 +1892,12 @@ document.addEventListener('click',async function(e){
   else if(act==='money-eye'){UI.moneyShown=!UI.moneyShown;render();}
   else if(act==='svc-filter'){UI.svcFilter=t.getAttribute('data-f');render();}
   else if(act==='import'){var fi=document.getElementById('importFile'); if(fi)fi.click();}
+  else if(act==='broken-dl')downloadBroken();
+  else if(act==='broken-fresh'){
+    if(!(await askConfirm('هتبدأ من الصفر وتضيع البيانات اللي على الجهاز؟')))return;
+    writeLock=false; bootBroken=''; var keepB=S.shop; S=emptyDB(); S.shop=keepB||S.shop;
+    save(); closeSheet(); render(); await askDone('اتمسحت البيانات، ابدأ من الصفر');
+  }
   else if(act==='new-repair')repairSheet(null);
   else if(act==='repair-sheet')repairSheet(id);
   else if(act==='new-svc')svcSheet();
@@ -1835,7 +1949,7 @@ document.addEventListener('input',function(e){
   if(e.target.id==='saleSearch'){UI.saleQ=e.target.value;applySale();}
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
   if(e.target.name==='price'||e.target.name==='parts'){updateRepProfit();}
-  if(e.target.id==='salePrice'||e.target.id==='saleDisc'){updateSaleSum();}
+  if(e.target.id==='salePrice'||e.target.id==='saleDisc'||e.target.id==='saleQty'){updateSaleSum();}
 });
 document.addEventListener('change',function(e){
   if(e.target.closest&&e.target.closest('#sheetWrap'))sheetDirty=true;
@@ -1887,9 +2001,18 @@ document.addEventListener('submit',async function(e){
     if(!needLic())return;
     var kind=d.get('kind'), itemId=d.get('item');
     var item=S.items.filter(function(x){return x.id===itemId;})[0];
-    var price=Number(d.get('price'))||0;
+    var unit=Number(d.get('price'))||0;
     if(!item){fieldErr(f,'item','اختار الصنف');return;}
-    if(price<=0){fieldErr(f,'price','اكتب سعر البيع');return;}
+    if(unit<=0){fieldErr(f,'price','اكتب سعر البيع');return;}
+    var qty=1;
+    if(kind==='acc'){
+      var qRaw=String(d.get('qty')==null?'':d.get('qty')).trim()||'1';
+      if(!/^[0-9]+$/.test(qRaw)){fieldErr(f,'qty','الكمية لازم رقم صحيح من غير كسور');return;}
+      qty=Number(qRaw);
+      if(!(qty>0)){fieldErr(f,'qty','الكمية لازم 1 على الأقل');return;}
+      if(qty>item.qty){fieldErr(f,'qty','الكمية أكبر من المتاح');return;}
+    }
+    var price=Math.round(unit*qty*100)/100;
     var discKind=d.get('disckind')==='pct'?'pct':'egp';
     var discRaw=Number(String(d.get('disc')||'').replace(/[^\d.]/g,''))||0;
     if(!(discRaw>0))discRaw=0;
@@ -1897,14 +2020,12 @@ document.addEventListener('submit',async function(e){
     if(discKind==='egp'&&discRaw>price){fieldErr(f,'disc','الخصم أكتر من سعر البيع');return;}
     var discAmt=Math.round((discKind==='pct'?price*discRaw/100:discRaw)*100)/100;
     var net=Math.max(0,Math.round((price-discAmt)*100)/100);
-    var qty=kind==='device'?1:Math.max(1,Math.floor(Number(d.get('qty'))||1));
-    if(kind==='acc'&&qty>item.qty){toast('الكمية أكبر من المتاح');return;}
     var cost=item.buy*qty;
     if(cost>0&&net<cost&&!(await askConfirm(LANG==='en'
       ? 'The amount after discount ('+egp(net)+') is lower than the buy price ('+egp(cost)+'). Are you sure you want to continue?'
       : 'المطلوب بعد الخصم ('+egp(net)+') أقل من سعر الشراء ('+egp(cost)+'). متأكد إنك عايز تكمّل؟')))return;
     var sale={id:uid(),serial:'INV-'+(S.seq++),date:new Date().toISOString(),kind:kind,itemId:item.id,
-      title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,price:price,
+      title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,unit:unit,price:price,
       disc:discAmt,discKind:discKind,discIn:discRaw,total:net,cost:cost,profit:net-cost,
       customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),costKnown:Number(item.buy)>0,
       payment:d.get('payment')||'cash'};
@@ -1912,7 +2033,9 @@ document.addEventListener('submit',async function(e){
     if(kind==='device'){item.qty=Math.max(0,item.qty-1);item.soldSerial=sale.serial;item.soldDate=sale.date;}
     else item.qty=Math.max(0,item.qty-qty);
     UI.salesDay=null; UI.salesMonth=null; // a new sale always lands today: show the current month so it is visible
-    save(); closeSheet(); render(); await askDone('اتضافت البيعة'); invoiceSheet(sale.id);
+    var saved=save(); closeSheet(); render();
+    if(!saved){ return; } /* the sale is not on disk: no invoice, no success popup, only the storage error */
+    await askDone('اتضافت البيعة'); invoiceSheet(sale.id);
     return;
   }
 
@@ -1982,6 +2105,7 @@ document.addEventListener('submit',async function(e){
 });
 window.addEventListener('hashchange',route);
 route();
+if(bootBroken)brokenDataSheet();
 })();
 </script>
 </body>
