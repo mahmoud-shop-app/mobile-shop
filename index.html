@@ -830,14 +830,12 @@ function askPhone(pre){
       w.remove(); res(num);
     });
     document.body.appendChild(w);
-    var f=w.querySelector('#waPhone'); if(f){try{f.focus({preventScroll:true});}catch(_e){}}
+    var f=w.querySelector('#waPhone'); if(f){try{f.focus({preventScroll:true});var vl=(f.value||'').length;if(f.setSelectionRange)f.setSelectionRange(vl,vl);}catch(_e){}}
   });
 }
 function shareInvoice(id){
   var s=S.sales.filter(function(x){return x.id===id;})[0]; if(!s)return;
   var txt=invoiceText(s);
-  var num=waNum(s.phone);
-  if(num){ waOpen(num,txt); return; }
   askPhone(s.phone||'').then(function(n){ if(n)waOpen(n,txt); });
 }
 
@@ -1635,4 +1633,4 @@ route();
 })();
 </script>
 </body>
-  </html>
+      </html>
