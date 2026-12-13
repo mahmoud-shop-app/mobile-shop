@@ -1888,7 +1888,13 @@ function licenceCheckRows(a){
     var days=Math.max(0,Math.ceil((limit-now)/86400000));
     if(days>0)allowance=en?days+' '+(days===1?'day':'days')+' left':'باقي '+days+' يوم';
   }
-  return row(en?'Last successful check':'آخر تحقق ناجح',last)+row(en?'Works offline':'التشغيل من غير نت',allowance);
+  var elapsed=en?'No successful check yet':'لسه مفيش اتصال ناجح';
+  if(Number.isFinite(checked)){
+    var since=Math.max(0,Math.floor((now-checked)/86400000));
+    elapsed=since>0?(en?since+' '+(since===1?'day':'days')+' since the last check':'بقاله '+since+' يوم من غير نت'):
+      (navigator.onLine===false?(en?'Less than a day since the last check':'بقاله أقل من يوم من غير نت'):(en?'Connected now':'متصل دلوقتي'));
+  }
+  return row(en?'Last successful check':'آخر تحقق ناجح',last)+row(en?'Time since last check':'من آخر اتصال بالسيرفر',elapsed)+row(en?'Works offline':'التشغيل من غير نت',allowance);
 }
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
