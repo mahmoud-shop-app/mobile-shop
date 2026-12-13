@@ -1894,7 +1894,7 @@ function licenceCheckRows(a){
     elapsed=since>0?(en?since+' '+(since===1?'day':'days')+' since the last check':'بقاله '+since+' يوم من غير نت'):
       (navigator.onLine===false?(en?'Less than a day since the last check':'بقاله أقل من يوم من غير نت'):(en?'Connected now':'متصل دلوقتي'));
   }
-  return row(en?'Last successful check':'آخر تحقق ناجح',last)+row(en?'Time since last check':'من آخر اتصال بالسيرفر',elapsed)+row(en?'Works offline':'التشغيل من غير نت',allowance);
+  return row(en?'Last successful check':'آخر اتصال بالإنترنت',last)+row(en?'Time since last check':'المدة من غير نت',elapsed)+row(en?'Works offline':'التشغيل من غير نت',allowance);
 }
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
@@ -2164,7 +2164,7 @@ function licVerify(code,dev){
 }
 /* ===== الترخيص على حساب: كود مرة واحدة + يوزر وباسورد + تحقق أونلاين ===== */
 var LIC_API='https://script.google.com/macros/s/AKfycbxQQDftovVAV1zi75rvt19uZdzVJF_U00vPIygVjAV-t7_v2u5dYt-MQpC1F1FUZbPfGA/exec';                     /* رابط سيرفر الترخيص (Apps Script Web App) */
-var LIC_GRACE_DAYS=30;              /* أقصى مدة أوفلاين بعد آخر تحقق ناجح */
+var LIC_GRACE_DAYS=14;              /* أقصى مدة أوفلاين بعد آخر تحقق ناجح */
 var LIC_KEY='mobile_shop_auth_v2';
 var LICSTORE_KEY='mobile_shop_lic_v2';
 function licStoreGet(){ try{ var r=localStorage.getItem(LICSTORE_KEY); return r?JSON.parse(r):{}; }catch(e){ return {}; } }
@@ -2182,14 +2182,14 @@ var LIC_ERR={
   lic_expired:'مدة الترخيص انتهت',
   offline:'مفيش نت. جرّب لما الشبكة ترجع',
   bad_answer:'السيرفر رد بشكل غير متوقع، جرّب تاني',
-  server_error:'مشكلة في السيرفر، جرّب تاني'
+  server_error:'مقدرناش نأكد الترخيص دلوقتي، جرّب تاني'
 };
 function authGet(){ try{ var r=localStorage.getItem(LIC_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
 function authSet(a){ try{ if(a)localStorage.setItem(LIC_KEY,JSON.stringify(a)); else localStorage.removeItem(LIC_KEY); }catch(e){} }
 function authOk(){ var a=authGet(); return !!(a&&a.u&&a.t); }
 function authAgeDays(){ var a=authGet(); if(!a||!a.at)return 1e9; var t=new Date(a.at).getTime(); if(!t||isNaN(t))return 1e9; return (Date.now()-t)/86400000; }
 function accountExpired(a){return !!(a && (a.expired || (a.ends && !(Date.parse(a.ends)>Date.now()))));}
-function authFresh(){ var a=authGet();return authOk()&&!accountExpired(a)&&authAgeDays()<=LIC_GRACE_DAYS; }
+function authFresh(){ var a=authGet();return authOk()&&!accountExpired(a)&&authAgeDays()<LIC_GRACE_DAYS; }
 var ISO_BUILD=false; /* نسخة معاينة معزولة: مفيش أي اتصال بالسيرفر */
 function licCall(action,payload){
   if(ISO_BUILD) return Promise.resolve({ok:false,code:'iso_offline'});
