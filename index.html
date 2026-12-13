@@ -2458,12 +2458,12 @@ function licenceCheckRows(a){
 }
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
-  var state=L.ok?'<b style="color:var(--ok)">شغّال</b>'
+  var state=syncViewer()?'<b style="color:var(--ok)">عرض بس</b>':(L.ok?'<b style="color:var(--ok)">شغّال</b>'
     :(L.kicked?'<b style="color:var(--bad)">التعديل على جهاز تاني، هنا للعرض</b>'
     :(authOk()?'<b style="color:var(--bad)">'+(L.expired?'الترخيص انتهى':'وصّل النت عشان تكمل')+'</b>'
-    :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+L.days+' يوم في التجربة</b>')));
+    :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+L.days+' يوم في التجربة</b>'))));
   var logo=S.meta.logo||'';
-  var accName=L.mode==='account'?esc(L.user):(L.mode==='legacy'?'البرنامج متفعّل على الجهاز ده':'<span style="color:var(--muted)">لسه ما دخلتش بحساب</span>');
+  var accName=(L.mode==='account'||L.mode==='viewer')?esc(L.user):(L.mode==='legacy'?'البرنامج متفعّل على الجهاز ده':'<span style="color:var(--muted)">لسه ما دخلتش بحساب</span>');
   var licBtns=L.mode==='account'
     ?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
       '<button class="btn ghost" type="button" data-act="lic-check">اتأكد من الترخيص</button>'+
@@ -2948,9 +2948,11 @@ function licState(){
   var age=acc?Math.floor(authAgeDays()):-1;
   var locked=!ok&&(acc?true:(netNeeded?true:days<=0));
   var tLimit=!!LS.trialLimit;
-  return {ok:ok,days:days,locked:locked,needNet:netNeeded,trialLimit:tLimit,device:d,code:act?act.code:'',
+  var _st={ok:ok,days:days,locked:locked,needNet:netNeeded,trialLimit:tLimit,device:d,code:act?act.code:'',
           expired:acc&&accountExpired(a),mode:acc?'account':(legacyOk?'legacy':'trial'),user:acc?a.u:'',age:age,kicked:kicked,
           grace:Math.max(0,Math.ceil(LIC_GRACE_DAYS-authAgeDays()))};
+  if(syncViewer()&&!accountExpired(a)){_st.ok=true;_st.locked=false;_st.needNet=false;_st.mode='viewer';}
+  return _st;
 }
 function canWrite(){var L=licState();return !syncViewer()&&(L.ok||!L.locked);}
 function needLic(){
