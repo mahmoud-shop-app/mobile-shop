@@ -888,13 +888,13 @@ EN["نزّل نسخة من شغلك"]="Export a backup now";
 EN["شغل المحل مش بيفتح"]="Saved data cannot be read";
 EN["رجّع شغلك من نسخة"]="Restore from a backup file";
 EN["نزّل الملف اللي مش بيفتح"]="Download the damaged data";
-EN["دوّر بالاسم أو رقم تعريف الجهاز"]="Search by name or IMEI";
-EN["دوّر بالاسم أو رقم التليفون أو رقم تعريف الجهاز"]="Search by name, mobile or IMEI";
+EN["الاسم أو رقم التعريف"]="Search by name or IMEI";
+EN["الاسم، التليفون أو رقم الجهاز"]="Search by name, mobile or IMEI";
 EN["مثال: آيفون ١٣ أو كابل شحن"]="e.g. iPhone 13 or USB-C cable";
 EN["تاريخ دخول المخزون"]="Date in";
 EN["اخفي الصنف من المخزون"]="Archive item";
 EN["الصنف اختفى من المخزون، والفواتير زي ما هي"]="Archived";
-EN["دوّر باسم العميل أو رقم تليفونه أو نوع الجهاز أو كلمة السر"]="Search by name, mobile, device or password";
+EN["اسم، تليفون، جهاز أو كلمة سر"]="Search by name, mobile, device or password";
 EN["احفظ البيع واطلع الفاتورة"]="Issue invoice";
 EN["نزّل الفاتورة"]="Save PDF";
 EN["الفاتورة نزلت على جهازك"]="Invoice PDF downloaded";
@@ -1045,7 +1045,7 @@ function screenInv(){
     '<div class="stat"><div class="k">قيمة المخزون</div><div class="v">'+mv(capital)+'</div></div>'+
     '<div class="stat"><div class="k">مخزون قليل</div><div class="v" style="color:var(--warn)">'+low+'</div></div>'+
     '</div>'+
-    '<div class="row-srch"><input id="invSearch" class="inp" placeholder="دوّر بالاسم أو رقم تعريف الجهاز" value="'+esc(UI.invQ)+'" autocomplete="off">'+
+    '<div class="row-srch"><input id="invSearch" class="inp" placeholder="الاسم أو رقم التعريف" value="'+esc(UI.invQ)+'" autocomplete="off">'+
     '<button class="btn primary add" data-act="add-item">+ إضافة صنف</button></div>'+
     '<div class="filters" id="invFilters">'+filt+'</div>'+
     (items.length?'<div class="tbl-card"><table class="inv"><colgroup><col style="width:42%"><col style="width:15%"><col style="width:10%"><col style="width:16.5%"><col style="width:16.5%"></colgroup><thead><tr><th>الصنف</th><th class="c">النوع</th><th class="c">الكمية</th><th class="c">شراء</th><th class="c">بيع</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="srch-n" id="invCount"></div><div class="note">الأسعار بالجنيه المصري. الكمية بالأحمر يعني خلص، وبالأصفر مخزون قليل. اضغط على أي صنف عشان تعدله.</div>'
@@ -1197,7 +1197,7 @@ function screenSales(){
       (vRetCnt?'<div class="rl bad"><span>مرتجعات ('+vRetCnt+')</span><b>('+mv(vRetAmt)+')</b></div>':'')+
     '</div>':'')+
     '<button class="btn primary" data-act="new-sale" style="margin-bottom:6px">+ بيع جديد</button>'+
-    '<input id="saleSearch" class="inp" placeholder="دوّر بالاسم أو رقم التليفون أو رقم تعريف الجهاز" value="'+esc(UI.saleQ)+'" autocomplete="off" style="margin-bottom:10px">'+
+    '<input id="saleSearch" class="inp" placeholder="الاسم، التليفون أو رقم الجهاز" value="'+esc(UI.saleQ)+'" autocomplete="off" style="margin-bottom:10px">'+
     '<div class="sec"><div class="sec-t">'+(UI.salesDay?((LANG==='en'?'Invoices ':'فواتير ')+fd(dayISO)+' ('+inv.length+')'):('الفواتير ('+S.sales.length+')'))+'</div></div>'+
     '<div id="invList">'+invHtml+'</div>';
 }
@@ -1780,7 +1780,7 @@ function screenRepair(){
     '</div>'+
     (monthVoid.length?'<div class="rev-line"><div class="rl bad"><span>صيانات ملغية ('+monthVoid.length+')</span><b>('+mv(monthVoid.reduce(function(a,r){return a+(Number(r.price)||0);},0))+')</b></div></div>':'')+
     '<button class="btn primary" data-act="new-repair" style="margin-bottom:10px">+ صيانة جديدة</button>'+
-    '<input id="repSearch" class="inp" placeholder="دوّر باسم العميل أو رقم تليفونه أو نوع الجهاز أو كلمة السر" value="'+esc(UI.repQ)+'" autocomplete="off" style="margin-bottom:10px">'+
+    '<input id="repSearch" class="inp" placeholder="اسم، تليفون، جهاز أو كلمة سر" value="'+esc(UI.repQ)+'" autocomplete="off" style="margin-bottom:10px">'+
     '<div class="filters">'+chips+'</div>'+rows;
 }
 function applyRep(){
