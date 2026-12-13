@@ -1863,6 +1863,19 @@ function ico(n){
 function secHead(icon,title){
   return '<div class="sec-h"><span class="ic">'+icon+'</span><span class="tt">'+title+'</span></div>';
 }
+function licenceTermRows(a){
+  if(!a||!a.u||!a.t)return '';
+  var en=prefs().lang==='en', end=typeof a.ends==='string'?Date.parse(a.ends):NaN;
+  function row(label,value){return '<div class="licrow"><span>'+label+'</span><b>'+esc(value)+'</b></div>';}
+  if(Number.isFinite(end)){
+    var days=Math.max(0,Math.ceil((end-Date.now())/86400000));
+    var date=new Intl.DateTimeFormat(en?'en-GB':'ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(end);
+    return row(en?'Licence duration':'مدة الترخيص',days>0?(en?days+' '+(days===1?'day':'days')+' left':'باقي '+days+' يوم'):(en?'Expired':'انتهت مدة الترخيص'))+row(en?'Expiration date':'تاريخ الانتهاء',date);
+  }
+  if(a.expired)return row(en?'Licence duration':'مدة الترخيص',en?'Expired':'انتهت مدة الترخيص');
+  if(a.ends===''&&a.endsKnown===true)return row(en?'Licence duration':'مدة الترخيص',en?'Lifetime':'مدى الحياة');
+  return row(en?'Licence duration':'مدة الترخيص',en?'Verify online to see the duration':'اتصل بالنت واضغط تحقق دلوقتي عشان تعرف المدة');
+}
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
   var state=L.ok?'<b style="color:var(--ok)">مفعّلة</b>'
@@ -1881,6 +1894,7 @@ function screenSettings(){
   return '<div class="card">'+secHead(ico('key'),'الترخيص')+
     '<div class="licrow"><span>الحساب</span><b style="font-size:13px">'+accName+'</b></div>'+
     '<div class="licrow"><span>حالة النسخة</span>'+state+'</div>'+
+    (L.mode==='account'?licenceTermRows(au):'')+
     (L.mode==='account'?'<div class="licrow"><span>آخر تحقق</span><span style="font-size:12px;color:var(--ink2)">'+(au&&au.at?fdt(au.at)+' · أوفلاين '+Math.max(0,L.age)+' يوم':'—')+'</span></div>':'')+
     '<div class="licrow" style="border-bottom:0"><span>مفتاح الجهاز</span><span class="devwrap"><b class="devcode">'+L.device+'</b><button class="copybtn" type="button" data-act="copy-dev">نسخ</button></span></div>'+
     licBtns+
@@ -2174,7 +2188,8 @@ function licCall(action,payload){
         var prev=authGet()||{};
         if(action==='activate'||action==='login'||action==='verify'){
           var ends=(typeof j.ends==='string')?j.ends:((action==='verify'||prev.u===j.user)?prev.ends||'':'');
-          authSet({u:j.user||prev.u||'',t:j.token||prev.t||'',d:deviceId(),at:new Date().toISOString(),kicked:false,ends:ends,expired:false});
+          var endsKnown=(typeof j.ends==='string')||((action==='verify'||prev.u===j.user)&&prev.endsKnown===true);
+          authSet({u:j.user||prev.u||'',t:j.token||prev.t||'',d:deviceId(),at:new Date().toISOString(),kicked:false,ends:ends,endsKnown:endsKnown,expired:false});
         }
         res(j);
       } else {
