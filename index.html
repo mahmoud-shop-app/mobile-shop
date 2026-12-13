@@ -1350,6 +1350,7 @@ function render(){
 }
 
 function licBanner(){
+  if(typeof syncViewer==='function'&&syncViewer())return '';
   var L=licState(), a=authGet();
   if(L.kicked||syncViewer())return '';
   if(L.ok){
