@@ -382,6 +382,37 @@ html[data-theme="dark"] #ms .notice,html[data-theme="dark"] #ms .menu{position:s
 html[data-theme="dark"] #invFilters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}html[data-theme="dark"] #invFilters button{grid-column:span 2;min-width:0;height:auto;min-height:44px;padding:3px 2px;line-height:1.2;white-space:normal}html[data-theme="dark"] #invFilters button:nth-child(n+4){grid-column:span 3}
 /* Accent text keeps Arabic letters joined and avoids a pill taller than one glyph. */
 .inv-suggest mark{background:transparent;color:var(--accent);font-weight:900;border:0;border-radius:0;padding:0;box-decoration-break:slice}
+.top{background:var(--bg);isolation:isolate}
+.top-identity{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;column-gap:8px}
+.top-identity .shop-name{min-width:0;overflow-wrap:anywhere}.top-identity .shop .dot{flex:none}
+.top-identity .shop{line-height:1.22;margin-top:3px}
+.top-in .ms-slot{display:contents}
+html[data-theme] .top-in #ms:not([hidden]){display:contents}
+.top-in #ms #msBot{grid-column:2;grid-row:1;justify-self:end;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.top-in #ms #msBot svg{width:32px;height:38px}
+.top-in #ms #msBot[aria-expanded="true"]{border-color:var(--accent-line);background:var(--accent-soft)}
+html[data-theme] .top-in #ms .notice,html[data-theme] .top-in #ms .menu{position:static;grid-column:1 / -1;justify-self:end;grid-row:2;margin:4px 0 0;padding:4px 7px;max-width:100%;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink2);box-shadow:var(--shadow);direction:inherit;animation:none;min-width:0}
+.top-in #ms .notice .x,.top-in #msSheet .x{background:var(--card2);border:1px solid var(--line);color:var(--ink2)}
+html[data-theme] .top-in #ms .menu{display:flex;width:auto;gap:4px;padding:2px 4px}
+.top-in #ms .menu button{width:auto;padding:0 9px;color:var(--ink2)}
+.top-in #msSheet{position:static;grid-column:1 / -1;grid-row:2;justify-self:end;width:min(100%,300px);max-height:126px;overflow:auto;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink2);box-shadow:var(--shadow)}
+.top-in #msSheet .pn{position:static;max-height:none;background:transparent;border:0;padding:8px;color:inherit}.top-in #msSheet .bd{display:none}.top-in #msSheet .al{border-color:var(--line);padding:6px 0}.top-in #msSheet .empty{color:var(--muted);padding:4px 0}.top-in #msSheet .hd{margin:0 0 2px}
+html[data-theme="light"] .top-in #ms .notice,html[data-theme="light"] .top-in #msSheet{background:#ffffffb3;border-color:#ffffffc9}
+html[data-theme="dark"] .top-in #ms .notice,html[data-theme="dark"] .top-in #msSheet{background:#25364dc2}
+.top-in #ms .notice,.top-in #msSheet{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html[data-theme] .top-in #ms .notice,.top-in #msSheet .al,.top-in #msSheet .empty{font-size:11px;line-height:1.35}
+.top-in #msSheet .hd b{font-size:12px}
+html[data-theme] .top-in #ms .notice{position:relative;margin-top:7px;overflow:visible;--speech-edge:var(--line)}
+html[data-theme="light"] .top-in #ms .notice{--speech-edge:#ffffffc9}
+html[data-theme] .top-in #ms .notice::after{display:block;content:'';position:absolute;width:10px;height:12px;top:-9px;left:auto;inset-inline-end:17px;background:inherit;clip-path:none;transform:rotate(37deg);border-start-start-radius:100% 85%;border-start-end-radius:2px;border-inline-start:1px solid var(--speech-edge);border-block-start:1px solid var(--speech-edge);pointer-events:none}
+html[dir="ltr"][data-theme] .top-in #ms .notice::after{transform:scaleX(-1) rotate(37deg)}
+html[data-theme] .top-in #ms .notice{inset:auto;transform:none;direction:inherit;box-shadow:0 4px 12px #18283a12}
+html[data-theme] .top-in #ms .notice::after{inset:auto;top:-8px;inset-inline-end:16px;width:10px;height:10px;transform:rotate(39deg);border-radius:80% 12% 0 12%;border:0;border-inline-start:1px solid var(--speech-edge);border-block-start:1px solid var(--speech-edge)}
+.top-in #ms .notice .x{width:27px;height:27px;min-width:27px;min-height:27px;font-size:15px;line-height:1}
+html[dir="rtl"][data-theme] .top-in #ms .notice{direction:rtl}
+html[dir="ltr"][data-theme] .top-in #ms .notice{direction:ltr}
+html[dir="rtl"][data-theme] .top-in #ms .notice::after{left:16px;right:auto;transform:rotate(39deg)}
+html[dir="ltr"][data-theme] .top-in #ms .notice::after{right:16px;left:auto;transform:scaleX(-1) rotate(39deg)}
 </style>
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'"><style>/* ===== ستوك بورد؟ لا: شخصية ستوك ===== */
 #ms{position:fixed;left:12px;bottom:14px;z-index:45;display:block}
@@ -435,7 +466,7 @@ main.app{padding-bottom:104px}
 </div>
 <div id="msSheet" hidden>
   <button class="bd" type="button" data-msclose aria-label="إغلاق"></button>
-  <div class="pn" role="dialog" aria-modal="true">
+  <div class="pn" role="region" aria-labelledby="msSheetTitle">
     <div class="hd"><b id="msSheetTitle">التنبيهات</b><button class="x" type="button" data-msclose aria-label="إغلاق">✕</button></div>
     <div id="msSheetBody"></div>
   </div>
@@ -1300,11 +1331,15 @@ function render(){
   var r=UI.route;
   var tabs=TABS.map(function(t){return '<a href="#'+t[0]+'" class="'+(t[0]===r?'on':'')+'">'+t[1]+'</a>';}).join('');
   var _h=
-    '<header class="top"><div class="top-in"><div class="brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div><div class="shop"><span class="dot"></span>'+esc(S.shop.name||'محل موبيلات')+'</div>'+
+    '<header class="top"><div class="top-in"><div class="top-identity"><div><div class="brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div><div class="shop"><span class="dot"></span><span class="shop-name">'+esc(S.shop.name||'محل موبيلات')+'</span></div></div><div class="ms-slot"></div></div>'+
     '<div class="sync-row" id="syncRow"><span id="syncChip" class="sync-chip sync-off"></span></div>'+
     '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
     '<main class="app">'+licBanner()+storeBanner()+screen(r)+'</main>';
+  var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
   document.getElementById('app').innerHTML=T(_h);
+  var msSlot=document.querySelector('.ms-slot');
+  if(msSlot&&ms)msSlot.appendChild(ms);
+  if(msSlot&&msSheet)msSlot.appendChild(msSheet);
   if(r==='inv'){applyInv();invReindex();invSmartRender();}
   if(r==='sales') applySale();
   if(r==='repair') applyRep();
@@ -3705,6 +3740,7 @@ if(bootBroken)brokenDataSheet();
 
   bot.addEventListener('click',function(e){
     e.stopPropagation();
+    if(!sheet.hidden){sheet.hidden=true;state('rest');return;}
     if(menuOpen){ closeMenu(); refresh(); return; }
     closeMenu(); menuOpen=true; menu.hidden=false; bot.setAttribute('aria-expanded','true');
     bub.hidden=true; state('awake');
