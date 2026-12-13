@@ -322,6 +322,66 @@ html[data-font="large"] body{zoom:1.12}
   .inv .inv-total-v{color:#0d9488!important}
 }
 .imei-btn{margin-top:7px;min-height:36px}.imei-overlay{position:fixed;z-index:1000;inset:0;background:#020611ce;display:grid;place-items:center;padding:12px;overscroll-behavior:contain}.imei-panel{width:min(100%,460px);max-height:94vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px}.imei-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.imei-head h2{font-size:19px;margin:0}.imei-head .x{flex:0 0 auto}.imei-help,.imei-msg{font-size:13px;line-height:1.65;margin:8px 0;color:var(--ink2)}.imei-msg{min-height:24px}.imei-view{background:#030810;position:relative;height:min(42vh,300px);border-radius:14px;overflow:hidden}.imei-view video{width:100%;height:100%;object-fit:contain;display:block}.imei-frame{position:absolute;inset:15% 9%;border:2px solid #40e7cc;border-radius:16px;box-shadow:0 0 0 100vmax #0002;pointer-events:none}.imei-panel .btn{margin-top:7px}.imei-manual label{font-size:13px}.imei-manual input{margin-top:6px}.imei-panel [hidden]{display:none!important}
+/* Light appearance only. No changes to inventory markup, layout, or status rules. */
+html[data-theme="light"]{--bg:#eef4fa;--bg2:#edf1fb;--card:#fff;--card2:#f1f3fa;--line:#ccd6e1;--ink:#162740;--ink2:#273b54;--muted:#42566d;--sunken:#eaf0f9;--dash:#a7b7c8;--ph:#4d6177;--topbar:rgba(250,252,255,.91);--warn:#774509;--bad:#9d2941;--ok:#17654e;--shadow:0 1px 2px #1b31530f,0 13px 30px -21px #2949697a}
+html[data-theme="light"] body{min-height:100vh;background:radial-gradient(ellipse at 5% 7%,#d9f1ec 0,transparent 55%),radial-gradient(ellipse at 96% 26%,#e4e1fa 0,transparent 53%),linear-gradient(152deg,#f4f8fd,#eef3fa 65%,#f7f2e9);background-attachment:fixed}
+html[data-theme="light"] .app:has(table.inv) .stat:nth-child(1){background:#e0f4ec;border-color:#b9dece}
+html[data-theme="light"] .app:has(table.inv) .stat:nth-child(2){background:#eee9fb;border-color:#d8cef0}
+html[data-theme="light"] .app:has(table.inv) .stat:nth-child(3){background:#fff0d8;border-color:#edd7ad}
+html[data-theme="light"] .tbl-card:has(table.inv){background:#ffffffa6;border-color:#c9d6e2}
+html[data-theme="light"] table.inv{border-collapse:separate;border-spacing:0 4px}
+html[data-theme="light"] table.inv th{color:#374c64;font-size:11px}
+html[data-theme="light"] table.inv .nm{font-size:14px;color:#162740}
+html[data-theme="light"] table.inv .inv-imei{font-size:10.5px;color:#3b506a}
+html[data-theme="light"] table.inv .kind{font-size:10.5px}
+html[data-theme="light"] table.inv td{background:#eaf4ef;border-top:1px solid #cbdfd6;border-bottom:1px solid #cbdfd6}
+html[data-theme="light"] table.inv tr:nth-child(2n) td{background:#edf0fc;border-color:#d5dcef}
+html[data-theme="light"] table.inv tr[data-low="1"] td{background:#fff1d9;border-color:#ecdbb8}
+html[data-theme="light"] table.inv tr:has(.q0) td,html[data-theme="light"] table.inv tr[data-sold="1"] td{background:#fae6ea;border-color:#eccbd3}
+html[data-theme="light"] table.inv td:first-child{padding-inline:7px 2px;border-start-start-radius:8px;border-end-start-radius:8px}
+html[data-theme="light"] table.inv td:last-child{border-start-end-radius:8px;border-end-end-radius:8px}
+html[data-theme="light"] table.inv td.c{font-size:12px}
+html[data-theme="light"] .app:has(table.inv) .stat .k{font-size:11.5px;color:#344960}
+html[data-theme="light"] .app:has(table.inv) .stat .v{font-size:18px}
+html[data-theme="light"] table.inv .inv-imei{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:none}
+html[data-theme="light"] #ms:not([hidden]){position:static;display:flex;flex-direction:column;align-items:flex-start;direction:ltr;max-width:680px;margin:0 auto;padding:0 12px max(14px,env(safe-area-inset-bottom))}
+html[data-theme="light"] #ms .notice,html[data-theme="light"] #ms .menu{position:static;margin:6px 0;max-width:100%;box-sizing:border-box}
+html[data-theme="light"] #ms .notice:after{display:none}
+html[data-theme="light"] main.app{padding-bottom:20px}
+html[data-theme="light"] body{background-attachment:scroll;background-size:auto 1100px;background-repeat:no-repeat;background-color:#eef3fa}
+html[data-theme="light"] #invFilters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+html[data-theme="light"] #invFilters button{grid-column:span 2;min-width:0;height:auto;min-height:44px;padding:3px 2px;line-height:1.2;white-space:normal}
+html[data-theme="light"] #invFilters button:nth-child(n+4){grid-column:span 3}
+/* Near-solid fallback; layer translucent surfaces over the pastel backdrop when supported. */
+html[data-theme="light"] .app:has(table.inv) .stat:nth-child(n),
+html[data-theme="light"] .tbl-card:has(table.inv){border-radius:20px;border-color:#ffffffb8;background:#fbfcff;box-shadow:0 8px 26px #23344a0d}
+html[data-theme="light"] table.inv tbody tr{--frost-solid:#fbfcff;--frost-tint:rgba(255,255,255,.61)}
+html[data-theme="light"] table.inv tbody tr[data-low="1"]{--frost-solid:#fff4e3;--frost-tint:rgba(255,232,184,.66)}
+html[data-theme="light"] table.inv tbody tr:has(.q0),html[data-theme="light"] table.inv tbody tr[data-sold="1"]{--frost-solid:#fdf0f2;--frost-tint:rgba(249,211,222,.68)}
+html[data-theme="light"] table.inv tbody tr:nth-child(n) td{background:var(--frost-solid);border-color:#ffffffb8}
+html[data-theme="light"] table.inv tbody tr td:first-child{border-start-start-radius:20px;border-end-start-radius:20px}
+html[data-theme="light"] table.inv tbody tr td:last-child{border-start-end-radius:20px;border-end-end-radius:20px}
+@supports ((-webkit-backdrop-filter:blur(20px)) or (backdrop-filter:blur(20px))){
+ html[data-theme="light"] .app:has(table.inv) .stat:nth-child(n),html[data-theme="light"] .tbl-card:has(table.inv){-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);background:rgba(255,255,255,.59)}
+ html[data-theme="light"] .tbl-card:has(table.inv){background:rgba(255,255,255,.55)}
+ html[data-theme="light"] table.inv tbody tr:nth-child(n) td{background:var(--frost-tint)}
+}
+.inv-search-box{flex:1;min-width:0;position:relative}.inv-search-box .inp{width:100%;padding-inline-end:38px}
+.inv-clear[hidden],.inv-suggest[hidden]{display:none}.inv-clear{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:9px;color:var(--ink2);background:transparent;font-size:22px;cursor:pointer}
+.inv-suggest{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden;box-shadow:var(--shadow)}
+.inv-suggest-count{padding:8px 12px;color:var(--muted);font-size:12px;font-weight:800}.inv-suggest-items{max-height:min(40vh,290px);overflow:auto;overscroll-behavior:contain}
+.inv-suggest-item{font:inherit;width:100%;display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:start;color:var(--ink);background:transparent;border:0;border-top:1px solid var(--line);padding:9px 12px;cursor:pointer;min-height:44px}.inv-suggest-item:focus-visible,.inv-suggest-item:hover{background:var(--card2)}
+.inv-suggest-label{min-width:0;overflow-wrap:anywhere}.inv-suggest-label b,.inv-suggest-label small{display:block}.inv-suggest-label small{color:var(--muted);font-size:12px;margin-top:2px}.inv-suggest-price{flex:none;color:var(--accent);font-size:13px}
+.inv-suggest mark{background:var(--accent-soft);color:var(--ink);border-radius:3px;padding:0 1px;box-decoration-break:clone}
+html[data-theme="light"] .inv-suggest{background:#fbfcff;border-color:#ffffffbc}.inv-suggest mark{border-bottom:1px solid var(--accent)}
+@supports ((-webkit-backdrop-filter:blur(20px)) or (backdrop-filter:blur(20px))){html[data-theme="light"] .inv-suggest{background:#ffffffb2;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}}
+.inv-search-box .inp[dir="ltr"]{text-align:right}.inv-search-box .inp{padding-left:38px;padding-right:12px}html[dir="ltr"] .inv-search-box .inp{padding-left:12px;padding-right:38px}.inv-suggest-price{direction:ltr}
+.inv-suggest-items{max-height:none;scrollbar-width:thin}.inv-suggest-more{padding:6px 12px;background:var(--card2);border-top:1px solid var(--line);color:var(--ink2);font-size:11px;text-align:center}
+html[data-theme="dark"] #ms:not([hidden]){position:static;display:flex;flex-direction:column;align-items:flex-start;direction:ltr;max-width:680px;margin:0 auto;padding:0 12px max(14px,env(safe-area-inset-bottom))}
+html[data-theme="dark"] #ms .notice,html[data-theme="dark"] #ms .menu{position:static;margin:6px 0;max-width:100%;box-sizing:border-box}html[data-theme="dark"] #ms .notice:after{display:none}html[data-theme="dark"] main.app{padding-bottom:20px}
+html[data-theme="dark"] #invFilters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}html[data-theme="dark"] #invFilters button{grid-column:span 2;min-width:0;height:auto;min-height:44px;padding:3px 2px;line-height:1.2;white-space:normal}html[data-theme="dark"] #invFilters button:nth-child(n+4){grid-column:span 3}
+/* Accent text keeps Arabic letters joined and avoids a pill taller than one glyph. */
+.inv-suggest mark{background:transparent;color:var(--accent);font-weight:900;border:0;border-radius:0;padding:0;box-decoration-break:slice}
 </style>
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'"><style>/* ===== ستوك بورد؟ لا: شخصية ستوك ===== */
 #ms{position:fixed;left:12px;bottom:14px;z-index:45;display:block}
@@ -999,7 +1059,7 @@ function prefs(){
   if(!S.meta.prefs)S.meta.prefs={};
   var p=S.meta.prefs;
   if(!p.lang)p.lang='ar';
-  if(!p.theme)p.theme='dark';
+  if(!p.theme)p.theme='light';
   if(!p.font)p.font='normal';
   if(!p.invoice)p.invoice='a4';
   if(!p.money)p.money='hide';
@@ -1245,7 +1305,7 @@ function render(){
     '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
     '<main class="app">'+licBanner()+storeBanner()+screen(r)+'</main>';
   document.getElementById('app').innerHTML=T(_h);
-  if(r==='inv') applyInv();
+  if(r==='inv'){applyInv();invReindex();invSmartRender();}
   if(r==='sales') applySale();
   if(r==='repair') applyRep();
   if(typeof syncPaint==='function') syncPaint();
@@ -1277,6 +1337,94 @@ function itemSub(it){
   if(it.type==='device') return [it.storage,it.color,it.cond==='new'?'جديد':'مستعمل'].filter(Boolean).join(' · ');
   return 'إكسسوار';
 }
+var invSuggestTimer=0,invSuggestIndex=[],invSuggestHits=[];
+function searchFold(v,numeric){
+  var s=String(v==null?'':v),out='',map=[],j=0;
+  for(var i=0;i<s.length;i++){
+    var c=imeiDigits(s[i]).toLowerCase();
+    if(/[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/.test(c))continue;
+    c=c.replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئى]/g,'ي').replace(/ة/g,'ه');
+    if(numeric&&/[\s,٬-]/.test(s[i]))continue;
+    if(!c&&/\s/.test(s[i]))c=' ';
+    if(!c||(c===' '&&(!out||out.slice(-1)===' ')))continue;
+    out+=c;for(j=0;j<c.length;j++)map.push(i);
+  }
+  return {s:out.trim(),map:map,raw:s};
+}
+function invReindex(){
+  var show=moneyShown(), label=function(ar,en){return LANG==='en'?en:ar;};
+  invSuggestIndex=S.items.filter(function(i){return !i.archived;}).map(function(i){
+    var name=itemLabel(i), device=i.type==='device', fields=[];
+    function f(v,n,k,p){if(v!=null&&v!=='')fields.push({n:searchFold(v,n),isNum:n,label:k,priority:p});}
+    f(name,false,'',0);if(i.name!==name)f(i.name,false,label('الاسم','Name'),1);
+    f(i.imei,true,label('رقم تعريف الجهاز','Device number'),0);
+    f(device?label('جهاز','Device'):label('إكسسوار','Accessory'),false,label('النوع','Type'),2);
+    f(device?'Device':'Accessory',false,label('النوع','Type'),3);
+    if(LANG==='en')f(device?'جهاز':'إكسسوار',false,'Type',3);
+    f(i.storage,false,label('السعة','Storage'),2);f(i.color,false,label('اللون','Colour'),2);
+    if(device){
+      f(i.cond==='new'?'جديد':'مستعمل',false,label('الحالة','Condition'),2);
+      f(i.cond==='new'?'New':'Used',false,label('الحالة','Condition'),3);
+    }
+    f(i.supplier,false,label('المورد','Supplier'),2);
+    f(num(Number(i.sell)||0),true,label('سعر البيع','Sell price'),5);
+    f(num(Number(i.buy)||0),true,label('سعر الشراء','Buy price'),6);
+    return {id:i.id,name:name,fields:fields,detail:device?itemSub(i):(i.supplier||(LANG==='en'?'Accessory':'إكسسوار')),price:show?num(i.sell):'•••••',show:show};
+  });
+}
+function invNear(a,b){
+  if(Math.abs(a.length-b.length)>1)return false;
+  var i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++d>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}
+  return d+a.length-i+b.length-j<=1;
+}
+function invHighlight(f,start,len){
+  var raw=f.raw;if(start<0||!len)return esc(raw);
+  var a=f.map[start],b=(f.map[start+len]===undefined?raw.length:f.map[start+len]);
+  while(b>a+1&&/\s/.test(raw[b-1]))b--;
+  return esc(raw.slice(0,a))+'<mark>'+esc(raw.slice(a,b))+'</mark>'+esc(raw.slice(b));
+}
+function invSmartRender(){
+  clearTimeout(invSuggestTimer);
+  var input=document.getElementById('invSearch'),panel=document.getElementById('invSuggest'),clear=document.getElementById('invClear');
+  invSuggestHits=[];if(!input||!panel)return;
+  var q=searchFold(input.value,false).s,dq=searchFold(input.value,true).s, tokens=q.split(' '),digits=/^[0-9]+$/.test(dq);
+  clear.hidden=!input.value;panel.hidden=!q;input.setAttribute('aria-expanded',String(!!q));
+  if(!q){panel.innerHTML='';return;}
+  invSuggestIndex.forEach(function(row,index){
+    var best=null;
+    row.fields.forEach(function(f){
+      var n=f.n.s, find=f.isNum&&digits?dq:q, start=n.indexOf(find), len=find.length,rank=9;
+      if(n===find)rank=0;
+      else if(start===0)rank=1;
+      else if(start>0)rank=2;
+      else if(!digits&&!f.isNum&&q.length>=4&&q.length<=32){
+        var words=n.match(/\S+/g)||[];
+        var near=words.find(function(w){return invNear(w,q);});
+        if(near){rank=4;start=n.indexOf(near);len=near.length;}
+      }
+      if(rank===9)return;
+      var value=rank*10+f.priority;
+      if(!best||value<best.value)best={f:f,start:start,len:len,value:value};
+    });
+    if((!best||best.value>=40)&&tokens.length>1&&tokens.every(function(t){return row.fields.some(function(f){return f.n.s.indexOf(t)>=0;});})){
+      row.fields.some(function(f){var hit=tokens.find(function(t){return f.n.s.indexOf(t)>=0;});if(!hit)return false;best={f:f,start:f.n.s.indexOf(hit),len:hit.length,value:30+f.priority};return true;});
+    }
+    if(best){best.row=row;best.index=index;invSuggestHits.push(best);}
+  });
+  invSuggestHits.sort(function(a,b){return a.value-b.value||a.index-b.index;});
+  function label(ar,en){return LANG==='en'?en:ar;}
+  var count=invSuggestHits.length;
+  panel.innerHTML='<div class="inv-suggest-count" role="status">'+(count?label(count+' نتيجة',count+' results'):label('مفيش نتائج مطابقة','No matching items'))+'</div>'+(count?'<div class="inv-suggest-items">'+invSuggestHits.map(function(h,i){
+    var row=h.row, field=h.f, title=!field.label?invHighlight(field.n,h.start,h.len):esc(row.name);
+    var detail=field.label?(esc(field.label)+': '+(!row.show&&field.priority>=5?'•••••':(field.isNum?'<bdi dir="ltr">'+invHighlight(field.n,h.start,h.len)+'</bdi>':invHighlight(field.n,h.start,h.len)))):esc(row.detail);
+    return '<button class="inv-suggest-item" type="button" data-act="inv-result" data-i="'+i+'"><span class="inv-suggest-label"><b>'+title+'</b>'+(detail?'<small>'+detail+'</small>':'')+'</span><strong class="inv-suggest-price">'+esc(row.price)+'</strong></button>';
+  }).join('')+'</div>'+(count>4?'<div class="inv-suggest-more">'+label('مرّر لتشوف باقي النتائج ↓','Scroll for more results ↓')+'</div>':''):'');
+  if(count>4){var list=panel.querySelector('.inv-suggest-items'),fourth=list.children[3];list.style.maxHeight=Math.ceil(fourth.getBoundingClientRect().bottom-list.getBoundingClientRect().top)+'px';}
+}
+function invSmartPick(i){var h=invSuggestHits[i];if(!h)return;itemSheet(h.row.id);}
+function invSmartClear(){var inp=document.getElementById('invSearch');if(!inp)return;inp.value='';UI.invQ='';invSmartRender();inp.focus();}
+
 function screenInv(){
   var items=S.items.filter(function(i){return !i.archived;}), avail=items.filter(function(i){return i.qty>0;});
   var capital=items.reduce(function(a,i){return a+i.qty*i.buy;},0);
@@ -1300,8 +1448,8 @@ function screenInv(){
     '<div class="stat"><div class="k">قيمة البضاعة</div><div class="v">'+mv(capital)+'</div></div>'+
     '<div class="stat"><div class="k">البضاعة قليلة</div><div class="v" style="color:var(--warn)">'+low+'</div></div>'+
     '</div>'+
-    '<div class="row-srch"><input id="invSearch" class="inp" placeholder="الاسم أو رقم التعريف" value="'+esc(UI.invQ)+'" autocomplete="off">'+
-    '<button class="btn primary add" data-act="add-item">+ إضافة صنف</button></div>'+
+    '<div class="row-srch"><div class="inv-search-box"><input id="invSearch" class="inp" dir="auto" placeholder="الاسم أو رقم التعريف" aria-label="'+(LANG==='en'?'Search inventory':'ابحث في البضاعة')+'" aria-controls="invSuggest" aria-expanded="false" value="'+esc(UI.invQ)+'" autocomplete="off" enterkeyhint="search"><button id="invClear" type="button" class="inv-clear" aria-label="'+(LANG==='en'?'Clear search':'امسح البحث')+'" data-act="inv-clear" hidden>×</button></div>'+
+    '<button class="btn primary add" data-act="add-item">+ إضافة صنف</button></div><div id="invSuggest" class="inv-suggest" hidden></div>'+
     '<div class="filters" id="invFilters">'+filt+'</div>'+
     (items.length?'<div class="tbl-card"><table class="inv"><colgroup><col style="width:42%"><col style="width:15%"><col style="width:10%"><col style="width:16.5%"><col style="width:16.5%"></colgroup><thead><tr><th>الصنف</th><th class="c">النوع</th><th class="c">الكمية</th><th class="c">شراء</th><th class="c">بيع</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="srch-n" id="invCount"></div><div class="note">الأسعار بالجنيه المصري. الأحمر يعني الصنف خلص، والأصفر يعني الكمية قليلة. اضغط على أي صنف عشان تعدله.</div>'
       :'<div class="empty"><b>مفيش بضاعة لسه</b>اضغط "إضافة صنف" وابدأ تدخل الأجهزة والإكسسوارات.</div>');
@@ -1313,22 +1461,21 @@ function resetSearchFilters(){
   });
 }
 function applyInv(){
-  var q=(UI.invQ||'').trim().toLowerCase(), shown=0, total=0;
+  var shown=0, total=0;
   document.querySelectorAll('table.inv tbody tr').forEach(function(tr){
     total++;
-    var okQ=!q||(tr.getAttribute('data-q')||'').indexOf(q)>=0;
     var soldRow=tr.getAttribute('data-sold')==='1';
     var okF;
     if(UI.filter==='sold')okF=soldRow;
     else if(soldRow)okF=false;
     else okF=UI.filter==='all'||tr.getAttribute('data-kind')===UI.filter||(UI.filter==='low'&&tr.getAttribute('data-low')==='1');
-    var vis=okQ&&okF;
+    var vis=okF;
     tr.hidden=!vis;
     if(vis)shown++;
   });
   var c=document.getElementById('invCount');
   if(c){
-    if(shown===0&&total>0&&(q||UI.filter!=='all')) c.textContent=T('مفيش نتائج');
+    if(shown===0&&total>0&&UI.filter!=='all') c.textContent=T('مفيش نتائج');
     else c.textContent=T('بيبان '+shown+' من '+total+' صنف');
   }
 }
@@ -1475,6 +1622,7 @@ function saleSheet(){
       '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
     '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select>'+(devs.length?imeiScanButton():'')+'</div>'+
+    (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" enterkeyhint="search" autocomplete="off" dir="ltr"><button type="button" class="mini imei-btn" data-act="imei-find">'+imeiMsg('دور بالرقم','Find by number')+'</button></div>':'')+
     '<div class="grid2"><div class="field"><label id="priceLab">سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
     '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
     '<div class="field"><label>الخصم</label><div class="disc-row">'+
@@ -2912,6 +3060,13 @@ function imeiPickSale(form,num){
   sel.value=found[0].id;onSaleItem();updateSaleSum();sheetDirty=true;
   return '';
 }
+function imeiFindSale(form){
+  var field=form.querySelector('#saleImei');if(!field)return;
+  var num=imeiDigits(field.value),error=imeiValid(num)?imeiPickSale(form,num):imeiInvalidText();
+  if(error){field.setAttribute('aria-invalid','true');fieldErr(form,'scanimei',error);return;}
+  clearFieldErr(field);field.removeAttribute('aria-invalid');
+  toast(imeiMsg('اتحدد الجهاز. راجع البيع قبل الحفظ.','Device selected. Review the sale before saving.'));
+}
 function imeiUse(st,value){
   if(imeiScan!==st||!st.form.isConnected)return;
   var digits=imeiDigits(value), error='';
@@ -2981,6 +3136,11 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)imeiS
 window.addEventListener('hashchange',function(){imeiStop(false);});
 
 document.addEventListener('click',async function(e){
+  var result=e.target.closest('[data-act=inv-result]');
+  if(result){if(!document.getElementById('sheetWrap').hidden)return;invSmartPick(Number(result.dataset.i));return;}
+  if(e.target.closest('[data-act=inv-clear]')){invSmartClear();return;}
+  var findImei=e.target.closest('[data-act=imei-find]');
+  if(findImei){imeiFindSale(findImei.closest('form'));return;}
   var scanBtn=e.target.closest('[data-act=imei-camera]');
   if(scanBtn){imeiOpen(scanBtn.closest('form'),scanBtn);return;}
   var pdot=e.target.closest('[data-pd]');
@@ -3178,17 +3338,29 @@ function fixDigits(el){
     try{ el.setSelectionRange(st,st); }catch(err){}
   }
 }
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.isComposing)return;
+  var field=e.target;
+  if(field.id==='invSearch'){e.preventDefault();if(!e.repeat){invSmartRender();invSmartPick(0);}return;}
+  var form=field.form;if(!form)return;
+  if((field.name==='imei'&&(form.id==='itemForm'||form.id==='repairForm'))||(field.id==='saleImei'&&form.id==='saleForm')){
+    e.preventDefault();
+    if(field.id==='saleImei'&&!e.repeat)imeiFindSale(form);
+  }
+});
 document.addEventListener('input',function(e){
   if(e.target&&e.target.tagName==='INPUT')fixDigits(e.target);
+  if(e.target.id==='saleImei')e.target.removeAttribute('aria-invalid');
   if(e.target.closest&&e.target.closest('#sheetWrap'))sheetDirty=true;
   clearFieldErr(e.target);
-  if(e.target.id==='invSearch'){UI.invQ=e.target.value;applyInv();}
+  if(e.target.id==='invSearch'){UI.invQ=e.target.value;e.target.dir=/^[0-9٠-٩۰-۹\s,٬-]+$/.test(UI.invQ)?'ltr':'auto';document.getElementById('invClear').hidden=!UI.invQ;clearTimeout(invSuggestTimer);if(!e.isComposing)invSuggestTimer=setTimeout(invSmartRender,95);}
   if(e.target.id==='saleSearch'){UI.saleQ=e.target.value;applySale();}
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
   if(e.target.name==='price'||e.target.name==='parts'){updateRepProfit();}
   if(e.target.id==='salePrice'||e.target.id==='saleDisc'||e.target.id==='saleQty'){updateSaleSum();}
   if(e.target.id==='retQty')updateRetSum();
 });
+document.addEventListener('compositionend',function(e){if(e.target.id==='invSearch'){UI.invQ=e.target.value;clearTimeout(invSuggestTimer);invSuggestTimer=setTimeout(invSmartRender,95);}});
 document.addEventListener('change',function(e){
   if(e.target.closest&&e.target.closest('#sheetWrap'))sheetDirty=true;
   clearFieldErr(e.target);
