@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار ربط درايف</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f4f6f8;color:#16232e;margin:0;padding:18px;line-height:1.7}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 6px}
+  p.sub{color:#5b6b78;font-size:13px;margin:0 0 16px}
+  button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:14px 18px;background:#0e7c66;color:#fff;cursor:pointer;width:100%;font-size:15px}
+  button:disabled{opacity:.55}
+  .card{background:#fff;border:1px solid #dde5ea;border-radius:14px;padding:14px;margin-top:14px}
+  .ok{background:#e8f7f1;border-color:#8fd9c0}
+  .bad{background:#fdecec;border-color:#f0a8a8}
+  .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;border-bottom:1px dashed #e6edf1}
+  .row:last-child{border:0}
+  .row b{font-weight:800}
+  .k{color:#5b6b78}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:12px;word-break:break-all}
+  .log{font-size:12px;color:#5b6b78;white-space:pre-wrap;margin-top:10px}
+  .big{font-size:15px;font-weight:900;margin-bottom:8px}
+  pre{background:#0f1a22;color:#d7e6ef;padding:12px;border-radius:10px;overflow:auto;font-size:12px;direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>اختبار ربط درايف</h1>
+  <p class="sub">صفحة تجربة منفصلة. بتكتب ملف stock-test.json على درايف الحساب اللي هتوافق بيه، وتقراه تاني وتقارن.</p>
+  <button id="go" disabled>جاري تحميل جوجل…</button>
+  <div id="out"></div>
+  <div class="log" id="log"></div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+var CLIENT_ID = '325792836553-pnnhn3s3i6mobgb2g2f0rtj7450t7u2i.apps.googleusercontent.com';
+var SCOPE = 'https://www.googleapis.com/auth/drive.file';
+var FILE_NAME = 'stock-test.json';
+var token = null, tokenClient = null, busy = false;
+var out = document.getElementById('out'), logEl = document.getElementById('log'), goBtn = document.getElementById('go');
+
+function log(m){ logEl.textContent += m + '\n'; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+function showOk(rows, payload){
+  out.innerHTML = '<div class="card ok"><div class="big">✔ الملف اتكتب واتقرا من درايف</div>' +
+    rows.map(function(r){ return '<div class="row"><span class="k">' + esc(r[0]) + '</span><b class="' + (r[2] ? 'mono' : '') + '">' + esc(r[1]) + '</b></div>'; }).join('') +
+    '</div>' + (payload ? '<div class="card"><div class="k" style="font-size:12px;margin-bottom:6px">اللي رجع من الملف:</div><pre>' + esc(payload) + '</pre></div>' : '');
+}
+function showBad(msg){
+  out.innerHTML = '<div class="card bad"><div class="big">✖ فشل</div><div>' + esc(msg) + '</div></div>';
+}
+
+async function api(url, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({ 'Authorization': 'Bearer ' + token }, opts.headers || {});
+  var r = await fetch(url, opts);
+  var txt = await r.text();
+  var j = null; try { j = JSON.parse(txt); } catch(e){}
+  if(!r.ok){
+    var msg = (j && (j.error && (j.error.message || j.error)) ) || txt.slice(0, 300);
+    throw new Error(r.status + ' — ' + (typeof msg === 'string' ? msg : JSON.stringify(msg)));
+  }
+  return j;
+}
+
+function findFile(){
+  var q = encodeURIComponent("name='" + FILE_NAME + "' and trashed=false");
+  return api('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name,version,modifiedTime,size)&spaces=drive&pageSize=5');
+}
+
+function createFile(body){
+  var boundary = '-------stock' + Date.now();
+  var meta = JSON.stringify({ name: FILE_NAME, mimeType: 'application/json' });
+  var multipart = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta +
+                  '\r\n--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + body +
+                  '\r\n--' + boundary + '--';
+  return api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,version,modifiedTime,size', {
+    method: 'POST',
+    headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
+    body: multipart
+  });
+}
+
+function updateFile(id, body){
+  return api('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media&fields=id,name,version,modifiedTime,size', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: body
+  });
+}
+
+function readFile(id){
+  return fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(function(r){ if(!r.ok) throw new Error('قراءة: ' + r.status); return r.text(); });
+}
+
+async function run(){
+  if(busy) return;
+  busy = true; goBtn.disabled = true; out.innerHTML = ''; logEl.textContent = '';
+  try{
+    var info = await api('https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=' + encodeURIComponent(token));
+    log('التوكن شغال. الصلاحيات: ' + (info.scope || '؟'));
+
+    var payload = JSON.stringify({
+      shop: 'محل الاختبار', items: [{ id: 'x1', name: 'iPhone 13', qty: 1 }],
+      at: new Date().toISOString(), writer: 'test-drive.html'
+    }, null, 1);
+
+    var found = await findFile();
+    var file = (found.files && found.files[0]) || null;
+    var meta;
+    if(file){ log('الملف موجود: ' + file.id + ' — بنحدّثه.'); meta = await updateFile(file.id, payload); }
+    else { log('مفيش ملف — بنعمل واحد جديد.'); meta = await createFile(payload); }
+
+    var back = await readFile(meta.id);
+    var same = back === payload;
+    log('اتكتب ' + payload.length + ' حرف، واتقرا ' + back.length + ' حرف. متطابق: ' + (same ? 'أيوه' : 'لأ'));
+
+    if(!same){ showBad('اللي رجع من الملف مش زي اللي اتكتب.'); return; }
+    showOk([
+      ['اسم الملف', meta.name],
+      ['رقم الملف', meta.id, true],
+      ['نسخة الملف (version)', meta.version],
+      ['آخر تعديل', meta.modifiedTime],
+      ['الحجم', (meta.size || back.length) + ' بايت'],
+      ['الصلاحية', (info.scope || ''), true]
+    ], back.slice(0, 400));
+  }catch(e){
+    log('خطأ: ' + e.message);
+    showBad(e.message);
+  }finally{
+    busy = false; goBtn.disabled = false;
+  }
+}
+
+window.addEventListener('load', function(){
+  var tries = 0;
+  var t = setInterval(function(){
+    tries++;
+    if(window.google && google.accounts && google.accounts.oauth2){
+      clearInterval(t);
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPE,
+        callback: function(resp){
+          if(resp.error){ showBad(resp.error + (resp.error_description ? ' — ' + resp.error_description : '')); return; }
+          token = resp.access_token;
+          run();
+        }
+      });
+      goBtn.disabled = false;
+      goBtn.textContent = 'اربط درايف واكتب ملف';
+      goBtn.onclick = function(){ tokenClient.requestAccessToken({ prompt: '' }); };
+    } else if(tries > 40){
+      clearInterval(t);
+      goBtn.textContent = 'جوجل مفتحش';
+      showBad('مكتبة جوجل ماحملتش. اتأكد من النت.');
+    }
+  }, 250);
+});
+</script>
+</body>
+</html>
