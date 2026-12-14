@@ -3828,7 +3828,7 @@ function ocrTick(st){
       st.kwCnt=st.kwCnt||{};
       kwFromText(txt).forEach(function(k){st.kwCnt[k]=(st.kwCnt[k]||0)+1;});
       var merged=Object.keys(st.kwCnt).sort(function(a,b){return (st.kwCnt[b]-st.kwCnt[a])||(kwWeight(b)-kwWeight(a));});
-      if(st.passes>=2)merged=merged.filter(function(k){return st.kwCnt[k]>=2;});
+      if(st.passes>=2){var m2=merged.filter(function(k){return st.kwCnt[k]>=2;});if(m2.length)merged=m2;}
       var kwIn=st.form.querySelector('[name="kw"]');
       if(kwIn&&merged.length)kwIn.value=merged.slice(0,15).join(', ');
       var im=st.form.querySelector('[name="imei"]');
@@ -3971,7 +3971,7 @@ function lookScan(L){
       kwFromText(text).forEach(function(k){L.cnt[k]=(L.cnt[k]||0)+1;});
       L.passes=(L.passes||0)+1;
       var kw=Object.keys(L.cnt).sort(function(a,b){return (L.cnt[b]-L.cnt[a])||(kwWeight(b)-kwWeight(a));});
-      if(L.passes>=2)kw=kw.filter(function(k){return L.cnt[k]>=2;});
+      if(L.passes>=2){var k2=kw.filter(function(k){return L.cnt[k]>=2;});if(k2.length)kw=k2;}
       var imei=imeiCand(text),ranked=[];
       S.items.forEach(function(it){
         if(it.archived)return;
