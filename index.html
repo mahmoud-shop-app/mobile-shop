@@ -1506,6 +1506,10 @@ async function doorSubmit(f){
     if(rv&&rv.ok){
       authSet({u:rv.user,t:rv.token,role:'editor',ends:rv.ends||'',at:new Date().toISOString(),endsKnown:true,trial:!!rv.trial});
       try{localStorage.setItem('mobile_shop_lastuser',rv.user||'');}catch(e){}
+      var _shopN=(DOOR.vals&&DOOR.vals.shop)||'';
+      resetForAccount(rv.user, _shopN);
+      if(_shopN){S.shop=S.shop||{};S.shop.name=_shopN;try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}}
+      DOOR.vals=null;
       DOOR.mode='login';DOOR.pendingUser='';DOOR.pendingEmail='';
       if(typeof syncSchedule==='function')syncSchedule(100);
       render();return;
