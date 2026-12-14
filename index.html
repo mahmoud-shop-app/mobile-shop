@@ -414,6 +414,29 @@ html[dir="ltr"][data-theme] .top-in #ms .notice{direction:ltr}
 html[dir="rtl"][data-theme] .top-in #ms .notice::after{left:16px;right:auto;transform:rotate(39deg)}
 html[dir="ltr"][data-theme] .top-in #ms .notice::after{right:16px;left:auto;transform:scaleX(-1) rotate(39deg)}
 .sync-row{display:none!important}.stock-sync-banner.banner.info{color:var(--ink2);background:var(--card);border-color:var(--line)}.stock-sync-banner b{color:var(--ink)}.stock-sync-banner small{display:block;margin-top:3px;font-size:11px}.stock-sync-banner .mini{margin-top:5px}.stock-view-only [data-act="add-item"],.stock-view-only [data-act="new-sale"],.stock-view-only [data-act="new-repair"],.stock-view-only [data-act="new-svc"],.stock-view-only [data-act="item-restock"],.stock-view-only [data-act="sale-return"],.stock-view-only [data-act="void-sale"],.stock-view-only [data-act="del-svc"],.stock-view-only [data-act="import"],.stock-view-only [data-act="export"],.stock-view-only [data-act="wipe"],.stock-view-only [data-act="reseed"],.stock-view-only [data-act="logo-up"],.stock-view-only [data-act="logo-del"],.stock-view-only #shopForm [type="submit"],.stock-view-only #lowForm [type="submit"]{display:none!important}.stock-view-only .inv-search-box{width:100%}
+.door{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:18px;background:var(--bg)}
+.door-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.door-brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;color:var(--ink)}
+.door-brand svg{width:26px;height:26px;color:var(--accent)}
+.door-title{font-size:19px;font-weight:900;margin:10px 0 4px;color:var(--ink)}
+.door-sub{color:var(--ink2);font-size:12.5px;margin-bottom:14px;line-height:1.6}
+.door .field{margin-bottom:10px}
+.door-err{color:var(--bad);font-weight:800;font-size:12.5px;min-height:18px;margin:2px 0 10px}
+.door-info{color:var(--ink2);font-size:12.5px;font-weight:700;line-height:1.7;margin:0 0 10px}
+.pw-wrap{position:relative;display:block}
+.pw-wrap .inp{padding-inline-end:40px}
+.pw-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--ink2);padding:6px;cursor:pointer;line-height:0;border-radius:8px}
+.pw-eye .eye-off{display:none}
+.pw-on .pw-eye{color:var(--accent)}
+.pw-on .pw-eye .eye-off{display:block}
+.pw-on .pw-eye .eye-on{display:none}
+main .banner.info{color:var(--ink2);background:var(--card);border-color:var(--line)}
+main .banner.info b{color:var(--ink)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-weight:800;font-size:13px;padding:12px 0 0;cursor:pointer;width:100%}
+.linkbtn-left{text-align:right;padding:0 0 6px;margin-top:-4px}
+.door-err:empty{min-height:0;margin:0}
+.hint{color:var(--ink2);font-size:11.5px;margin-top:6px;line-height:1.6}
+.door-mail{text-align:center;font-weight:800;font-size:13.5px;color:var(--ink);margin:-4px 0 12px;unicode-bidi:isolate}
 </style>
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'"><style>/* ===== ستوك بورد؟ لا: شخصية ستوك ===== */
 #ms{position:fixed;left:12px;bottom:14px;z-index:45;display:block}
@@ -1326,7 +1349,213 @@ function applyAccent(k){
   r.setProperty('--accent-line',hexA(c,light?.35:.4));
   r.setProperty('--accent-line2',hexA(c,light?.55:.6));
 }
+
+var DOOR={err:'',busy:false,mode:'login'};
+function doorSession(){var a=authGet();if(!a||!a.u||!a.t)return null;if(a.ends&&Date.parse(a.ends)<=Date.now())return null;if(!(authAgeDays()<LIC_GRACE_DAYS))return null;return a;}
+function doorOpen(){return !!doorSession();}
+function doorHtml(){
+  var m=DOOR.mode||'start';
+  var head='<div class="door"><div class="door-card"><div class="door-brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div>';
+  var note=(DOOR.info?'<div class="door-info">'+esc(DOOR.info)+'</div>':'')+'<div class="door-err">'+esc(DOOR.err||'')+'</div>';
+  if(m==='start'){
+    return head+'<div class="door-title">أهلاً بيك</div>'+
+      '<div class="door-sub">ادخل على حساب المحل، أو اعمل حساب جديد وتجرّبه ١٠ أيام.</div>'+
+      '<button class="btn primary" type="button" data-act="door-mode" data-m="login" style="width:100%">تسجيل الدخول</button>'+
+      '<button class="btn ghost" type="button" data-act="door-mode" data-m="signup" style="width:100%;margin-top:8px">إنشاء حساب</button>'+
+      note+'</div></div>';
+  }
+  var lastUser=''; try{ lastUser=localStorage.getItem('mobile_shop_lastuser')||''; }catch(e){}
+  if(m==='login'&&lastUser){
+    return head+'<div class="door-title">تسجيل الدخول</div>'+
+      '<div class="door-sub">اكتب كلمة المرور بتاعة <b>'+esc(lastUser)+'</b>.</div>'+
+      '<form id="doorForm" novalidate><input type="hidden" name="mode" value="login"><input type="hidden" name="user" value="'+esc(lastUser)+'">'+
+      '<div class="field"><label>كلمة المرور</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password" autofocus><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+      '<button class="linkbtn linkbtn-left" type="button" data-act="door-mode" data-m="forgot">نسيت كلمة المرور</button>'+
+      note+
+      '<button class="btn primary" type="submit" style="width:100%">دخول</button>'+
+      '<button class="btn ghost" type="button" data-act="door-forget-user" style="width:100%;margin-top:8px">مش انت؟</button>'+
+      '</form></div></div>';
+  }
+  if(m==='login'){
+    return head+'<div class="door-title">تسجيل الدخول</div>'+
+      '<form id="doorForm" novalidate><input type="hidden" name="mode" value="login">'+
+      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'+
+      '<div class="field"><label>كلمة السر</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+      '<button class="linkbtn linkbtn-left" type="button" data-act="door-mode" data-m="forgot">نسيت كلمة المرور</button>'+
+      note+
+      '<button class="btn primary" type="submit" style="width:100%">تسجيل الدخول</button>'+
+      '<button class="linkbtn" type="button" data-act="door-mode" data-m="signup">إنشاء حساب</button>'+
+      '</form></div></div>';
+  }
+  if(m==='signup'){
+    var v=DOOR.vals||{};
+    return head+'<div class="door-title">إنشاء حساب</div>'+
+      '<div class="door-sub">أربع خانات وتبدأ. الحساب بيبدأ بتجربة ١٠ أيام.</div>'+
+      '<form id="doorForm" novalidate><input type="hidden" name="mode" value="signup">'+
+      '<div class="field"><label>اسم المحل</label><input class="inp" name="shop" autocomplete="organization" value="'+esc(v.shop||'')+'" placeholder="مثال: موبايلات النور"></div>'+
+      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(v.user||'')+'" placeholder="مثال: mahmoud123"></div>'+
+      '<div class="field"><label>كلمة المرور</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="new-password" placeholder="٦ حروف أو أرقام على الأقل"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+      '<div class="field"><label>الإيميل</label><input class="inp" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" value="'+esc(v.email||'')+'" placeholder="للرجوع بس لو نسيت كلمة السر"><div class="hint">هنبعتلك كود على الإيميل ده عشان نتأكد إنه بتاعك.</div></div>'+
+      note+
+      '<button class="btn primary" type="submit" style="width:100%">اعمل الحساب</button>'+
+      '<button class="btn ghost" type="button" data-act="door-mode" data-m="start" style="width:100%;margin-top:8px">رجوع</button>'+
+      '</form></div></div>';
+  }
+  if(m==='forgot'){
+    return head+'<div class="door-title">نسيت كلمة المرور</div>'+
+      '<div class="door-sub">اكتب اسم المستخدم، ولو الحساب عليه إيميل هنبعتلك كود تغيّر بيه كلمة السر.</div>'+
+      '<form id="doorForm" novalidate><input type="hidden" name="mode" value="forgot">'+
+      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'+
+      note+
+      '<button class="btn primary" type="submit" style="width:100%">ابعتلي كود</button>'+
+      '<button class="btn ghost" type="button" data-act="door-mode" data-m="login" style="width:100%;margin-top:8px">رجوع</button>'+
+      '</form></div></div>';
+  }
+  if(m==='verify'){
+    var left=Math.max(0,Math.ceil(((DOOR.coolUntil||0)-Date.now())/1000));
+    return head+'<div class="door-title">هنبعتلك كود على الإيميل</div>'+
+      '<div class="door-sub">بعتنالك كود ٦ أرقام على الإيميل ده. اكتبه تحت عشان نعمل الحساب.</div>'+
+      '<div class="door-mail"><bdi dir="ltr">'+esc(DOOR.pendingEmail||'')+'</bdi></div>'+
+      '<form id="doorForm" novalidate><input type="hidden" name="mode" value="verify">'+
+      '<div class="field"><label>الكود</label><input class="inp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="٦ أرقام"></div>'+
+      note+
+      '<button class="btn primary" type="submit" style="width:100%">تأكيد</button>'+
+      '<button class="linkbtn" type="button" data-act="door-resend"'+(left>0?' disabled style="opacity:.5"':'')+'>'+(left>0?('إعادة إرسال بعد '+arNum(left)):'إعادة إرسال')+'</button>'+
+      '<button class="linkbtn" type="button" data-act="door-mode" data-m="signup">رجوع</button>'+
+      '</form></div></div>';
+  }
+  return head+'<div class="door-title">كود جديد لكلمة السر</div>'+
+    '<div class="door-sub">اكتب الكود اللي وصلك، وكلمة السر الجديدة.</div>'+
+    '<form id="doorForm" novalidate><input type="hidden" name="mode" value="forgot2">'+
+    '<div class="field"><label>الكود</label><input class="inp" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="٦ أرقام"></div>'+
+    '<div class="field"><label>كلمة السر الجديدة</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="new-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+    '<div class="field"><label>كلمة السر تاني</label><span class="pw-wrap"><input class="inp" name="pass2" type="password" autocomplete="new-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+    note+
+    '<button class="btn primary" type="submit" style="width:100%">غيّر كلمة السر</button>'+
+    '<button class="btn ghost" type="button" data-act="door-mode" data-m="forgot" style="width:100%;margin-top:8px">رجوع</button>'+
+    '</form></div></div>';
+}
+var _doorTick=null;
+function startResendTick(){
+  if(_doorTick)return;
+  _doorTick=setInterval(function(){
+    var left=Math.max(0,Math.ceil(((DOOR.coolUntil||0)-Date.now())/1000));
+    if(left<=0){clearInterval(_doorTick);_doorTick=null;}
+    if(DOOR.mode==='verify')render();
+  },1000);
+}
+function trialBanner(){
+  var a=authGet(); if(!a||!a.trial||!a.ends)return '';
+  var left=Math.max(0,Math.ceil((Date.parse(a.ends)-Date.now())/86400000));
+  var when=''; try{ when=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date(a.ends)); }catch(e){ when=''; }
+  return '<div class="banner info trial-banner"><b>الحساب ده تجريبي ١٠ أيام</b>باقي '+arNum(left)+' يوم'+(when?'، وبينتهي في '+esc(when):'')+'.</div>';
+}
+async function doorSubmit(f){
+  var d=new FormData(f), mode=String(d.get('mode')||'login'), u=String(d.get('user')||'').trim(), p=String(d.get('pass')||''), p2=String(d.get('pass2')||'');
+  DOOR.vals={shop:String(d.get('shop')||'').trim(),user:u,email:String(d.get('email')||'').trim()};
+  if(mode==='forgot2'&&!u)u=DOOR.resetUser||'';
+  if(mode==='verify'&&!u)u=DOOR.pendingUser||'';
+  if(!u){DOOR.err='اكتب اسم المستخدم';render();return;}
+  if(mode!=='forgot'&&mode!=='verify'&&!p){DOOR.err='اكتب كلمة المرور';render();return;}
+  if(mode==='signup'&&!u){DOOR.err='اكتب اسم المستخدم';render();return;}
+  if(mode==='signup'&&!/^[a-z0-9._-]{3,20}$/.test(u.toLowerCase())){DOOR.err='الاسم من ٣ لـ٢٠ حرف إنجليزي أو رقم، وينفع نقطة أو شرطة';render();return;}
+  if(mode==='signup'||mode==='forgot2'){
+    if(p.length<6){DOOR.err='كلمة المرور ٦ حروف أو أرقام على الأقل';render();return;}
+    if(mode==='forgot2'&&p!==p2){DOOR.err='الكلمتين مش زي بعض';render();return;}
+  }
+  if(mode==='forgot'){
+    if(navigator.onLine===false){DOOR.err='محتاج نت عشان نبعتلك الكود.';render();return;}
+    DOOR.err='';DOOR.info='';DOOR.busy=true;render();
+    var rr=await licCall('reset_request',{user:u.toLowerCase()});
+    DOOR.busy=false;
+    DOOR.resetUser=u.toLowerCase();
+    if(rr&&rr.ok){
+      if(rr.method==='email'){DOOR.mode='forgot2';DOOR.info='بعتنالك كود على إيميلك. اكتبه تحت.';}
+      else {DOOR.mode='login';DOOR.info='الحساب ده مفيهوش إيميل. كلّم صاحب البرنامج وهو يعملك كلمة سر جديدة، وبعدها ادخل بيها.';}
+    } else {DOOR.err=(rr&&rr.code==='offline')?'مش قادرين نبعت الكود دلوقتي. اتأكد من النت.':'مش قادرين نبعت الكود دلوقتي. جرّب تاني.';}
+    render();return;
+  }
+  if(mode==='forgot2'){
+    if(navigator.onLine===false){DOOR.err='محتاج نت عشان تغيّر كلمة السر.';render();return;}
+    DOOR.err='';DOOR.busy=true;render();
+    var rc=await licCall('reset_confirm',{user:(DOOR.resetUser||u).toLowerCase(),code:String(d.get('code')||'').trim(),pass:p});
+    DOOR.busy=false;
+    if(rc&&rc.ok){DOOR.mode='login';DOOR.info='كلمة السر اتغيرت. ادخل بيها دلوقتي.';}
+    else {DOOR.err=(rc&&rc.code==='bad_code')?'الكود غلط أو انتهت مدته.':'مش قادرين نغيّر كلمة السر دلوقتي.';}
+    render();return;
+  }
+  if(navigator.onLine===false){DOOR.err='لازم تدخل مرة واحدة والنت شغال. بعد كده البرنامج بيفتح من غير نت.';render();return;}
+  DOOR.busy=true;DOOR.err='';render();
+  if(mode==='verify'){
+    var cc=String(d.get('code')||'').replace(/[^0-9]/g,'');
+    if(cc.length!==6){DOOR.err='اكتب الكود ٦ أرقام';render();return;}
+    if(navigator.onLine===false){DOOR.err='محتاج نت عشان نتأكد من الكود.';render();return;}
+    DOOR.err='';DOOR.busy=true;render();
+    var rv=await licCall('signup_confirm',{user:(DOOR.pendingUser||''),code:cc});
+    DOOR.busy=false;
+    if(rv&&rv.ok){
+      authSet({u:rv.user,t:rv.token,role:'editor',ends:rv.ends||'',at:new Date().toISOString(),endsKnown:true,trial:!!rv.trial});
+      try{localStorage.setItem('mobile_shop_lastuser',rv.user||'');}catch(e){}
+      DOOR.mode='login';DOOR.pendingUser='';DOOR.pendingEmail='';
+      if(typeof syncSchedule==='function')syncSchedule(100);
+      render();return;
+    }
+    var c2=(rv&&rv.code)||'';
+    if(c2==='code_expired'||c2==='too_many'){DOOR.mode='signup';DOOR.info='';DOOR.err=c2==='too_many'?'المرات خلصت. اطلب كود جديد.':'الكود انتهت مدته. اطلب كود جديد.';}
+    else DOOR.err='الكود غلط. اتأكد منه وجرّب تاني.';
+    render();return;
+  }
+  if(mode==='signup'){
+    if(navigator.onLine===false){DOOR.err='محتاج نت عشان نبعتلك الكود.';render();return;}
+    var em=String(d.get('email')||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){DOOR.err='اكتب إيميل صح عشان نبعتلك الكود';render();return;}
+    DOOR.err='';DOOR.busy=true;render();
+    var rs=await licCall('signup_start',{user:u.toLowerCase(),pass:p,email:em,shop:DOOR.vals.shop});
+    DOOR.busy=false;
+    if(rs&&rs.ok){
+      DOOR.pendingUser=u.toLowerCase();DOOR.pendingEmail=em;DOOR.coolUntil=Date.now()+60000;
+      DOOR.mode='verify';DOOR.err='';DOOR.info='';startResendTick();render();return;
+    }
+    var c3=(rs&&rs.code)||'';
+    DOOR.err=c3==='user_taken'?'الاسم ده مستعمل. اختار اسم تاني.'
+      :c3==='send_failed'?'مقدرناش نبعت الكود على الإيميل ده. اتأكد من الإيميل وجرّب تاني.'
+      :(c3==='offline'||c3==='no_server')?'مش قادرين نبعت الكود دلوقتي. اتأكد من النت.'
+      :'مقدرناش نعمل الحساب دلوقتي. جرّب تاني.';
+    render();return;
+  }
+  var r=await licCall('door',{user:u.toLowerCase(),pass:p});
+  DOOR.busy=false;
+  if(r&&r.ok){
+    authSet({u:r.user,t:r.token,role:(r.role==='viewer'?'viewer':'editor'),ends:r.ends||'',at:new Date().toISOString(),endsKnown:true,trial:!!r.trial});
+    try{ localStorage.setItem('mobile_shop_lastuser',r.user||''); }catch(e){}
+    DOOR.mode='start';DOOR.vals=null;if(mode==='signup'&&DOOR.vals===null&&r.shop){}
+    if(mode==='signup'&&DOOR.shopName){S.shop=S.shop||{};S.shop.name=DOOR.shopName;save();}
+    DOOR.err='';
+    if(r.role==='viewer')syncResetView(authGet()); else if(typeof syncSchedule==='function')syncSchedule(100);
+    render();
+    return;
+  }
+  var c=(r&&r.code)||'offline';
+  DOOR.err=c==='too_many'?'جرّب تاني بعد شوية.'
+    :c==='user_taken'?'الاسم ده مستعمل. اختار اسم تاني.'
+    :c==='weak'?'كلمة السر ٦ حروف أو أرقام على الأقل.'
+    :c==='bad_user'?'الاسم من ٣ لـ٢٠ حرف إنجليزي أو رقم، وينفع نقطة أو شرطة.'
+    :c==='trial_limit'?'التجربة اتاخدت على الجهاز ده قبل كده.'
+    :(c==='offline'||c==='no_server'||c==='bad_answer'||c==='server_error')?'مش قادرين ندخلك دلوقتي. اتأكد من النت وجرّب تاني.'
+    :(c==='lic_expired')?'مدة الترخيص انتهت.'
+    :(c==='disabled')?'الحساب ده متوقف.'
+    :'اسم المستخدم أو كلمة السر غلط';
+  render();
+}
 function render(){
+  if(!doorOpen()){
+    try{ applyPrefs(); applyAccent(curAccent()); }catch(e){}
+    var _app=document.getElementById('app'); if(_app)_app.innerHTML=T(doorHtml());
+    var _m=document.getElementById('ms'); if(_m)_m.hidden=true;
+    document.documentElement.classList.remove('stock-view-only');
+    return;
+  }
+
   document.documentElement.classList.toggle('stock-view-only',syncViewer());
   applyPrefs();
   applyAccent(curAccent());
@@ -1336,7 +1565,7 @@ function render(){
     '<header class="top"><div class="top-in"><div class="top-identity"><div><div class="brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div><div class="shop"><span class="dot"></span><span class="shop-name">'+esc(S.shop.name||'محل موبيلات')+'</span></div></div><div class="ms-slot"></div></div>'+
     '<div class="sync-row" id="syncRow"><span id="syncChip" class="sync-chip sync-off"></span></div>'+
     '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
-    '<main class="app">'+licBanner()+'<div id="stockSyncState">'+syncBanner()+'</div>'+storeBanner()+screen(r)+'</main>';
+    '<main class="app">'+licBanner()+trialBanner()+'<div id="stockSyncState">'+syncBanner()+'</div>'+storeBanner()+screen(r)+'</main>';
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
   document.getElementById('app').innerHTML=T(_h);
   var msSlot=document.querySelector('.ms-slot');
@@ -2270,13 +2499,24 @@ function repairSheet(id){
 }
 
 function licActivateSheet(){
+  if(authOk()&&!syncViewer()){
+    openSheet('<form id="codeForm" novalidate>'+
+      '<div class="sheet-head"><div class="sheet-title">إدخال كود التفعيل</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+      '<div class="sheet-body">'+
+      '<div class="field"><label>كود التفعيل</label><input class="inp" name="code" placeholder="STK-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>'+
+      '<div class="note">لو معاك كود، اكتبه هنا والتجربة بتتحول لمدة الترخيص. لو لسه مش معاك، كمّل على التجربة عادي.</div>'+
+      '<div class="errline" data-err="code" style="display:none"></div>'+
+      '</div><div class="sheet-foot"><button class="btn primary" type="submit">تفعيل</button>'+
+      '<button class="btn ghost" type="button" data-act="close-sheet">رجوع</button></div></form>');
+    return;
+  }
   openSheet('<form id="actAccForm" novalidate>'+
     '<div class="sheet-head"><div class="sheet-title">تفعيل بكود ترخيص</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
     '<div class="sheet-body">'+
     '<div class="field"><label>كود الترخيص</label><input class="inp" name="code" placeholder="STK-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.4px"><div class="errline" data-err="code" style="display:none"></div></div>'+
     '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" placeholder="مثال: mahmoud123" autocomplete="username" autocapitalize="off" spellcheck="false"><div class="note" style="margin-top:4px">اختار من ٣ لـ٢٠ حرف إنجليزي أو رقم. ممكن تستخدم نقطة أو شرطة أو شرطة سفلية.</div><div class="errline" data-err="user" style="display:none"></div></div>'+
-    '<div class="grid2"><div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="new-password" placeholder="6 على الأقل"><div class="errline" data-err="pass" style="display:none"></div></div>'+
-    '<div class="field"><label>اكتب كلمة السر تاني</label><input class="inp" name="pass2" type="password" autocomplete="new-password" placeholder="اكتبه تاني"><div class="errline" data-err="pass2" style="display:none"></div></div></div>'+
+    '<div class="grid2"><div class="field"><label>كلمة السر</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="new-password" placeholder="6 على الأقل"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span><div class="errline" data-err="pass" style="display:none"></div></div>'+
+    '<div class="field"><label>اكتب كلمة السر تاني</label><span class="pw-wrap"><input class="inp" name="pass2" type="password" autocomplete="new-password" placeholder="اكتبه تاني"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span><div class="errline" data-err="pass2" style="display:none"></div></div></div>'+
     '<div class="note">وصّل النت واستخدم كود الترخيص مرة واحدة عشان تعمل حسابك. بعد كده ادخل باسم المستخدم وكلمة السر من غير الكود.</div>'+
     (ISO_BUILD?'<div class="note" style="color:var(--warn)">التفعيل متوقف في نسخة المعاينة.</div>':'')+
     '</div><div class="sheet-foot"><button class="btn primary" type="submit">تفعيل النسخة</button>'+
@@ -2287,7 +2527,7 @@ function licLoginSheet(view){
     '<div class="sheet-head"><div class="sheet-title">دخول بحساب</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
     '<div class="sheet-body">'+
     '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="اسم المستخدم"><div class="errline" data-err="user" style="display:none"></div></div>'+
-    '<div class="field"><label>كلمة السر</label><input class="inp" name="pass" type="password" autocomplete="current-password" placeholder="كلمة السر"><div class="errline" data-err="pass" style="display:none"></div></div>'+
+    '<div class="field"><label>كلمة السر</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password" placeholder="كلمة السر"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span><div class="errline" data-err="pass" style="display:none"></div></div>'+
     '<div class="note">'+(view===true?'هتشوف نفس شغل المحل. الإضافة والتعديل من الجهاز التاني بس.':'الدخول للتعديل هنا ممكن يوقف التعديل على الجهاز التاني. لو هتتفرّج بس، اختار دخول للعرض.')+'</div>'+
     (ISO_BUILD?'<div class="note" style="color:var(--warn)">تسجيل الدخول متوقف في نسخة المعاينة.</div>':'')+
     '</div><div class="sheet-foot"><button class="btn primary" type="submit">دخول</button>'+
@@ -2431,7 +2671,7 @@ function licenceTermRows(a){
   if(Number.isFinite(end)){
     var days=Math.max(0,Math.ceil((end-Date.now())/86400000));
     var date=new Intl.DateTimeFormat(en?'en-GB':'ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(end);
-    return row(en?'Licence duration':'الترخيص باقي له قد إيه؟',days>0?(en?days+' '+(days===1?'day':'days')+' left':'باقي '+days+' يوم'):(en?'Expired':'الترخيص انتهى'))+row(en?'Expiration date':'الترخيص بينتهي يوم',date);
+    return row(en?'Licence duration':'الترخيص باقي له قد إيه؟',days>0?(en?days+' '+(days===1?'day':'days')+' left':'باقي '+arNum(days)+' يوم'):(en?'Expired':'الترخيص انتهى'))+row(en?'Expiration date':'الترخيص بينتهي يوم',date);
   }
   if(a.expired)return row(en?'Licence duration':'الترخيص باقي له قد إيه؟',en?'Expired':'الترخيص انتهى');
   if(a.ends===''&&a.endsKnown===true)return row(en?'Licence duration':'الترخيص باقي له قد إيه؟',en?'Lifetime':'مدى الحياة');
@@ -2447,7 +2687,7 @@ function licenceCheckRows(a){
   else if(Number.isFinite(checked)){
     var limit=Math.min(Math.min(now,checked)+LIC_GRACE_DAYS*86400000,Number.isFinite(end)?end:Infinity);
     var days=Math.max(0,Math.ceil((limit-now)/86400000));
-    if(days>0)allowance=en?days+' '+(days===1?'day':'days')+' left':'باقي '+days+' يوم';
+    if(days>0)allowance=en?days+' '+(days===1?'day':'days')+' left':'باقي '+arNum(days)+' يوم';
   }
   var elapsed=en?'No successful check yet':'لسه البرنامج ما اتصلش بالنت';
   if(Number.isFinite(checked)){
@@ -2462,7 +2702,7 @@ function screenSettings(){
   var state=syncViewer()?'<b style="color:var(--ok)">عرض بس</b>':(L.ok?'<b style="color:var(--ok)">شغّال</b>'
     :(L.kicked?'<b style="color:var(--bad)">التعديل على جهاز تاني، هنا للعرض</b>'
     :(authOk()?'<b style="color:var(--bad)">'+(L.expired?'الترخيص انتهى':'وصّل النت عشان تكمل')+'</b>'
-    :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+L.days+' يوم في التجربة</b>'))));
+    :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+arNum(L.days)+' يوم في التجربة</b>'))));
   var logo=S.meta.logo||'';
   var accName=(L.mode==='account'||L.mode==='viewer')?esc(L.user):(L.mode==='legacy'?'البرنامج متفعّل على الجهاز ده':'<span style="color:var(--muted)">لسه ما دخلتش بحساب</span>');
   var licBtns=L.mode==='account'
@@ -2475,11 +2715,12 @@ function screenSettings(){
   return '<div class="card">'+secHead(ico('key'),'الترخيص')+
     '<div class="licrow"><span>حسابك</span><b style="font-size:13px">'+accName+'</b></div>'+
     '<div class="licrow"><span>حالة الترخيص</span>'+state+'</div>'+
+    (syncViewer()?'':'<div class="licrow" style="border-bottom:0"><span>كود التفعيل</span><button class="mini" type="button" data-act="lic-activate">إدخال كود التفعيل</button></div>')+
     (L.mode==='account'?licenceTermRows(au):'')+
     (L.mode==='account'?licenceCheckRows(au):'')+
     '<div class="licrow" style="border-bottom:0"><span>رقم الجهاز</span><span class="devwrap"><b class="devcode">'+L.device+'</b><button class="copybtn" type="button" data-act="copy-dev">انسخ الرقم</button></span></div>'+
     licBtns+
-    '<div class="note" style="margin-top:10px">استخدم كود الترخيص مرة واحدة. بعدها ادخل باسم المستخدم وكلمة السر. الحساب بيشتغل على جهاز واحد في نفس الوقت. بعد كل مرة البرنامج يتأكد من الترخيص بالنت، يقدر يشتغل من غير نت لحد '+(p.lang==='en'?LIC_GRACE_DAYS:LIC_GRACE_DAYS.toLocaleString('ar-EG'))+' يوم، لو الترخيص لسه شغّال. التجربة '+(p.lang==='en'?TRIAL_DAYS:TRIAL_DAYS.toLocaleString('ar-EG'))+' أيام من أول تشغيل.</div>'+
+    '<div class="note" style="margin-top:10px">ادخل باسم المستخدم وكلمة السر، ولو معاك كود تفعيل اكتبه من هنا في أي وقت. الحساب بيشتغل على جهاز واحد في نفس الوقت. بعد كل مرة البرنامج يتأكد من الترخيص بالنت، يقدر يشتغل من غير نت لحد '+(p.lang==='en'?LIC_GRACE_DAYS:LIC_GRACE_DAYS.toLocaleString('ar-EG'))+' يوم، لو الترخيص لسه شغّال. التجربة '+(p.lang==='en'?TRIAL_DAYS:TRIAL_DAYS.toLocaleString('ar-EG'))+' أيام من أول تشغيل.</div>'+
     '</div>'+
     '<form id="shopForm"><div class="card">'+secHead(ico('store'),'بيانات المحل')+
     '<div class="field"><label>اسم المحل على الفاتورة</label><input class="inp" name="name" value="'+esc(S.shop.name||'')+'" placeholder="اسم المحل"></div>'+
@@ -3281,6 +3522,19 @@ document.addEventListener('click',async function(e){
   else if(act==='money-eye'){UI.moneyShown=!UI.moneyShown;render();}
   else if(act==='lic-activate')licActivateSheet();
   else if(act==='trial-retry'){ trialSync().then(function(j){ if(j&&j.ok){ render(); toast('التجربة بدأت'); } else { toast('محتاج نت عشان التجربة تبدأ'); } }); }
+  else if(act==='door-forget-user'){try{localStorage.removeItem('mobile_shop_lastuser');}catch(e){}DOOR.err='';DOOR.info='';DOOR.mode='login';render();}
+  else if(act==='pw-eye'){var _w=t.parentNode,_i=_w.querySelector('input');if(_i){var _show=_i.type==='password';_i.type=_show?'text':'password';_w.classList.toggle('pw-on',_show);t.setAttribute('aria-label',_show?'إخفاء كلمة المرور':'إظهار كلمة المرور');}return;}
+  else if(act==='door-resend'){
+    if(Date.now()<(DOOR.coolUntil||0))return;
+    DOOR.err='';DOOR.busy=true;render();
+    var rr2=await licCall('signup_resend',{user:DOOR.pendingUser||''});
+    DOOR.busy=false;
+    if(rr2&&rr2.ok){DOOR.coolUntil=Date.now()+60000;startResendTick();}
+    else DOOR.err=(rr2&&rr2.code==='send_failed')?'مقدرناش نبعت الكود. جرّب تاني بعد شوية.':'مش قادرين نبعت كود جديد دلوقتي.';
+    render();return;
+  }
+  else if(act==='door-mode'){DOOR.err='';DOOR.info='';DOOR.mode=t.getAttribute('data-m')||'start';render();}
+  else if(act==='door-activate')licActivateSheet();
   else if(act==='sync-enable')syncEnableHere();
   else if(act==='sync-view-login')licLoginSheet(true);
   else if(act==='lic-login')licLoginSheet();
@@ -3440,6 +3694,23 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('submit',async function(e){
   var f=e.target; e.preventDefault();
+  if(f.id==='doorForm'){await doorSubmit(f);return;}
+  if(f.id==='codeForm'){
+    var _d2=new FormData(f), cd=String(_d2.get('code')||'').trim(), _b=f.querySelector('[type=submit]');
+    if(!cd){fieldErr(f,'code','اكتب كود التفعيل');return;}
+    var _a=authGet()||{};
+    if(_b){_b.disabled=true;_b.textContent='بيتفعّل...';}
+    var rc=await licCall('apply_code',{code:cd,token:_a.t});
+    if(_b){_b.disabled=false;_b.textContent='تفعيل';}
+    if(rc&&rc.ok){
+      _a.ends=rc.ends||_a.ends; _a.trial=false; _a.endsKnown=true; authSet(_a);
+      var _et=''; try{ _et=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date(rc.ends||_a.ends)); }catch(e){}
+      closeSheet(); render(); await askDone(_et?('اتفعّل. الترخيص شغّال لحد '+_et):'اتفعّل');
+    } else {
+      fieldErr(f,'code',(rc&&rc.code==='code_used')?'الكود ده مستعمل قبل كده.':(rc&&rc.code==='code_invalid')?'الكود غلط. اتأكد منه وجرّب تاني.':(rc&&rc.code==='offline')?'محتاج نت عشان نفعّل الكود.':'مقدرناش نفعّل الكود دلوقتي. جرّب تاني.');
+    }
+    return;
+  }
   if(syncViewer()&&f.id!=='loginForm'){toast('الجهاز ده للعرض بس.');return;}
   var d=new FormData(f);
 
