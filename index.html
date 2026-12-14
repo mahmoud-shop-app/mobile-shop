@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-build="2026-12-14.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -762,6 +762,20 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 <script>
 (function(){
 'use strict';
+
+var BUILD_ID='2026-12-14.1';
+/* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
+try{
+  if(!sessionStorage.getItem('ms_upd')){
+    fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      var m=t.match(/BUILD_ID='([^']+)'/);
+      if(m && m[1]!==BUILD_ID){
+        try{ sessionStorage.setItem('ms_upd','1'); }catch(e){}
+        location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+(location.hash||''));
+      }
+    }).catch(function(){});
+  }
+}catch(e){}
 
 /* ============ storage ============ */
 var KEY='mobile_shop_v1', mem=null, storageOK=true;
