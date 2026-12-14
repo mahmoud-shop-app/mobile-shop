@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1120">
+<title>نسخة احتياطية — ستوك</title>
+<style>
+:root{--bg:#0a1120;--card:#141f33;--line:#24334d;--tx:#e8eefb;--mut:#93a3bd;--acc:#0f9d8f;--warn:#f0a020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;padding:18px;line-height:1.7}
+.wrap{max-width:520px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:19px;margin:0 0 6px}
+p{margin:6px 0;color:var(--mut);font-size:14px}
+.big{font-size:26px;font-weight:800;color:var(--tx)}
+button{width:100%;padding:16px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:17px;font-weight:700;font-family:inherit;margin-top:10px}
+button:disabled{opacity:.45}
+.ok{color:#39d98a}
+.bad{color:#ff6b6b}
+.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:left;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>نسخة احتياطية من بيانات المحل</h1>
+    <p>الصفحة دي بتقرأ البيانات المتخزنة على الجهاز ده وتنزّلها ملف. مش بتفتح البرنامج، ومش بتغيّر أي حاجة.</p>
+    <div id="state"><p class="warn">بجيب البيانات…</p></div>
+  </div>
+  <div class="card" id="statsCard" hidden>
+    <table id="stats"></table>
+  </div>
+  <div class="card" id="dlCard" hidden>
+    <button id="dl">نزّل النسخة الاحتياطية</button>
+    <p id="dlNote" style="margin-top:10px">الملف هيتنزل في التنزيلات. سيب الملف ده زي ما هو لحد ما نتأكد إن كل حاجة رجعت مكانها.</p>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY='mobile_shop_v1';
+  var raw=null, err='';
+  try{ raw=localStorage.getItem(KEY); }catch(e){ err=String(e&&e.message||e); }
+  var state=document.getElementById('state');
+  if(err){ state.innerHTML='<p class="bad">المتصفح مش سامح للصفحة تقرا التخزين: '+err+'</p>'; return; }
+  if(!raw){ state.innerHTML='<p class="bad">مفيش بيانات متخزنة على الجهاز ده تحت المفتاح '+KEY+'.</p><p>لو التطبيق فيه بيانات، يبقى متخزنة في متصفح تاني أو اتشالت من هنا.</p>'; return; }
+  var data=null;
+  try{ data=JSON.parse(raw); }catch(e){ state.innerHTML='<p class="bad">البيانات موجودة بس مش مقروءة ('+raw.length+' حرف). ممكن تنزلها خام.</p>'; }
+  var count=function(v){ return Array.isArray(v)?v.length:0; };
+  if(data){
+    var rows=[];
+    rows.push(['الأصناف', count(data.items||data.stock||data.products)]);
+    rows.push(['المبيعات', count(data.sales||data.invoices)]);
+    rows.push(['العملاء', count(data.customers||data.clients)]);
+    rows.push(['حجم البيانات', Math.round(raw.length/1024)+' كيلوبايت']);
+    var t=document.getElementById('stats');
+    rows.forEach(function(r){ var tr=document.createElement('tr'); tr.innerHTML='<td>'+r[0]+'</td><td>'+r[1]+'</td>'; t.appendChild(tr); });
+    document.getElementById('statsCard').hidden=false;
+  }
+  var stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+  document.getElementById('dlCard').hidden=false;
+  document.getElementById('dl').onclick=function(){
+    var blob=new Blob([raw],{type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='stock-backup-'+stamp+'.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    document.getElementById('dlNote').innerHTML='<span class="ok">اتنزّل. دور عليه في التنزيلات باسم stock-backup-'+stamp+'.json</span>';
+  };
+  state.innerHTML='<p class="ok">لقيت البيانات على الجهاز.</p>';
+})();
+</script>
+</body>
+</html>
