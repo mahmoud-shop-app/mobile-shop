@@ -3198,20 +3198,24 @@ function syncMarkDirty(){
   if(!syncEnabled()||syncViewer())return;
   try{ syncStampItems(); }catch(e){}
   var s=syncStore(), cur=JSON.stringify(syncSnapshot());if(cur===syncBaseline)return;
-  syncBaseline=cur;s.local=syncFingerprint(cur);s.dirty=true;s.gen=(s.gen||0)+1;if(!syncStoreSet(s))SYNC.error='storage';
+  syncBaseline=cur;s.local=syncFingerprint(cur);s.dirty=true;s.gen=(s.gen||0)+1;if(!syncStoreSet(s))SYNC.error='storage';syncBurst();
   syncPaint();syncSchedule(950);
 }
-function syncSchedule(ms){clearTimeout(syncT);syncT=setTimeout(syncTick,ms||950);}
+var SYNC_IDLE_MS=60000, SYNC_BURST_MS=12000, SYNC_BURST_FOR=120000;
+function syncBurst(){ SYNC.burstUntil=Date.now()+SYNC_BURST_FOR; }
+function syncDelay(){ return (Date.now()<(SYNC.burstUntil||0))?SYNC_BURST_MS:SYNC_IDLE_MS; }
+function syncSchedule(ms){clearTimeout(syncT);SYNC.sched=(SYNC.sched||0)+1;syncT=setTimeout(syncTick,ms||950);}
 function syncReplyError(r){
   SYNC.error=r&&r.code||'offline'; if(SYNC.error==='too_big')SYNC.tooBig=true;
   var st=syncStore(); if(st.dirty){ st.tries=(st.tries||0)+1; st.err=SYNC.error; syncStoreSet(st); syncSchedule(Math.min(6000*Math.pow(2,Math.min(st.tries,4)),60000)); }
 }
 async function syncTick(){
-  if(!syncEnabled()||SYNC.busy||document.hidden)return;
+  if(!syncEnabled()||SYNC.busy||document.hidden){ syncSchedule(syncDelay()); return; }
   var a=authGet(), captured=a.t;
   if(a.ends&&Date.parse(a.ends)<=Date.now())return;
   if(navigator.onLine===false){syncPaint();return;}
   SYNC.busy=true;
+  var _seq0=SYNC.sched||0;
   try{
     var st=syncStore();
     var _fp=!!st.conflict;
@@ -3252,7 +3256,7 @@ async function syncTick(){
     else if(reply.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');}
     else if(reply.code==='empty_guard'){SYNC.error='empty_guard';}
     else syncReplyError(reply);
-  }catch(_){SYNC.error='offline';}finally{SYNC.busy=false;syncPaint();}
+  }catch(_){SYNC.error='offline';}finally{SYNC.busy=false;syncPaint();if((SYNC.sched||0)===_seq0)syncSchedule(syncDelay());}
 }
 async function syncEnableHere(){
   var a=authGet(); if(!a||!a.u||!a.t){toast('ادخل بحسابك الأول');return;}
@@ -3285,7 +3289,7 @@ function syncBoot(){
     else if(!_ow){ try{ localStorage.setItem('mobile_shop_owner',a.u); }catch(e){} }
     var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;if(st.conflict)st.conflict=false;syncStoreSet(st);syncBaseline=JSON.stringify(syncSnapshot());
   }
-  syncTick();SYNC.timer=setInterval(syncTick,12000);
+  syncBurst();syncTick();
 }
 var _saveRaw=save;
 save=function(){if(syncViewer())return false;var r=_saveRaw.apply(null,arguments);if(r)syncMarkDirty();return r;};
