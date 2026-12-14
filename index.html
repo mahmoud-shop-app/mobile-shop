@@ -1699,6 +1699,7 @@ function invSmartRender(){
   if(count>4){var list=panel.querySelector('.inv-suggest-items'),fourth=list.children[3];list.style.maxHeight=Math.ceil(fourth.getBoundingClientRect().bottom-list.getBoundingClientRect().top)+'px';}
 }
 function invSmartPick(i){var h=invSuggestHits[i];if(!h)return;itemSheet(h.row.id);}
+function invTableRefresh(){var v=UI.invQ;try{render();}catch(e){return;}var el=document.getElementById('invSearch');if(el){el.value=v;try{el.focus();el.setSelectionRange(v.length,v.length);}catch(e){}}}
 function invSmartClear(){var inp=document.getElementById('invSearch');if(!inp)return;inp.value='';UI.invQ='';invSmartRender();inp.focus();}
 
 function screenInv(){
@@ -3679,14 +3680,14 @@ document.addEventListener('input',function(e){
   if(e.target.id==='saleImei')e.target.removeAttribute('aria-invalid');
   if(e.target.closest&&e.target.closest('#sheetWrap'))sheetDirty=true;
   clearFieldErr(e.target);
-  if(e.target.id==='invSearch'){UI.invQ=e.target.value;e.target.dir=/^[0-9٠-٩۰-۹\s,٬-]+$/.test(UI.invQ)?'ltr':'auto';document.getElementById('invClear').hidden=!UI.invQ;clearTimeout(invSuggestTimer);if(!e.isComposing)invSuggestTimer=setTimeout(invSmartRender,95);}
+  if(e.target.id==='invSearch'){UI.invQ=e.target.value;e.target.dir=/^[0-9٠-٩۰-۹\s,٬-]+$/.test(UI.invQ)?'ltr':'auto';document.getElementById('invClear').hidden=!UI.invQ;clearTimeout(invSuggestTimer);if(!e.isComposing)invSuggestTimer=setTimeout(function(){invSmartRender();invTableRefresh();},95);}
   if(e.target.id==='saleSearch'){UI.saleQ=e.target.value;applySale();}
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
   if(e.target.name==='price'||e.target.name==='parts'){updateRepProfit();}
   if(e.target.id==='salePrice'||e.target.id==='saleDisc'||e.target.id==='saleQty'){updateSaleSum();}
   if(e.target.id==='retQty')updateRetSum();
 });
-document.addEventListener('compositionend',function(e){if(e.target.id==='invSearch'){UI.invQ=e.target.value;clearTimeout(invSuggestTimer);invSuggestTimer=setTimeout(invSmartRender,95);}});
+document.addEventListener('compositionend',function(e){if(e.target.id==='invSearch'){UI.invQ=e.target.value;clearTimeout(invSuggestTimer);invSuggestTimer=setTimeout(function(){invSmartRender();invTableRefresh();},95);}});
 document.addEventListener('change',function(e){
   if(e.target.closest&&e.target.closest('#sheetWrap'))sheetDirty=true;
   clearFieldErr(e.target);
