@@ -3761,7 +3761,10 @@ function ocrLoad(){
   OCR.p=new Promise(function(res,rej){
     function boot(){
       if(typeof Tesseract==='undefined'){rej(new Error('no lib'));return;}
-      Tesseract.createWorker('eng',1,{workerPath:OCR.base+'worker.min.js',corePath:OCR.core,langPath:OCR.lang,workerBlobURL:true}).then(res,rej);
+      Tesseract.createWorker('eng',1,{workerPath:OCR.base+'worker.min.js',corePath:OCR.core,langPath:OCR.lang,workerBlobURL:true}).then(function(w){
+        try{w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});}catch(_){ }
+        res(w);
+      },rej);
     }
     if(typeof Tesseract!=='undefined'){boot();return;}
     var s=document.createElement('script');s.src=OCR.base+'tesseract.min.js';s.async=true;
@@ -3819,10 +3822,18 @@ function ocrTick(st){
     return w.recognize(c2).then(function(r){
       OCR.busy=false;
       if(imeiScan!==st||st.manual)return;
-      var res=ocrFill(st,r&&r.data?r.data.text:'');
+      var txt=r&&r.data?r.data.text:'';
+      var res=ocrFill(st,txt);
+      st.passes=(st.passes||0)+1;
+      st.kwCnt=st.kwCnt||{};
+      kwFromText(txt).forEach(function(k){st.kwCnt[k]=(st.kwCnt[k]||0)+1;});
+      var merged=Object.keys(st.kwCnt).sort(function(a,b){return (st.kwCnt[b]-st.kwCnt[a])||(kwWeight(b)-kwWeight(a));});
+      if(st.passes>=2)merged=merged.filter(function(k){return st.kwCnt[k]>=2;});
+      var kwIn=st.form.querySelector('[name="kw"]');
+      if(kwIn&&merged.length)kwIn.value=merged.slice(0,15).join(', ');
       var im=st.form.querySelector('[name="imei"]');
-      if(res.filled){st.notice.textContent=imeiMsg('قرأت الستيكر — راجع الخانات واحفظ.','Label read — check the fields and save.');}
-      if(res.filled&&im&&im.value){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
+      if(res.filled||merged.length)st.notice.textContent=imeiMsg('قرأت الستيكر ('+st.passes+' قراءة) — كمّل تثبيت الكاميرا شوية.','Reading the sticker ('+st.passes+') — hold steady a little longer.');
+      if(im&&im.value&&st.passes>=2){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
     }).catch(function(){OCR.busy=false;});
   }).catch(function(){
     OCR.busy=false;
@@ -3835,9 +3846,9 @@ var KW_STOP={mobile:1,phone:1,model:1,ram:1,rom:1,gb:1,tb:1,color:1,colour:1,che
 function kwNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9\u0621-\u064a]+/g,' ').trim().split(/\s+/).filter(Boolean);}
 function ocrFrame(video){
   var vw=video.videoWidth,vh=video.videoHeight;
-  var cw=Math.round(vw*0.72),ch=Math.round(vh*0.72);
+  var cw=Math.round(vw*0.62),ch=Math.round(vh*0.62);
   var sx=Math.round((vw-cw)/2),sy=Math.round((vh-ch)/2);
-  var sc=Math.min(2.2,1800/Math.max(cw,ch));
+  var sc=Math.min(1.8,1100/Math.max(cw,ch));
   var c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(cw*sc));c.height=Math.max(1,Math.round(ch*sc));
   var x=c.getContext('2d');
@@ -3855,11 +3866,28 @@ function kwFromText(text){
     if(KW_STOP[t])continue;
     if(/^[0-9]+$/.test(t)&&t.length>4)continue;
     if(t.length<3&&!/^[0-9]+[a-z]$/.test(t))continue;
-    if(t.length>20||seen[t])continue;
+    t=kwClean(t);
+    if(!t||seen[t])continue;
     seen[t]=1;out.push(t);
     if(out.length>=15)break;
   }
   return out;
+}
+var KW_BRANDS={vivo:1,samsung:1,xiaomi:1,redmi:1,poco:1,oppo:1,realme:1,infinix:1,tecno:1,itel:1,honor:1,huawei:1,nokia:1,apple:1,iphone:1,oneplus:1,motorola:1,lenovo:1,google:1,nothing:1,anker:1,baseus:1,jbl:1,sony:1,oraimo:1,hoco:1};
+function kwClean(t){
+  if(!t)return '';
+  if(/^[0-9]+$/.test(t))return '';
+  if(/^[a-z][0-9]+[a-z]/.test(t))return '';
+  if(/[0-9]{4,}/.test(t)&&/[a-z]{4,}/.test(t))return '';
+  if(/^[a-z]{1,2}$/.test(t))return '';
+  if(t.length>20)return '';
+  return t;
+}
+function kwWeight(t){
+  if(KW_BRANDS[t])return 3;
+  if(/^[0-9]{1,4}(gb|tb)$/.test(t))return 3;
+  if(/[0-9]/.test(t)&&/[a-z]/.test(t))return 2;
+  return 1;
 }
 function kwParse(raw){
   return String(raw||'').split(/[,،\n]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean).slice(0,15);
@@ -3875,17 +3903,18 @@ function thumbFrom(video){
 function kwScore(live,saved){
   if(!live.length||!saved.length)return 0;
   var set={};saved.forEach(function(k){set[k]=1;});
-  var hit=0,i,k;
+  var hit=0,tot=0,i,k;
   for(i=0;i<live.length;i++){
     k=live[i];
-    if(set[k]){hit+=k.length>=5?1.4:1;continue;}
+    var w=kwWeight(k);tot+=w;
+    if(set[k]){hit+=w;continue;}
     if(k.length>=5){
       for(var j=0;j<saved.length;j++){
-        if(saved[j].length>=5&&(saved[j].indexOf(k)>=0||k.indexOf(saved[j])>=0)){hit+=0.8;break;}
+        if(saved[j].length>=5&&(saved[j].indexOf(k)>=0||k.indexOf(saved[j])>=0)){hit+=w*0.6;break;}
       }
     }
   }
-  return hit/Math.max(1,Math.min(live.length,saved.length));
+  return tot?hit/tot:0;
 }
 var LOOK=null;
 function lookClose(){
@@ -3938,7 +3967,12 @@ function lookScan(L){
       L.busy=false;
       if(LOOK!==L)return;
       var text=r&&r.data?r.data.text:'';
-      var kw=kwFromText(text),imei=imeiCand(text),ranked=[];
+      L.cnt=L.cnt||{};
+      kwFromText(text).forEach(function(k){L.cnt[k]=(L.cnt[k]||0)+1;});
+      L.passes=(L.passes||0)+1;
+      var kw=Object.keys(L.cnt).sort(function(a,b){return (L.cnt[b]-L.cnt[a])||(kwWeight(b)-kwWeight(a));});
+      if(L.passes>=2)kw=kw.filter(function(k){return L.cnt[k]>=2;});
+      var imei=imeiCand(text),ranked=[];
       S.items.forEach(function(it){
         if(it.archived)return;
         if(!(it.kw&&it.kw.length)&&!it.thumb)return;
@@ -4049,7 +4083,7 @@ function imeiOpen(form,button){
       if(imeiScan!==st||st.manual)return;
       st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
       st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
-      st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},20000);
+      st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},30000);
       frame();ocrTick(st);
     });
   }).catch(function(err){if(err&&(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'))imeiCameraDenied=true;if(imeiScan===st&&!st.manual){if(st.stream){st.stream.getTracks().forEach(function(t){t.stop();});st.stream=null;}unavailable();}});
