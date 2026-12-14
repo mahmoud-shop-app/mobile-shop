@@ -3203,7 +3203,7 @@ function resetForAccount(user, shopName){
   try{ prev=localStorage.getItem('mobile_shop_owner')||''; }catch(e){}
   var demo=!!(S&&S.seeded);
   if(prev===user&&!demo)return false;
-  if(prev){ try{ localStorage.setItem('mobile_shop_v1::'+prev, JSON.stringify(S)); }catch(e){} }
+  if(prev&&S&&!S.seeded){ try{ localStorage.setItem('mobile_shop_v1::'+prev, JSON.stringify(S)); }catch(e){} }
   try{ localStorage.setItem('mobile_shop_owner', String(user||'')); }catch(e){}
   KEY='mobile_shop_v1::'+String(user||'');
   var got=null;
@@ -3622,7 +3622,7 @@ document.addEventListener('click',async function(e){
   else if(act==='lic-logout'){
     if(!(await askConfirm('هتسجل خروج من الحساب على الجهاز ده؟ بياناتك هتفضل زي ما هي، وتقدر تدخل تاني باسم المستخدم وكلمة السر.')))return;
     if(syncViewer()){var av=authGet();await licCall('sync',{op:'view_logout',token:av.t});localStorage.removeItem(VIEW_KEY);S=load().data||emptyDB();SYNC.last='';}
-    authSet(null); render(); toast('اتسجل خروج');
+    try{ KEY='mobile_shop_v1'; }catch(e){} authSet(null); render(); toast('اتسجل خروج');
   }
   else if(act==='svc-filter'){UI.svcFilter=t.getAttribute('data-f');render();}
   else if(act==='import'){var fi=document.getElementById('importFile'); if(fi)fi.click();}
