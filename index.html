@@ -3131,7 +3131,7 @@ async function syncTick(){
       if(!pr.ok){syncReplyError(pr);return;}
       SYNC.error='';
       if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
-      else if(pr.rev===0){var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
+      else if(pr.rev===0){if(S&&S.seeded){var _kn=(S.shop&&S.shop.name&&S.shop.name!=='موبايلات النور')?S.shop.name:'';S=emptyDB();if(_kn)S.shop.name=_kn;save();}var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
       return;
     }
     if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
