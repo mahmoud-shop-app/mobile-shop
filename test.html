@@ -3203,7 +3203,7 @@ function resetForAccount(user, shopName){
   try{ prev=localStorage.getItem('mobile_shop_owner')||''; }catch(e){}
   var demo=!!(S&&S.seeded);
   if(prev===user&&!demo)return false;
-  if(prev&&S&&!S.seeded){ try{ localStorage.setItem('mobile_shop_v1::'+prev, JSON.stringify(S)); }catch(e){} }
+  if(prev&&S&&!S.seeded&&KEY==='mobile_shop_v1::'+prev){ try{ localStorage.setItem('mobile_shop_v1::'+prev, JSON.stringify(S)); }catch(e){} }
   try{ localStorage.setItem('mobile_shop_owner', String(user||'')); }catch(e){}
   KEY='mobile_shop_v1::'+String(user||'');
   var got=null;
