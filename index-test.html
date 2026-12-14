@@ -3047,7 +3047,8 @@ var LIC_ERR={
   lic_expired:'مدة الترخيص انتهت',
   offline:'مفيش نت. جرّب لما الشبكة ترجع',
   bad_answer:'مقدرناش نأكد الترخيص، جرّب تاني',
-  server_error:'مقدرناش نأكد الترخيص دلوقتي، جرّب تاني'
+  server_error:'مقدرناش نأكد الترخيص دلوقتي، جرّب تاني',
+  no_session:'الترخيص مش متأكد. سجّل دخول تاني عشان نتأكد من الترخيص'
 };
 function authGet(){ try{ var r=__TS.getItem(LIC_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
 function authSet(a){ try{ if(a)__TS.setItem(LIC_KEY,JSON.stringify(a)); else __TS.removeItem(LIC_KEY); }catch(e){} }
@@ -3089,6 +3090,7 @@ function licVerifyNow(){
   if(!authOk()) return Promise.resolve({ok:false,code:'no_account'});
   if(navigator.onLine===false) return Promise.resolve({ok:false,code:'offline'});
   var a=authGet();
+  if(a&&a.t==='local-test') return Promise.resolve({ok:true,local:true}); /* نسخة الفحص: الحساب المحلي مش بيتأكد من سيرفر الترخيص */
   return licCall('verify',{token:a.t}).then(function(r){ render(); return r; });
 }
 function trialSync(){
