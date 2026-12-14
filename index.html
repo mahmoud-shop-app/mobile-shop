@@ -1081,7 +1081,7 @@ function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
 }
 
-try{ var _au=authGet(); if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base){ var _bd=null; try{_bd=JSON.parse(_base);}catch(e){} if(_bd&&!_bd.seeded) localStorage.setItem(KEY,_base); } } } }catch(e){}
+try{ var _au=null; try{ var _ar=localStorage.getItem('mobile_shop_auth_v2'); _au=_ar?JSON.parse(_ar):null; }catch(_e0){} if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base){ var _bd=null; try{_bd=JSON.parse(_base);}catch(_e1){} if(_bd&&!_bd.seeded) localStorage.setItem(KEY,_base); } } } }catch(e){}
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
 else { S=_boot.data; if(!S||!S.items){ S=emptyDB(); } save(); }
@@ -1111,20 +1111,22 @@ var LEADS={inv:'تابع بضاعة المحل من أجهزة وإكسسوار�
 var _lastRoute='inv', _skipSheetAsk=false;
 function route(){
   var h=(location.hash||'').replace('#','');
+  if(!TITLES[h]){ try{ var _lt=localStorage.getItem('mobile_shop_tab'); if(_lt&&TITLES[_lt]) h=_lt; }catch(e){} }
   var target=TITLES[h]?h:'inv';
   var w=document.getElementById('sheetWrap');
   if(w&&!w.hidden){
     if(_skipSheetAsk){ _skipSheetAsk=false; }
     else if(sheetDirty){
       askDiscard(sheetCancelLabel()).then(function(discard){
-        if(discard){ closeSheet(); UI.route=target; _lastRoute=target; render(); window.scrollTo(0,0); }
+        if(discard){ closeSheet(); UI.route=target; _lastRoute=target; try{localStorage.setItem('mobile_shop_tab',target);}catch(e){} try{render();}catch(e){} window.scrollTo(0,0); }
         else if(location.hash!=='#'+_lastRoute){ _skipSheetAsk=true; location.hash=_lastRoute; }
       });
       return;
     } else { closeSheet(); }
   }
   UI.route=target; _lastRoute=target;
-  render();
+  try{ localStorage.setItem('mobile_shop_tab',target); }catch(e){}
+  try{ render(); }catch(e){ setTimeout(function(){ try{ render(); }catch(_e){} },80); }
   window.scrollTo(0,0);
 }
 /* ============ prefs / language / theme ============ */
@@ -2729,8 +2731,7 @@ function licenceCheckRows(a){
   function row(label,value){return '<div class="licrow"><span>'+label+'</span><span style="font-size:12px;color:var(--ink2)">'+esc(value)+'</span></div>';}
   var last=Number.isFinite(checked)?new Intl.DateTimeFormat(en?'en-GB':'ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(checked):(en?'Not checked yet':'لسه البرنامج ما اتصلش بالنت');
   var allowance=en?'Check online now':'وصّل النت عشان تكمل';
-  if(a&&a.kicked)allowance=en?'Sign in again first':'سجّل دخول تاني الأول';
-  else if(a&&a.expired||Number.isFinite(end)&&end<=now)allowance=en?'Licence expired':'الترخيص انتهى';
+  if(a&&a.expired||Number.isFinite(end)&&end<=now)allowance=en?'Licence expired':'الترخيص انتهى';
   else if(Number.isFinite(checked)){
     var limit=Math.min(Math.min(now,checked)+LIC_GRACE_DAYS*86400000,Number.isFinite(end)?end:Infinity);
     var days=Math.max(0,Math.ceil((limit-now)/86400000));
@@ -2747,9 +2748,8 @@ function licenceCheckRows(a){
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
   var state=syncViewer()?'<b style="color:var(--ok)">قراءة</b>':(L.ok?'<b style="color:var(--ok)">شغّال</b>'
-    :(L.kicked?'<b style="color:var(--bad)">التعديل على جهاز تاني، هنا للعرض</b>'
     :(authOk()?'<b style="color:var(--bad)">'+(L.expired?'الترخيص انتهى':'وصّل النت عشان تكمل')+'</b>'
-    :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+arNum(L.days)+' يوم في التجربة</b>'))));
+    :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+arNum(L.days)+' يوم في التجربة</b>')));
   var logo=S.meta.logo||'';
   var accName=(L.mode==='account'||L.mode==='viewer')?esc(L.user):(L.mode==='legacy'?'البرنامج متفعّل على الجهاز ده':'<span style="color:var(--muted)">لسه ما دخلتش بحساب</span>');
   var licBtns=L.mode==='account'
@@ -2758,7 +2758,7 @@ function screenSettings(){
       '<button class="btn ghost" type="button" data-act="lic-logout">تسجيل خروج</button></div>'
     :'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
       '<button class="btn primary" type="button" data-act="lic-activate">فعّل بكود</button>'+
-      '<button class="btn ghost" type="button" data-act="lic-login">ادخل للتعديل</button><button class="btn ghost" type="button" data-act="sync-view-login">ادخل للعرض</button></div>';
+      '<button class="btn ghost" type="button" data-act="lic-login">ادخل للتعديل</button></div>';
   return '<div class="card">'+secHead(ico('key'),'الترخيص')+
     '<div class="licrow"><span>حسابك</span><b style="font-size:13px">'+accName+'</b></div>'+
     '<div class="licrow"><span>حالة الترخيص</span>'+state+'</div>'+
@@ -2767,7 +2767,7 @@ function screenSettings(){
     (L.mode==='account'?licenceCheckRows(au):'')+
     '<div class="licrow" style="border-bottom:0"><span>رقم الجهاز</span><span class="devwrap"><b class="devcode">'+L.device+'</b><button class="copybtn" type="button" data-act="copy-dev">انسخ الرقم</button></span></div>'+
     licBtns+
-    '<div class="note" style="margin-top:10px">ادخل باسم المستخدم وكلمة السر، ولو معاك كود تفعيل اكتبه من هنا في أي وقت. الحساب بيشتغل على جهاز واحد في نفس الوقت. بعد كل مرة البرنامج يتأكد من الترخيص بالنت، يقدر يشتغل من غير نت لحد '+(p.lang==='en'?LIC_GRACE_DAYS:LIC_GRACE_DAYS.toLocaleString('ar-EG'))+' يوم، لو الترخيص لسه شغّال. التجربة '+(p.lang==='en'?TRIAL_DAYS:TRIAL_DAYS.toLocaleString('ar-EG'))+' أيام من أول تشغيل.</div>'+
+    '<div class="note" style="margin-top:10px">ادخل باسم المستخدم وكلمة السر، ولو معاك كود تفعيل اكتبه من هنا في أي وقت. الحساب ينفع يتفتح على أكتر من جهاز في نفس الوقت، والتعديلات بتتزامن وأي تعارض بيتحل بالأحدث. بعد كل مرة البرنامج يتأكد من الترخيص بالنت، يقدر يشتغل من غير نت لحد '+(p.lang==='en'?LIC_GRACE_DAYS:LIC_GRACE_DAYS.toLocaleString('ar-EG'))+' يوم، لو الترخيص لسه شغّال. التجربة '+(p.lang==='en'?TRIAL_DAYS:TRIAL_DAYS.toLocaleString('ar-EG'))+' أيام من أول تشغيل.</div>'+
     '</div>'+
     '<form id="shopForm"><div class="card">'+secHead(ico('store'),'بيانات المحل')+
     '<div class="field"><label>اسم المحل على الفاتورة</label><input class="inp" name="name" value="'+esc(S.shop.name||'')+'" placeholder="اسم المحل"></div>'+
@@ -3055,7 +3055,6 @@ function licCall(action,payload){
         }
         res(j);
       } else {
-        if(j.code==='kicked'){ var a=authGet()||{}; a.kicked=true; authSet(a); }
         if(j.code==='lic_expired' && (action==='verify' || action==='login')){var old=authGet();if(old && (action==='verify' || old.u===payload.user)){old.expired=true;authSet(old);}}
         res(j);
       }
@@ -3313,8 +3312,8 @@ function licState(){
   var act=LS.activation;
   var netNeeded=!LS.trialStart&&!act&&!LS.fromLegacy;
   var legacyOk=!!(act&&act.ok===true&&act.device&&(normCode(act.device)===normCode(d)||normCode(act.device)===normCode(deviceIdOld())));
-  var a=authGet(), acc=!!(a&&a.u&&a.t), kicked=!!(a&&a.kicked);
-  var ok=legacyOk||(acc&&!kicked&&authFresh());
+  var a=authGet(), acc=!!(a&&a.u&&a.t), kicked=false; /* أي جهاز داخل يعدّل: مفيش وضع «للعرض» */
+  var ok=legacyOk||(acc&&authFresh());
   var days;
   if(LS.trialStart&&LS.trialDays){
     days=Math.max(0,Number(LS.trialDays)-Math.floor((Date.now()-new Date(LS.trialStart).getTime())/86400000));
@@ -3341,7 +3340,7 @@ function needLic(){
   }
   var L=licState();
   if(L.expired){render();toast('مدة الترخيص انتهت');return false;}
-  toast(L.kicked?'التعديل على جهاز تاني. اضغط «ادخل للعرض» عشان تشوف آخر شغل':(authOk()?'النسخة محتاجة نت مرة عشان نأكد الحساب':'النسخة مش مفعّلة. فعّلها من الإعدادات'));
+  toast(authOk()?'النسخة محتاجة نت مرة عشان نأكد الحساب':'النسخة مش مفعّلة. فعّلها من الإعدادات');
   return false;
 }
 function _legacyCopy(t){
