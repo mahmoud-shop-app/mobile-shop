@@ -3288,7 +3288,7 @@ DRV.act=function(){
 DRV.link=function(){
   if(typeof google==='undefined'||!google.accounts){toast('مكتبة جوجل لسه بتحمل، جرب تاني');return;}
   google.accounts.oauth2.initTokenClient({client_id:DRV.cid,scope:DRV.scope,callback:function(r){
-    if(r&&r.access_token){DRV.tok=r.access_token;sessionStorage.setItem('drvtok',DRV.tok);DRV.state('linked');syncSchedule(100);}
+    if(r&&r.access_token){DRV.tok=r.access_token;sessionStorage.setItem('drvtok',DRV.tok);try{localStorage.setItem('mobile_shop_drvtok',JSON.stringify({t:DRV.tok,exp:Date.now()+3300*1000}));}catch(e){}DRV.state('linked');syncSchedule(100);}
     else{DRV.state('reauth');}
   }}).requestAccessToken();
 };
@@ -3354,7 +3354,7 @@ DRV.sync=async function(p){
     return {ok:false,code:'bad_op'};
   }catch(e){
     DRV.state(e.kind||'offline');
-    if(e.kind==='reauth')return {ok:false,code:'no_auth'};
+    if(e.kind==='reauth'){ DRV.tok=null; try{sessionStorage.removeItem('drvtok');localStorage.removeItem('mobile_shop_drvtok');}catch(_e){} return {ok:false,code:'no_auth'}; }
     return {ok:false,code:'offline'};
   }
 };
@@ -3367,6 +3367,7 @@ DRV.sync=async function(p){
   document.getElementById('drvbtn').onclick=function(){DRV.act();};
   document.body.style.paddingTop='30px';
   DRV.tok=sessionStorage.getItem('drvtok')||null;
+  if(!DRV.tok){ try{ var _st=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null'); if(_st&&_st.t&&_st.exp>Date.now()){ DRV.tok=_st.t; sessionStorage.setItem('drvtok',DRV.tok); } }catch(e){} }
   if(DRV.tok)DRV.state('linked');else DRV.state('notlinked','اضغط اربط');
 })();
 try{ window.__drv=DRV; }catch(e){}
