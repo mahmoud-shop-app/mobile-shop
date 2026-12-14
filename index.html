@@ -212,6 +212,8 @@ table.inv tr[data-act]:active{opacity:.7}
 .note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
 .srch-n{font-size:11px;color:var(--muted);font-weight:800;margin:0 2px 8px;display:block}
 .banner{border-radius:14px;padding:11px 13px;font-size:12px;font-weight:700;margin-bottom:12px;line-height:1.55;text-align:start}
+.banner-acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.banner-acts .btn{flex:1 1 auto;min-width:120px}
 .banner b{display:block;font-size:13px;margin-bottom:3px;font-weight:900}
 .banner.warn{background:var(--warn-soft);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
 .banner.bad{background:var(--bad-soft);color:var(--bad);border:1px solid rgba(248,113,113,.3)}
@@ -1079,10 +1081,10 @@ function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
 }
 
-try{ var _au=authGet(); if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base) localStorage.setItem(KEY,_base); } } }catch(e){}
+try{ var _au=authGet(); if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base){ var _bd=null; try{_bd=JSON.parse(_base);}catch(e){} if(_bd&&!_bd.seeded) localStorage.setItem(KEY,_base); } } } }catch(e){}
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
-else { S=_boot.data; if(!S||!S.items){ var _au0=authGet(); if(_au0&&_au0.u&&_au0.t){ S=emptyDB(); } else { S=seed(); } save(); } }
+else { S=_boot.data; if(!S||!S.items){ S=emptyDB(); } save(); }
 ['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
 if(!S.shop) S.shop={name:'محل موبيلات',phone:''};
 if(!S.seq) S.seq=1001;
@@ -1106,9 +1108,22 @@ var LEADS={inv:'تابع بضاعة المحل من أجهزة وإكسسوار�
   fawry:'تابع خدمات الدفع والفلوس اللي قبضتها ورسوم النهارده.',
   settings:'ظبّط بيانات المحل وشكل البرنامج.'};
 
+var _lastRoute='inv', _skipSheetAsk=false;
 function route(){
   var h=(location.hash||'').replace('#','');
-  UI.route=TITLES[h]?h:'inv';
+  var target=TITLES[h]?h:'inv';
+  var w=document.getElementById('sheetWrap');
+  if(w&&!w.hidden){
+    if(_skipSheetAsk){ _skipSheetAsk=false; }
+    else if(sheetDirty){
+      askDiscard(sheetCancelLabel()).then(function(discard){
+        if(discard){ closeSheet(); UI.route=target; _lastRoute=target; render(); window.scrollTo(0,0); }
+        else if(location.hash!=='#'+_lastRoute){ _skipSheetAsk=true; location.hash=_lastRoute; }
+      });
+      return;
+    } else { closeSheet(); }
+  }
+  UI.route=target; _lastRoute=target;
   render();
   window.scrollTo(0,0);
 }
@@ -1299,6 +1314,15 @@ EN["الفلوس اللي قبضتها النهارده"]="Collected today";
 EN["ملخص النهارده"]="Today's breakdown";
 EN["البرنامج بيسجّل التاريخ والوقت لما تحفظ."]="Date and time are recorded automatically when you save.";
 EN["كمّل اللي بتكتبه"]="Keep editing";
+EN["هتسيب اللي كتبته من غير ما يتحفظ؟"]="Leave without saving what you typed?";
+EN["لأ، رجّعني للفورم"]="No, back to the form";
+EN["جرّب تاني"]="Try again";
+EN["شيل التعديل المعلّق"]="Drop the pending change";
+EN["بنحاول نرفع تاني…"]="Trying again…";
+EN["اتشال التعديل المعلّق. بنجيب آخر نسخة…"]="Pending change dropped. Fetching the latest copy…";
+EN["مفيش بيانات على الجهاز تترفع. السيرفر محتفظ بآخر نسخة."]="Nothing on this device to upload. The server keeps the last copy.";
+EN["هتمسح التعديلات اللي على الجهاز وتاخد آخر نسخة من السيرفر؟"]="Discard the changes on this device and take the latest server copy?";
+EN["فيه نسخة أحدث على السيرفر. بنجيبها دلوقتي."]="There is a newer copy on the server. Fetching it now.";
 EN["نقدي"]="Cash";
 EN["رقم تعريف الجهاز"]="Device IMEI (15 digits)";
 EN["رقم تعريف الجهاز"]="Device IMEI";
@@ -1532,6 +1556,10 @@ async function doorSubmit(f){
     }
     var c3=(rs&&rs.code)||'';
     DOOR.err=c3==='user_taken'?'الاسم ده مستعمل. اختار اسم تاني.'
+      :c3==='trial_limit'?'التجربة اتاخدت على الجهاز ده قبل كده. سجّل دخول بحساب موجود، أو كلّم صاحب النظام عشان يفتحلك حساب.'
+      :c3==='bad_user'?'الاسم لازم من ٣ لـ٢٠ حرف إنجليزي أو رقم، وينفع نقطة أو شرطة.'
+      :c3==='bad_email'?'اكتب إيميل صح عشان نبعتلك الكود.'
+      :c3==='weak'?'كلمة السر ٦ حروف أو أرقام على الأقل.'
       :c3==='send_failed'?'مقدرناش نبعت الكود على الإيميل ده. اتأكد من الإيميل وجرّب تاني.'
       :(c3==='offline'||c3==='no_server')?'مش قادرين نبعت الكود دلوقتي. اتأكد من النت.'
       :'مقدرناش نعمل الحساب دلوقتي. جرّب تاني.';
@@ -3078,15 +3106,39 @@ function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));re
 function syncViewer(){return false;}
 function syncEnabled(){var a=authGet();return !!(a&&a.u&&a.t);}
 function syncTime(s){try{var d=new Date(s);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes(),ap=(h<12?'ص':'م'),h12=h%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum((m<10?'0':'')+m)+' '+ap+' · '+arNum(d.getDate())+'/'+arNum(d.getMonth()+1);}catch(_){return '';}}
+function syncErrText(c){
+  if(c==='offline'||c==='no_server')return ' (السيرفر مش بيرد)';
+  if(c==='too_big')return ' (البيانات أكبر من المسموح على السيرفر)';
+  if(c==='storage')return ' (مساحة الجهاز مش كفاية)';
+  if(c==='empty_guard')return ' (السيرفر رافض نسخة فاضية)';
+  return '';
+}
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
-  var st=syncStore(), msg='', cls='';
+  var st=syncStore(), msg='', cls='', acts='';
   if(st.notice){msg=st.notice;cls='warn';}
-  else if(st.conflict){msg='فيه نسخة أحدث على السيرفر. اقفل البرنامج وافتحه تاني عشان تاخد آخر نسخة.';cls='bad';}
-  else if(st.dirty){msg='فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.';cls='warn';}
+  else if(st.conflict){msg='فيه نسخة أحدث على السيرفر. بنجيبها دلوقتي.';cls='warn';}
+  else if(st.dirty){
+    if((st.tries||0)>=2){
+      msg='مش قادرين نرفع التعديلات للسيرفر'+syncErrText(st.err)+'. التعديلات لسه محفوظة على الجهاز ده.';
+      cls='bad';
+      acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-retry">جرّب تاني</button><button type="button" class="btn sm ghost" data-act="sync-drop">شيل التعديل المعلّق</button></div>';
+    } else { msg='فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.'; cls='warn'; }
+  }
   else if(st.at){msg='آخر نسخة على السيرفر: '+syncTime(st.at)+'.';}
   if(!msg)return '';
-  return '<div class="banner'+(cls?' '+cls:'')+'">'+msg+'</div>';
+  return '<div class="banner'+(cls?' '+cls:'')+'">'+msg+acts+'</div>';
+}
+function syncRetryNow(){
+  var st=syncStore(); st.tries=0; delete st.err; st.notice=''; syncStoreSet(st);
+  SYNC.error=''; syncPaint(); syncSchedule(60); toast('بنحاول نرفع تاني…');
+}
+function syncDropPending(){
+  askConfirm('هتمسح التعديلات اللي على الجهاز وتاخد آخر نسخة من السيرفر؟').then(function(ok){
+    if(!ok)return;
+    var st=syncStore(); st.dirty=false; delete st.pending; st.tries=0; delete st.err; st.conflict=false; st.gen=(st.gen||0)+1; syncStoreSet(st);
+    SYNC.error=''; syncSchedule(60); toast('اتشال التعديل المعلّق. بنجيب آخر نسخة…');
+  });
 }
 function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
@@ -3108,7 +3160,7 @@ function syncApplyView(data,at){
   if(!data.meta)data.meta={};
   try{ var _a0=authGet(); if(_a0&&_a0.u) localStorage.setItem('mobile_shop_owner',_a0.u); }catch(e){}
   var localPrefs=syncViewerPrefs(); S=syncClone(data);S.meta=S.meta||{};S.meta.prefs=localPrefs;
-  S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}render();
+  S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}try{syncBaseline=JSON.stringify(syncSnapshot());}catch(e){}render();
 }
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
@@ -3151,7 +3203,10 @@ function syncMarkDirty(){
   syncPaint();syncSchedule(950);
 }
 function syncSchedule(ms){clearTimeout(syncT);syncT=setTimeout(syncTick,ms||950);}
-function syncReplyError(r){SYNC.error=r&&r.code||'offline';if(SYNC.error==='too_big')SYNC.tooBig=true;}
+function syncReplyError(r){
+  SYNC.error=r&&r.code||'offline'; if(SYNC.error==='too_big')SYNC.tooBig=true;
+  var st=syncStore(); if(st.dirty){ st.tries=(st.tries||0)+1; st.err=SYNC.error; syncStoreSet(st); syncSchedule(Math.min(6000*Math.pow(2,Math.min(st.tries,4)),60000)); }
+}
 async function syncTick(){
   if(!syncEnabled()||SYNC.busy||document.hidden)return;
   var a=authGet(), captured=a.t;
@@ -3160,22 +3215,25 @@ async function syncTick(){
   SYNC.busy=true;
   try{
     var st=syncStore();
-    if(st.conflict)return;
-    if(!st.dirty){
-      var pr=await licCall('sync',{op:'pull',token:captured,baseRev:st.rev||0});
+    var _fp=!!st.conflict;
+    if(!st.dirty||_fp){
+      var pr=await licCall('sync',{op:'pull',token:captured,baseRev:_fp?-1:(st.rev||0)});
       if((authGet()||{}).t!==captured)return;
       if(!pr.ok){if(pr.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');return;}syncReplyError(pr);return;}
       SYNC.error='';
-      if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;delete n0.notice;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
+      if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
       else if(pr.rev===0){if(S&&S.seeded){var _kn=(S.shop&&S.shop.name&&S.shop.name!=='موبايلات النور')?S.shop.name:'';S=emptyDB();if(_kn)S.shop.name=_kn;save();}var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
       return;
     }
+    var _sn=syncSnapshot();
+    var _has=(_sn.items&&_sn.items.length)||(_sn.sales&&_sn.sales.length)||(_sn.repairs&&_sn.repairs.length)||(_sn.services&&_sn.services.length)||(_sn.shop&&_sn.shop.name&&_sn.shop.name!=='محل موبيلات');
+    if(!_has){var nE=syncStore();nE.dirty=false;delete nE.pending;nE.tries=0;delete nE.err;nE.notice='مفيش بيانات على الجهاز تترفع. السيرفر محتفظ بآخر نسخة.';syncStoreSet(nE);SYNC.error='';syncPaint();return;}
     if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
     var snapshot=syncSnapshot(),p2=st.pending;
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
     var next=syncStore();
-    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
     else if(reply.code==='conflict'){
       var prc=await licCall('sync',{op:'pull',token:captured,baseRev:-1});
       if((authGet()||{}).t!==captured)return;
@@ -3212,7 +3270,7 @@ function resetForAccount(user, shopName){
   KEY='mobile_shop_v1::'+String(user||'');
   var got=null;
   try{ var raw=localStorage.getItem(KEY); if(raw) got=JSON.parse(raw); }catch(e){}
-  if(got&&got.items){ S=got; }
+  if(got&&got.items&&!got.seeded){ S=got; }
   else { S=emptyDB(); if(shopName){S.shop=S.shop||{};S.shop.name=shopName;} }
   try{ if(typeof _saveRaw==='function')_saveRaw(); else save(); }catch(e){}
   try{ syncStoreSet({enabled:true,user:user,rev:0,dirty:false,gen:1}); }catch(e){}
@@ -3374,9 +3432,10 @@ function askDiscard(label){
   return new Promise(function(res){
     var w=document.createElement('div');
     w.className='cfm-wrap';
-    w.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><div class="cfm-msg">'+esc(T('هتخرج وتسيب اللي كتبته؟'))+'</div>'+
-      '<div class="cfm-btns"><button type="button" class="btn primary" data-c="0">'+esc(T('كمّل اللي بتكتبه'))+'</button>'+
-      '<button type="button" class="btn danger" data-c="1">'+esc(T(label))+'</button></div></div>';
+    var _yes=(LANG==='en'?'Yes, ':'أيوه، ')+T(label);
+    w.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><div class="cfm-msg">'+esc(LANG==='en'?'Leave without saving what you typed?':'هتسيب اللي كتبته من غير ما يتحفظ؟')+'</div>'+
+      '<div class="cfm-btns"><button type="button" class="btn primary" data-c="0">'+esc(LANG==='en'?'No, back to the form':'لأ، رجّعني للفورم')+'</button>'+
+      '<button type="button" class="btn danger" data-c="1">'+esc(_yes)+'</button></div></div>';
     w.addEventListener('click',function(e){
       var t=e.target.closest('[data-c]');
       if(!t){ if(e.target===w){w.remove();res(false);} return; }
@@ -3566,6 +3625,8 @@ document.addEventListener('click',async function(e){
   if(syncViewer()&&viewBlocked[act]){toast('الجهاز ده للقراءة.');return;}
   if(guarded[act]&&!needLic())return;
   if(act==='close-sheet')tryCloseSheet();
+  else if(act==='sync-retry')syncRetryNow();
+  else if(act==='sync-drop')syncDropPending();
   else if(act==='copy-dev')copyDeviceId();
   else if(act==='pref'){var _fv=t.getAttribute('data-f').split(':');setPref(_fv[0],_fv[1]);applyPrefs();applyAccent(curAccent());render();}
   else if(act==='logo-up'){var _lf=document.getElementById('logoFile');if(_lf)_lf.click();}
@@ -4114,7 +4175,7 @@ if(bootBroken)brokenDataSheet();
     bot.setAttribute('aria-label',LANG==='en'?'Stock assistant':'مساعد ستوك');
     sheet.querySelectorAll('[data-msclose]').forEach(function(btn){btn.setAttribute('aria-label',LANG==='en'?'Close':'إغلاق');});
     menu.querySelector('[data-ms=alerts]').textContent=L().alerts; menu.querySelector('[data-ms=help]').textContent=L().help; xb.setAttribute('aria-label',LANG==='en'?'Dismiss alert':'إغلاق التنبيه');
-    var list=[{k:'welcome',t:LANG==='en'?'Welcome':'أهلاً وسهلاً'}].concat(alerts()).filter(function(a){return !dismissed[a.k];});
+    var list=[].concat(alerts()).filter(function(a){return !dismissed[a.k];});
     if(!sheet.hidden) return;
     if(!list.length){ if(!menuOpen){ hideBubble(); state('rest'); } return; }
     if(shown===list[0].k && !bub.hidden){ txt.textContent=list[0].t; return; }
