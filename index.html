@@ -3688,13 +3688,13 @@ function screen(r){
 /* ============ events ============ */
 var imeiScan=null, imeiCameraDenied=false;
 function imeiMsg(ar,en){return LANG==='en'?en:ar;}
-function imeiDigits(v){return String(v==null?'':v).trim().replace(/[٠-٩]/g,function(a){return a.charCodeAt(0)-1632;}).replace(/[۰-۹]/g,function(a){return a.charCodeAt(0)-1776;});}
+function imeiDigits(v){return String(v==null?'':v).replace(/[٠-٩]/g,function(a){return a.charCodeAt(0)-1632;}).replace(/[۰-۹]/g,function(a){return a.charCodeAt(0)-1776;}).replace(/[^0-9]/g,'');}
 function imeiValid(v){return /^[0-9]{14,16}$/.test(v);}
 function imeiInvalidText(){return imeiMsg('رقم تعريف الجهاز لازم يكون من ١٤ لـ١٦ رقم، من غير حروف أو رموز.','The device number must be 14 to 16 digits, with no letters or symbols.');}
 function imeiScanButton(){return '<button type="button" class="mini imei-btn" data-act="imei-camera">'+imeiMsg('اقرأ بالكاميرا','Scan with camera')+'</button>';}
 function imeiStop(focus){
   var st=imeiScan;if(!st)return;
-  imeiScan=null;clearTimeout(st.timer);if(st.stream)st.stream.getTracks().forEach(function(t){t.stop();});
+  imeiScan=null;clearTimeout(st.timer);clearTimeout(st.giveUp);if(st.stream)st.stream.getTracks().forEach(function(t){t.stop();});
   if(st.video){st.video.pause();st.video.srcObject=null;}st.root.remove();
   if(focus&&st.returnTo&&st.returnTo.isConnected)st.returnTo.focus();
 }
@@ -3716,7 +3716,11 @@ function imeiFindSale(form){
 function imeiUse(st,value){
   if(imeiScan!==st||!st.form.isConnected)return;
   var digits=imeiDigits(value), error='';
-  if(!imeiValid(digits))error=imeiInvalidText();
+  if(!imeiValid(digits)){
+    /* قراءة ناقصة أو مشوشة: منقفلش الكاميرا، منفضل نحاول ونقول للمستخدم يقرب */
+    if(digits.length<14||digits.length>16){ st.notice.textContent=imeiMsg('بحاول أقرا… قرّب الكاميرا من الباركود','Scanning… move closer to the barcode'); return; }
+    error=imeiInvalidText();
+  }
   else if(st.form.id==='saleForm')error=imeiPickSale(st.form,digits);
   else {var inp=st.form.querySelector('[name="imei"]');inp.value=digits;inp.dispatchEvent(new Event('input',{bubbles:true}));}
   if(error){st.notice.textContent=error;return;}
@@ -3758,6 +3762,7 @@ function imeiOpen(form,button){
   function unavailable(){st.notice.textContent=imeiMsg('الكاميرا مش متاحة. اكتب الرقم بإيدك أو اسمح للبرنامج يستخدم الكاميرا من إعدادات المتصفح.','Camera unavailable. Type the number, or allow camera access in your browser settings.');}
   if(imeiCameraDenied||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof StockScanDecoder==='undefined'){unavailable();return;}
   st.notice.textContent=imeiMsg('لحظة، بنفتح الكاميرا…','Opening the camera…');
+  st.giveUp=setTimeout(function(){ if(imeiScan===st){ imeiStop(false); toast(imeiMsg('مقدرتش أقرا، اكتبه بإيدك','Could not read it — type it manually')); } },9000);
   var canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
   function frame(){
     if(imeiScan!==st||st.manual)return;
