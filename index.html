@@ -3064,15 +3064,15 @@ function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')
 function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));return true;}catch(_){return false;}}
 function syncViewer(){return false;}
 function syncEnabled(){var a=authGet();return !!(a&&a.u&&a.t);}
-function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
-function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
-function syncClone(x){return JSON.parse(JSON.stringify(x));}
-function syncSnapshot(){
-  var o={shop:{},items:S.items,sales:S.sales,repairs:[],services:S.services,meta:{},seq:S.seq};
-  ['name','phone','phone2','address'].forEach(function(k){if(S.shop&&typeof S.shop[k]==='string')o.shop[k]=S.shop[k];});
-  ['lowAcc','lowDev','logo'].forEach(function(k){if(S.meta&&S.meta[k]!=null)o.meta[k]=S.meta[k];});
-  o.repairs=S.repairs.map(function(r){var o={};['id','customer','phone','device','imei','fault','price','parts','status','dateIn','dateOut','cancelled','cancelledAt'].forEach(function(k){if(r[k]!=null)o[k]=r[k];});return o;});
-  return syncClone(o);
+function syncTime(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});}catch(_){return '';}}
+function syncBanner(){
+  var a=authGet(); if(!a||!a.u||!a.t)return '';
+  var st=syncStore(), msg='', cls='';
+  if(st.conflict){msg='فيه نسخة أحدث على السيرفر. اقفل البرنامج وافتحه تاني عشان تاخد آخر نسخة.';cls='bad';}
+  else if(st.dirty){msg='فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.';cls='warn';}
+  else if(st.at){msg='آخر نسخة على السيرفر: '+syncTime(st.at)+'.';}
+  if(!msg)return '';
+  return '<div class="banner'+(cls?' '+cls:'')+'">'+msg+'</div>';
 }
 function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
@@ -3086,7 +3086,12 @@ function syncSnapshot(){
 }
 function syncCacheRead(a){try{var v=JSON.parse(localStorage.getItem(VIEW_KEY)||'null');return v&&a&&v.user===a.u?v:null;}catch(_){return null;}}
 function syncApplyView(data,at){
-  if(!data||!syncViewer())return;
+  if(!data||!data.items)return;
+  if(!Array.isArray(data.repairs))data.repairs=[];
+  if(!Array.isArray(data.sales))data.sales=[];
+  if(!Array.isArray(data.services))data.services=[];
+  if(!data.shop)data.shop={};
+  if(!data.meta)data.meta={};
   var localPrefs=syncViewerPrefs(); S=syncClone(data);S.meta=S.meta||{};S.meta.prefs=localPrefs;
   S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';render();
 }
