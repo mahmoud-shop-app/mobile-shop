@@ -3380,6 +3380,34 @@ async function syncTick(){
   var a=authGet(), captured=a.t;
   if(a.ends&&Date.parse(a.ends)<=Date.now())return;
   if(navigator.onLine===false){syncPaint();return;}
+  /* ترحيل لمرة واحدة: لو مفيش ملف على درايف والجهاز فاضي، نجيب آخر نسخة من السيرفر القديم ونحفظها على درايف */
+  if(!localStorage.getItem('mobile_shop_migrated')){
+    try{
+      var _sn0=syncSnapshot();
+      var _has0=(_sn0.items&&_sn0.items.length)||(_sn0.sales&&_sn0.sales.length)||(_sn0.repairs&&_sn0.repairs.length)||(_sn0.services&&_sn0.services.length)||(_sn0.shop&&_sn0.shop.name&&_sn0.shop.name!=='محل موبيلات');
+      if(!_has0){
+        var _mf=null,_mok=false;
+        try{ _mf=await DRV.find(); _mok=true; }catch(_e0){ _mok=false; }
+        if(_mok&&!_mf){
+          toast('بنجيب آخر نسخة من السيرفر ونحفظها على درايف');
+          var _old=await _licCall0('sync',{op:'pull',token:captured,baseRev:0});
+          if(_old&&_old.ok&&_old.data&&((_old.data.items&&_old.data.items.length)||(_old.data.sales&&_old.data.sales.length)||(_old.data.repairs&&_old.data.repairs.length)||(_old.data.services&&_old.data.services.length)||(_old.data.shop&&_old.data.shop.name&&_old.data.shop.name!=='محل موبيلات'))){
+            var _d0=_old.data;
+            S.items=_d0.items||[]; S.sales=_d0.sales||[]; S.repairs=_d0.repairs||[]; S.services=_d0.services||[]; if(_d0.shop)S.shop=_d0.shop; if(_d0.seq)S.seq=_d0.seq;
+            try{ _saveRaw(); }catch(_e1){}
+            var _st0=syncStore(); _st0.dirty=true; _st0.gen=(_st0.gen||0)+1; _st0.base=_d0; _st0.rev=0; delete _st0.notice; delete _st0.err; syncStoreSet(_st0);
+            try{ localStorage.setItem('mobile_shop_migrated','1'); }catch(_e2){}
+            render();
+            toast('جابت آخر نسخة من السيرفر. بنحفظها على درايف…');
+            syncSchedule(150);
+            return;
+          }
+          try{ localStorage.setItem('mobile_shop_migrated','1'); }catch(_e3){}
+          var _st1=syncStore(); _st1.notice='مفيش نسخة قديمة على السيرفر. ابدأ من الجهاز ده، وهتتحفظ على درايف.'; syncStoreSet(_st1); syncPaint();
+        } else { try{ localStorage.setItem('mobile_shop_migrated','1'); }catch(_e4){} }
+      } else { try{ localStorage.setItem('mobile_shop_migrated','1'); }catch(_e5){} }
+    }catch(_e6){}
+  }
   SYNC.busy=true;
   var _seq0=SYNC.sched||0;
   try{
@@ -3396,7 +3424,7 @@ async function syncTick(){
     }
     var _sn=syncSnapshot();
     var _has=(_sn.items&&_sn.items.length)||(_sn.sales&&_sn.sales.length)||(_sn.repairs&&_sn.repairs.length)||(_sn.services&&_sn.services.length)||(_sn.shop&&_sn.shop.name&&_sn.shop.name!=='محل موبيلات');
-    if(!_has){var nE=syncStore();nE.dirty=false;delete nE.pending;nE.tries=0;delete nE.err;nE.notice='مفيش بيانات على الجهاز تترفع. السيرفر محتفظ بآخر نسخة.';syncStoreSet(nE);SYNC.error='';syncPaint();return;}
+    if(!_has){var nE=syncStore();nE.dirty=false;delete nE.pending;nE.tries=0;delete nE.err;nE.notice='مفيش بيانات على الجهاز تترفع. النسخة المحفوظة على درايف هي المعتمدة.';syncStoreSet(nE);SYNC.error='';syncPaint();return;}
     if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
     var snapshot=syncSnapshot(),p2=st.pending;
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
