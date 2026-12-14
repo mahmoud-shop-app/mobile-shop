@@ -3062,7 +3062,7 @@ var SYNC_KEY='mobile_shop_sync_v3', VIEW_KEY='mobile_shop_view_v3';
 var syncT=null, syncBaseline=null;
 function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');}catch(_){return {};}}
 function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));return true;}catch(_){return false;}}
-function syncViewer(){var a=authGet();return !!(a&&a.role==='viewer');}
+function syncViewer(){return false;}
 function syncEnabled(){var a=authGet(),st=syncStore();return !!(a&&a.u&&a.t&&(a.role==='viewer'||(st.enabled&&st.user===a.u)));}
 function syncTime(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});}catch(_){return '';}}
 function syncBanner(){
