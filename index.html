@@ -3727,9 +3727,13 @@ function imeiUse(st,value){
   if(imeiScan!==st||!st.form.isConnected)return;
   var digits=imeiDigits(value), error='';
   if(!imeiValid(digits)){
-    /* قراءة ناقصة أو مشوشة: منقفلش الكاميرا، منفضل نحاول ونقول للمستخدم يقرب */
-    if(digits.length<14||digits.length>16){ st.notice.textContent=imeiMsg('بحاول أقرا… قرّب الكاميرا من الباركود','Scanning… move closer to the barcode'); return; }
-    error=imeiInvalidText();
+    /* أي قراءة ناجحة بتتكتب في الخانة زي ما هي، والكاميرا تفضل تدور على رقم الجهاز الكامل */
+    var box=st.form.id==='saleForm'?null:st.form.querySelector('[name="imei"]');
+    if(box&&!box.value&&digits.length>=8){box.value=digits;box.dispatchEvent(new Event('input',{bubbles:true}));}
+    st.notice.textContent=digits.length>=8
+      ? imeiMsg('لقيت '+digits+' — بجرب أقرا رقم الجهاز كامل','Found '+digits+' — trying for the full device number')
+      : imeiMsg('بحاول أقرا… قرّب الكاميرا من الباركود','Scanning… move closer to the barcode');
+    return;
   }
   else if(st.form.id==='saleForm')error=imeiPickSale(st.form,digits);
   else {var inp=st.form.querySelector('[name="imei"]');inp.value=digits;inp.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -3781,18 +3785,14 @@ function imeiOpen(form,button){
   function frame(){
     if(imeiScan!==st||st.manual)return;
     if(st.video.readyState>=2&&st.video.videoWidth){
-      var vw=st.video.videoWidth,vh=st.video.videoHeight,long=Math.max(vw,vh),got=null,junk=null;
+      var vw=st.video.videoWidth,vh=st.video.videoHeight,long=Math.max(vw,vh),v1=null,v2=null;
       var cap=1600,sc=long>cap?cap/long:1;
-      try{var v1=tryDecode(Math.max(1,Math.round(vw*sc)),Math.max(1,Math.round(vh*sc)));
-        if(v1){var c1=imeiCand(v1);if(c1)got=c1;else junk=v1;}
-      }catch(_){ }
-      if(!got&&long>900){
-        try{var sc2=900/long,v2=tryDecode(Math.max(1,Math.round(vw*sc2)),Math.max(1,Math.round(vh*sc2)));
-          if(v2){var c2=imeiCand(v2);if(c2)got=c2;else if(!junk)junk=v2;}
-        }catch(_){ }
-      }
-      if(got){imeiUse(st,got);return;}
-      if(junk){st.junk=(st.junk||0)+1;if(st.junk>=3&&!st.warned){st.warned=true;st.notice.textContent=imeiMsg('شايف كود، بس مش رقم جهاز. قرّب على الباركود اللي جنب الرقم.','I see a code, but it is not a device number. Move closer to the barcode beside the number.');}}
+      try{v1=tryDecode(Math.max(1,Math.round(vw*sc)),Math.max(1,Math.round(vh*sc)));}catch(_){ }
+      if(long>900){try{var sc2=900/long;v2=tryDecode(Math.max(1,Math.round(vw*sc2)),Math.max(1,Math.round(vh*sc2)));}catch(_){ }}
+      /* الشكل ١٥ رقم بيختار بين قراءتين في نفس اللحظة، ومش بيرفض قراءة واحدة */
+      var pick=null;
+      if(v1&&imeiCand(v1))pick=v1; else if(v2&&imeiCand(v2))pick=v2; else pick=v1||v2;
+      if(pick){imeiUse(st,pick);if(imeiScan!==st)return;}
     }
     if(imeiScan===st&&!st.manual)st.timer=setTimeout(frame,180);
   }
