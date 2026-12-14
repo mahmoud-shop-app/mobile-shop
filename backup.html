@@ -50,7 +50,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#cfe0ff;word-
 (function(){
   var SHOP_KEY = 'mobile_shop_v1';
   var SHOP_HINTS = ['items','sales','customers','products','stock','invoices','clients','qty','price'];
-  var dump = { origin: location.origin, path: location.pathname, when: new Date().toISOString(), localStorage: {}, indexedDB: {} };
+  var dump = { origin: location.origin, path: location.pathname, when: new Date().toISOString(), localStorage: {}, indexedDB: {}, indexedDBData: {} };
   var findings = [];
   var ls = [], keys = [];
 
@@ -130,9 +130,23 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#cfe0ff;word-
             var req = indexedDB.open(name);
             req.onsuccess = function(){
               var db = req.result;
-              out[name] = Array.prototype.slice.call(db.objectStoreNames);
-              db.close();
-              if (--pending === 0) resolve(out);
+              var stores = Array.prototype.slice.call(db.objectStoreNames);
+              out[name] = stores;
+              var left = stores.length;
+              if (!left){ db.close(); if (--pending === 0) resolve(out); return; }
+              stores.forEach(function(st){
+                try {
+                  var tx = db.transaction(st, 'readonly');
+                  var all = tx.objectStore(st).getAll();
+                  all.onsuccess = function(){
+                    var rows = all.result || [];
+                    dump.indexedDBData[name] = dump.indexedDBData[name] || {};
+                    dump.indexedDBData[name][st] = { count: rows.length, records: rows.length <= 2000 ? rows : '(أكثر من 2000 — مش متنزّل)' };
+                    if (--left === 0){ db.close(); if (--pending === 0) resolve(out); }
+                  };
+                  all.onerror = function(){ if (--left === 0){ db.close(); if (--pending === 0) resolve(out); } };
+                } catch(e){ if (--left === 0){ db.close(); if (--pending === 0) resolve(out); } }
+              });
             };
             req.onerror = function(){ out[name] = ['(مش مقروء)']; if (--pending === 0) resolve(out); };
             req.onblocked = function(){ out[name] = ['(مقفول)']; if (--pending === 0) resolve(out); };
@@ -149,7 +163,9 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#cfe0ff;word-
       var tb = document.querySelector('#idbTable tbody');
       names.forEach(function(n){
         var tr = document.createElement('tr');
-        tr.innerHTML = '<td><code>' + n + '</code></td><td class="num">' + (dbs[n].length ? dbs[n].join(', ') : '—') + '</td>';
+        var dd = dump.indexedDBData[n] || {};
+        var det = dbs[n].map(function(st){ var r = dd[st]; return st + (r ? ' (' + r.count + ' سجل)' : ''); }).join(', ');
+        tr.innerHTML = '<td><code>' + n + '</code></td><td class="num">' + (det || '—') + '</td>';
         tb.appendChild(tr);
       });
       document.getElementById('idbCard').hidden = false;
