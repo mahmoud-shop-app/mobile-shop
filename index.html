@@ -1851,6 +1851,8 @@ function itemSheet(id){
         '<button type="button" data-val="used" class="'+(it&&it.cond==='used'?'on':'')+'">مستعمل</button></div>'+
         '<input type="hidden" name="cond" value="'+(it?it.cond:'new')+'"></div></div>'+
       '<div class="field"><label>رقم تعريف الجهاز</label><input class="inp" name="imei" inputmode="numeric" value="'+(it?esc(it.imei||''):'')+'" placeholder="١٤ لـ١٦ رقم">'+imeiScanButton()+'</div>'+
+      '<div class="field"><label>كلمات التعرف</label><input class="inp" name="kw" dir="auto" value="'+(it&&it.kw&&it.kw.length?esc(it.kw.join(', ')):'')+'" placeholder="بتتملا لوحدها لما تصور العلبة"><small style="color:#5b6b7c">'+imeiMsg('دي اللي بتخلي البرنامج يعرف الصنف من العلبة وقت البيع.','These are what let the app recognise the item from its box at sale time.')+'</small></div>'+
+      '<input type="hidden" name="thumb" value="'+(it&&it.thumb?esc(it.thumb):'')+'">'+
     '</div>'+
     '<div class="field" id="qtyField" '+(!isDev?'':'hidden')+'><label>الكمية</label><input class="inp" name="qty" inputmode="numeric" value="'+(it&&!isDev?it.qty:1)+'"></div>'+
     '<div class="grid2"><div class="field"><label>سعر الشراء</label><input class="inp" name="buy" inputmode="decimal" value="'+(it?it.buy:'')+'" placeholder="0"></div>'+
@@ -1970,7 +1972,7 @@ function saleSheet(){
       '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'" '+(devs.length?'':'disabled')+'>جهاز</button>'+
       '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
-    '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select>'+(devs.length?imeiScanButton():'')+'</div>'+
+    '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select>'+(devs.length?imeiScanButton():'')+boxLookButton()+'</div>'+
     (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" enterkeyhint="search" autocomplete="off" dir="ltr"><button type="button" class="mini imei-btn" data-act="imei-find">'+imeiMsg('دور بالرقم','Find by number')+'</button></div>':'')+
     '<div class="grid2"><div class="field"><label id="priceLab">سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
     '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
@@ -3798,6 +3800,10 @@ function ocrFill(st,text){
   put('color',f.color);
   if(f.model)put('name',(f.brand?f.brand+' ':'')+f.model);
   put('imei',f.imei);
+  var kwIn=form.querySelector('[name="kw"]');
+  if(kwIn&&!kwIn.value){var kws=kwFromText(text);if(kws.length){kwIn.value=kws.join(', ');filled++;}}
+  var thIn=form.querySelector('[name="thumb"]');
+  if(thIn&&!thIn.value&&st.video&&st.video.videoWidth){var th=thumbFrom(st.video);if(th){thIn.value=th;filled++;}}
   return {filled:filled,f:f};
 }
 function ocrTick(st){
@@ -3826,6 +3832,147 @@ function ocrTick(st){
   });
   again(1800);
 }
+/* ---- كلمات التعرف على الصنف من الكلام المطبوع، وصورة صغيرة، والبحث بالعلبة ---- */
+var KW_STOP={mobile:1,phone:1,model:1,ram:1,rom:1,gb:1,tb:1,color:1,colour:1,checker:1,date:1,network:1,gsm:1,wcdma:1,lte:1,fdd:1,tdd:1,made:1,in:1,the:1,and:1,for:1,www:1,com:1,sn:1,imei:1,imei1:1,imei2:1,ime:1,info:1,mhz:1,cell:1,nc:1};
+function kwNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9\u0621-\u064a]+/g,' ').trim().split(/\s+/).filter(Boolean);}
+function kwFromText(text){
+  var toks=kwNorm(text),out=[],seen={};
+  for(var i=0;i<toks.length;i++){
+    var t=toks[i];
+    if(KW_STOP[t])continue;
+    if(/^[0-9]+$/.test(t)&&t.length>4)continue;
+    if(t.length<3&&!/^[0-9]+[a-z]$/.test(t))continue;
+    if(t.length>20||seen[t])continue;
+    seen[t]=1;out.push(t);
+    if(out.length>=15)break;
+  }
+  return out;
+}
+function kwParse(raw){
+  return String(raw||'').split(/[,،\n]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean).slice(0,15);
+}
+function thumbFrom(video){
+  try{
+    var c=document.createElement('canvas');c.width=96;c.height=96;
+    var x=c.getContext('2d'),s=Math.min(video.videoWidth,video.videoHeight);
+    x.drawImage(video,(video.videoWidth-s)/2,(video.videoHeight-s)/2,s,s,0,0,96,96);
+    return c.toDataURL('image/jpeg',0.55);
+  }catch(_){return '';}
+}
+function kwScore(live,saved){
+  if(!live.length||!saved.length)return 0;
+  var set={};saved.forEach(function(k){set[k]=1;});
+  var hit=0,i,k;
+  for(i=0;i<live.length;i++){
+    k=live[i];
+    if(set[k]){hit+=k.length>=5?1.4:1;continue;}
+    if(k.length>=5){
+      for(var j=0;j<saved.length;j++){
+        if(saved[j].length>=5&&(saved[j].indexOf(k)>=0||k.indexOf(saved[j])>=0)){hit+=0.8;break;}
+      }
+    }
+  }
+  return hit/Math.max(1,Math.min(live.length,saved.length));
+}
+var LOOK=null;
+function lookClose(){
+  if(!LOOK)return;
+  var L=LOOK;LOOK=null;
+  clearTimeout(L.timer);
+  if(L.stream)L.stream.getTracks().forEach(function(t){t.stop();});
+  if(L.video){L.video.pause();L.video.srcObject=null;}
+  L.root.remove();
+}
+function lookPickItem(form,id){
+  var it=S.items.filter(function(x){return x.id===id;})[0];
+  if(!it){lookClose();return;}
+  var kind=form.querySelector('[name="kind"]');
+  if(kind&&kind.value!==it.type){
+    kind.value=it.type;
+    form.querySelectorAll('[data-seg="kind"] button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-val')===it.type);});
+    if(typeof fillSaleItems==='function')fillSaleItems(it.type);
+  }
+  var sel=form.querySelector('[name="item"]');
+  if(sel)sel.value=it.id;
+  if(typeof onSaleItem==='function')onSaleItem();
+  if(typeof updateSaleSum==='function')updateSaleSum();
+  sheetDirty=true;
+  lookClose();
+  toast(imeiMsg('اتحدد: '+it.name,'Selected: '+it.name));
+}
+function lookRender(L,list){
+  var box=L.root.querySelector('#lookRes');
+  if(!list.length){box.innerHTML='<p class="imei-msg">'+imeiMsg('مفيش صنف مطابق. قرّب الكاميرا على الاسم أو ابحث بالاسم.','No matching item. Move closer to the printed name, or search by name.')+'</p>';return;}
+  box.innerHTML=list.map(function(r){
+    var it=r.it;
+    return '<button type="button" data-look-pick="'+it.id+'" style="display:flex;gap:10px;align-items:center;width:100%;text-align:right;background:#fff;border:1px solid #d8e3ef;border-radius:14px;padding:8px">'+
+      (it.thumb?'<img src="'+it.thumb+'" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:10px;flex:none">':'<span style="width:54px;height:54px;background:#eef3f9;border-radius:10px;flex:none"></span>')+
+      '<span style="flex:1;min-width:0"><b style="display:block">'+esc(it.name)+'</b>'+
+      '<small style="color:#5b6b7c">'+Math.min(100,Math.round(r.score*100))+'% · '+egp(it.sell||0)+'</small></span></button>';
+  }).join('');
+}
+function lookScan(L){
+  if(LOOK!==L)return;
+  function again(ms){if(LOOK===L)L.timer=setTimeout(function(){lookScan(L);},ms);}
+  if(!L.video.videoWidth){again(700);return;}
+  if(!OCR.p&&!OCR.tried)L.msg.textContent=imeiMsg('بنجهز قراءة الكلام… أول مرة بس.','Preparing text reading… first time only.');
+  ocrLoad().then(function(w){
+    if(LOOK!==L)return;
+    if(L.busy){again(600);return;}
+    L.busy=true;
+    var vw=L.video.videoWidth,vh=L.video.videoHeight,sc=Math.min(1,1400/Math.max(vw,vh));
+    var c=document.createElement('canvas');c.width=Math.round(vw*sc);c.height=Math.round(vh*sc);
+    c.getContext('2d').drawImage(L.video,0,0,c.width,c.height);
+    return w.recognize(c).then(function(r){
+      L.busy=false;
+      if(LOOK!==L)return;
+      var text=r&&r.data?r.data.text:'';
+      var kw=kwFromText(text),imei=imeiCand(text),ranked=[];
+      S.items.forEach(function(it){
+        if(it.archived)return;
+        if(!(it.kw&&it.kw.length)&&!it.thumb)return;
+        var sc2=kwScore(kw,it.kw||[]);
+        if(imei&&it.imei&&imeiDigits(it.imei)===imei)sc2=Math.max(sc2,1);
+        if(sc2>=0.34)ranked.push({it:it,score:sc2});
+      });
+      ranked.sort(function(a,b){return b.score-a.score;});
+      lookRender(L,ranked.slice(0,3));
+      if(ranked.length)L.msg.textContent=imeiMsg('أقرب حاجة: '+ranked[0].it.name,'Closest: '+ranked[0].it.name);
+      else L.msg.textContent=imeiMsg('بحاول أقرا الكلام… قرّب الكاميرا على اسم الصنف.','Reading the text… move closer to the product name.');
+    }).catch(function(){L.busy=false;});
+  }).catch(function(){
+    L.busy=false;
+    L.msg.textContent=imeiMsg('قراءة الكلام مش متاحة دلوقتي — ابحث بالاسم.','Text reading is unavailable right now — search by name.');
+  });
+  again(1600);
+}
+function lookupOpen(form){
+  if(LOOK||imeiScan||!form)return;
+  var root=document.createElement('div');root.id='boxLook';root.className='imei-overlay';
+  root.innerHTML='<div class="imei-panel" role="dialog" aria-modal="true">'+
+    '<div class="imei-head"><h2>'+imeiMsg('دوّر على الصنف بالعلبة','Find the item by its box')+'</h2><button type="button" class="x" data-look="close" aria-label="'+imeiMsg('إغلاق','Close')+'">✕</button></div>'+
+    '<p class="imei-msg" aria-live="polite">'+imeiMsg('وجّه الكاميرا على العلبة…','Point the camera at the box…')+'</p>'+
+    '<div class="imei-view"><video autoplay playsinline muted aria-hidden="true"></video><div class="imei-frame" aria-hidden="true"></div></div>'+
+    '<div id="lookRes" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div></div>';
+  document.body.appendChild(root);
+  var L={root:root,form:form,video:root.querySelector('video'),msg:root.querySelector('.imei-msg'),timer:null,stream:null,busy:false};
+  LOOK=L;
+  L.video.muted=true;L.video.setAttribute('playsinline','');
+  ocrPrefetch();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){L.msg.textContent=imeiMsg('الكاميرا مش متاحة. ابحث بالاسم.','Camera unavailable. Search by name.');return;}
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(function(st){
+    if(LOOK!==L){st.getTracks().forEach(function(t){t.stop();});return;}
+    L.stream=st;L.video.srcObject=st;
+    return Promise.resolve(L.video.play()).then(function(){
+      if(LOOK!==L)return;
+      L.msg.textContent=imeiMsg('وجّه الكاميرا على العلبة وثبّتها.','Point the camera at the box and hold steady.');
+      lookScan(L);
+    });
+  }).catch(function(){
+    if(LOOK===L)L.msg.textContent=imeiMsg('الكاميرا مش متاحة. ابحث بالاسم.','Camera unavailable. Search by name.');
+  });
+}
+function boxLookButton(){return '<button type="button" class="mini imei-btn" data-act="box-look">'+imeiMsg('دوّر بالعلبة','Find by box')+'</button>';}
 function imeiOpen(form,button){
   if(imeiScan||!form)return;
   var root=document.createElement('div');root.id='imeiScan';root.className='imei-overlay';
@@ -3908,6 +4055,11 @@ document.addEventListener('click',async function(e){
   if(findImei){imeiFindSale(findImei.closest('form'));return;}
   var scanBtn=e.target.closest('[data-act=imei-camera]');
   if(scanBtn){imeiOpen(scanBtn.closest('form'),scanBtn);return;}
+  var lookBtn=e.target.closest('[data-act=box-look]');
+  if(lookBtn){lookupOpen(lookBtn.closest('form'));return;}
+  var lookPick=e.target.closest('[data-look-pick]');
+  if(lookPick&&LOOK){lookPickItem(LOOK.form,lookPick.getAttribute('data-look-pick'));return;}
+  if(e.target.closest('[data-look=close]')){lookClose();return;}
   var pdot=e.target.closest('[data-pd]');
   if(pdot){
     var pin=document.getElementById('lockCodeInp');
@@ -4209,6 +4361,10 @@ document.addEventListener('submit',async function(e){
     var it=id?S.items.filter(function(x){return x.id===id;})[0]:null;
     if(!it){it={id:uid()};S.items.push(it);}
     it.type=type; it.name=name; it.buy=buy; it.sell=sell;
+    var kwRaw=String(d.get('kw')||'').trim();
+    if(kwRaw)it.kw=kwParse(kwRaw);
+    var thRaw=String(d.get('thumb')||'');
+    if(/^data:image\//.test(thRaw))it.thumb=thRaw;
     it.supplier=(d.get('supplier')||'').trim();
     var din=d.get('dateIn');
     it.dateIn=din?new Date(din+'T12:00:00').toISOString():todayISO();
