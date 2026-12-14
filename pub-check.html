@@ -1082,7 +1082,7 @@ function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
 }
 
-try{ var _au=null; try{ var _ar=localStorage.getItem('mobile_shop_auth_v2'); _au=_ar?JSON.parse(_ar):null; }catch(_e0){} if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base){ var _bd=null; try{_bd=JSON.parse(_base);}catch(_e1){} if(_bd&&!_bd.seeded) localStorage.setItem(KEY,_base); } } } }catch(e){}
+try{ var _au=null; try{ var _ar=localStorage.getItem('mobile_shop_auth_v2'); _au=_ar?JSON.parse(_ar):null; }catch(_e0){} if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base){ var _bd=null; try{_bd=JSON.parse(_base);}catch(_e1){} if(_bd) localStorage.setItem(KEY,_base); } } } }catch(e){}
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
 else { S=_boot.data; if(!S||!S.items){ S=emptyDB(); } save(); }
@@ -3336,7 +3336,7 @@ async function syncTick(){
       if(!pr.ok){if(pr.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');return;}syncReplyError(pr);return;}
       SYNC.error='';
       if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
-      else if(pr.rev===0){if(S&&S.seeded){var _kn=(S.shop&&S.shop.name&&S.shop.name!=='موبايلات النور')?S.shop.name:'';S=emptyDB();if(_kn)S.shop.name=_kn;save();}var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
+      else if(pr.rev===0){var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
       return;
     }
     var _sn=syncSnapshot();
