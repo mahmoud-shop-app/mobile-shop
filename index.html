@@ -315,7 +315,7 @@ html[data-font="large"] body{zoom:1.12}
   .sheet-head{position:sticky;top:0;z-index:5;background:var(--bg2);padding-top:10px;padding-bottom:10px}
   .sheet-head .x{position:relative;z-index:6}
   .sheet-body{overscroll-behavior:contain}
-  .sheet-foot{position:sticky;bottom:0;z-index:5}
+  .sheet-foot{position:sticky;bottom:0;z-index:5}.sheet-body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 @media print{
   body>*:not(#sheetWrap){display:none!important}
@@ -491,7 +491,7 @@ main.app{padding-bottom:104px}
 <path d="M18.5 44.5q21 5 43 0" fill="none" stroke="#0a1a22" stroke-width="1.4" opacity=".55"/><path d="M22.4 46.4q17 3.2 35.2 0" fill="none" stroke="#a9fff0" stroke-width="1.5" opacity=".13" stroke-linecap="round"/><rect x="16" y="20.6" width="48" height="28.6" rx="8.4" fill="none" stroke="#8ef7e6" stroke-opacity=".16" stroke-width=".8"/>
 <g id="eyes" filter="url(#glow)"><g fill="url(#eye)"><rect x="23.6" y="31.5" width="9" height="3.4" rx="1.7"/><rect x="47.4" y="31.5" width="9" height="3.4" rx="1.7"/></g><g fill="#d6fff7" opacity=".9"><rect x="25.6" y="32.4" width="5" height="1.5" rx=".75"/><rect x="49.4" y="32.4" width="5" height="1.5" rx=".75"/></g></g>
 <path id="smile" d="M36.2 39.5q3.8 2.5 7.6 0" fill="none" stroke="#57e8d2" stroke-width="1.5" stroke-linecap="round" filter="url(#glow)"/>
-<g id="laughface" filter="url(#glow)"><g fill="none" stroke="#57e8d2" stroke-width="1.7" stroke-linecap="round"><path d="M23.8 34.8q4.2-4.2 8.4 0"/><path d="M47.8 34.8q4.2-4.2 8.4 0"/></g><path id="laughmouth" d="M35.8 38.6h8.4q0 5.6-4.2 5.6t-4.2-5.6z" fill="#57e8d2"/></g><g id="sleepface" fill="none" stroke="#a6ffe9" stroke-width="1.7" stroke-linecap="round"><path d="M24.6 32.6q3.6 2.6 7.2 0m16.4 0q3.6 2.6 7.2 0"/><path d="M37.6 40.6h4.8" opacity=".85"/></g></g><g id="armL"><path d="M20 54q-7-3-10 6L7 73q-1 5 4 6 5 2 7-4l5-14q1-5-3-7" fill="url(#shell)"/><path d="M8 74q3 3 8 2-2 5-6 3-3-1-2-5" fill="url(#trim)"/></g><g id="armR"><path d="M60 54q7-3 10 6l3 13q1 5-4 6-5 2-7-4l-5-14q-1-5 3-7" fill="url(#shell)"/><path d="M72 74q-3 3-8 2 2 5 6 3 3-1 2-5" fill="url(#trim)"/></g></g><text x="60" y="11" class="sleep-symbol">z</text><text x="72" y="4" class="sleep-symbol" style="animation-delay:-.55s;font-size:10px">z</text></svg>
+<g id="laughface" filter="url(#glow)"><g fill="none" stroke="#57e8d2" stroke-width="1.7" stroke-linecap="round"><path d="M23.8 34.8q4.2-4.2 8.4 0"/><path d="M47.8 34.8q4.2-4.2 8.4 0"/></g><path id="laughmouth" d="M35.8 38.6h8.4q0 5.6-4.2 5.6t-4.2-5.6z" fill="#57e8d2"/></g><g id="sleepface" fill="none" stroke="#a6ffe9" stroke-width="1.7" stroke-linecap="round"><path d="M24.6 32.6q3.6 2.6 7.2 0m16.4 0q3.6 2.6 7.2 0"/><path d="M37.6 40.6h4.8" opacity=".85"/></g></g><g id="armL"><path d="M20 54q-7-3-10 6L7 73q-1 5 4 6 5 2 7-4l5-14q1-5-3-7" fill="url(#shell)"/><path d="M8 74q3 3 8 2-2 5-6 3-3-1-2-5" fill="url(#trim)"/></g><g id="armR"><path d="M60 54q7-3 10 6l3 13q1 5-4 6-5 2-7-4l-5-14q-1-5 3-7" fill="url(#shell)"/><path d="M72 74q-3 3-8 2 2 5 6 3 3-1 2-5" fill="url(#trim)"/></g></g></svg>
   </button>
 </div>
 <div id="msSheet" hidden>
@@ -1375,7 +1375,7 @@ function doorHtml(){
     return head+'<div class="door-title">تسجيل الدخول</div>'+
       '<div class="door-sub">اكتب كلمة المرور بتاعة <b>'+esc(lastUser)+'</b>.</div>'+
       '<form id="doorForm" novalidate><input type="hidden" name="mode" value="login"><input type="hidden" name="user" value="'+esc(lastUser)+'">'+
-      '<div class="field"><label>كلمة المرور</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password" autofocus><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+      '<div class="field"><label>كلمة المرور</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password" value="'+esc((DOOR.vals&&DOOR.vals.pass)||'')+'" autofocus><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
       '<button class="linkbtn linkbtn-left" type="button" data-act="door-mode" data-m="forgot">نسيت كلمة المرور</button>'+
       note+
       '<button class="btn primary" type="submit" style="width:100%">دخول</button>'+
@@ -1385,8 +1385,8 @@ function doorHtml(){
   if(m==='login'){
     return head+'<div class="door-title">تسجيل الدخول</div>'+
       '<form id="doorForm" novalidate><input type="hidden" name="mode" value="login">'+
-      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'+
-      '<div class="field"><label>كلمة السر</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
+      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc((DOOR.vals&&DOOR.vals.user)||'')+'"></div>'+
+      '<div class="field"><label>كلمة السر</label><span class="pw-wrap"><input class="inp" name="pass" type="password" autocomplete="current-password" value="'+esc((DOOR.vals&&DOOR.vals.pass)||'')+'"><button type="button" class="pw-eye" data-act="pw-eye" aria-label="إظهار كلمة المرور"><svg class="eye-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5C7 5 3.3 8.1 2 12c1.3 3.9 5 7 10 7s8.7-3.1 10-7c-1.3-3.9-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z" fill="currentColor"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3.3 2 2 3.3l3.2 3.2C3.4 7.9 2.3 9.9 2 12c1.3 3.9 5 7 10 7 2 0 3.8-.5 5.3-1.4l2.4 2.4 1.3-1.3L3.3 2Zm4 4 2 2c.8-.4 1.7-.6 2.7-.6a4 4 0 0 1 3.8 5.2l1.9 1.9c1.2-1.1 2-2.5 2.3-4.1-1.3-3.9-5-7-10-7-1 0-1.9.1-2.7.3Z" fill="currentColor"/></svg></button></span></div>'+
       '<button class="linkbtn linkbtn-left" type="button" data-act="door-mode" data-m="forgot">نسيت كلمة المرور</button>'+
       note+
       '<button class="btn primary" type="submit" style="width:100%">تسجيل الدخول</button>'+
@@ -1411,7 +1411,7 @@ function doorHtml(){
     return head+'<div class="door-title">نسيت كلمة المرور</div>'+
       '<div class="door-sub">اكتب اسم المستخدم، ولو الحساب عليه إيميل هنبعتلك كود تغيّر بيه كلمة السر.</div>'+
       '<form id="doorForm" novalidate><input type="hidden" name="mode" value="forgot">'+
-      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false"></div>'+
+      '<div class="field"><label>اسم المستخدم</label><input class="inp" name="user" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc((DOOR.vals&&DOOR.vals.user)||'')+'"></div>'+
       note+
       '<button class="btn primary" type="submit" style="width:100%">ابعتلي كود</button>'+
       '<button class="btn ghost" type="button" data-act="door-mode" data-m="login" style="width:100%;margin-top:8px">رجوع</button>'+
@@ -1461,7 +1461,7 @@ function trialBanner(){
 }
 async function doorSubmit(f){
   var d=new FormData(f), mode=String(d.get('mode')||'login'), u=String(d.get('user')||'').trim(), p=String(d.get('pass')||''), p2=String(d.get('pass2')||'');
-  DOOR.vals={shop:String(d.get('shop')||'').trim(),user:u,email:String(d.get('email')||'').trim()};
+  DOOR.vals={shop:String(d.get('shop')||'').trim(),user:u,email:String(d.get('email')||'').trim(),pass:p};
   if(mode==='forgot2'&&!u)u=DOOR.resetUser||'';
   if(mode==='verify'&&!u)u=DOOR.pendingUser||'';
   if(!u){DOOR.err='اكتب اسم المستخدم';render();return;}
@@ -1702,7 +1702,10 @@ function invSmartPick(i){var h=invSuggestHits[i];if(!h)return;itemSheet(h.row.id
 function invSmartClear(){var inp=document.getElementById('invSearch');if(!inp)return;inp.value='';UI.invQ='';invSmartRender();inp.focus();}
 
 function screenInv(){
-  var items=S.items.filter(function(i){return !i.archived;}), avail=items.filter(function(i){return i.qty>0;});
+  var items=S.items.filter(function(i){return !i.archived;});
+  var _q=String(UI.invQ||'').trim();
+  if(_q){var _fq=searchFold(_q,false).s,_dq=searchFold(_q,true).s;items=items.filter(function(i){var _hay=searchFold(String(itemLabel(i)||'')+' '+(i.brand||'')+' '+(i.storage||'')+' '+(i.color||'')+' '+(i.supplier||''),false).s;if(_hay.indexOf(_fq)>=0)return true;if(_dq&&imeiDigits(i.imei||'').indexOf(_dq)>=0)return true;return false;});}
+  var avail=items.filter(function(i){return i.qty>0;});
   var capital=items.reduce(function(a,i){return a+i.qty*i.buy;},0);
   var low=items.filter(function(i){return !itemSold(i)&&isLow(i);}).length;
   var rows=items.slice().sort(function(a,b){return (b.dateIn||'').localeCompare(a.dateIn||'');}).map(function(it){
@@ -3067,7 +3070,7 @@ function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')
 function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));return true;}catch(_){return false;}}
 function syncViewer(){return false;}
 function syncEnabled(){var a=authGet();return !!(a&&a.u&&a.t);}
-function syncTime(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});}catch(_){return '';}}
+function syncTime(s){try{var d=new Date(s);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes(),ap=(h<12?'ص':'م'),h12=h%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum((m<10?'0':'')+m)+' '+ap+' · '+arNum(d.getDate())+'/'+arNum(d.getMonth()+1);}catch(_){return '';}}
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
   var st=syncStore(), msg='', cls='';
@@ -3128,7 +3131,7 @@ async function syncTick(){
     if(!st.dirty){
       var pr=await licCall('sync',{op:'pull',token:captured,baseRev:st.rev||0});
       if((authGet()||{}).t!==captured)return;
-      if(!pr.ok){syncReplyError(pr);return;}
+      if(!pr.ok){if(pr.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');return;}syncReplyError(pr);return;}
       SYNC.error='';
       if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
       else if(pr.rev===0){if(S&&S.seeded){var _kn=(S.shop&&S.shop.name&&S.shop.name!=='موبايلات النور')?S.shop.name:'';S=emptyDB();if(_kn)S.shop.name=_kn;save();}var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
@@ -3141,7 +3144,7 @@ async function syncTick(){
     var next=syncStore();
     if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
     else if(reply.code==='conflict'){next.conflict=true;syncStoreSet(next);render();}
-    else if(reply.code==='no_auth'){a.kicked=true;authSet(a);render();}
+    else if(reply.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');}
     else if(reply.code==='empty_guard'){SYNC.error='empty_guard';}
     else syncReplyError(reply);
   }catch(_){SYNC.error='offline';}finally{SYNC.busy=false;syncPaint();}
