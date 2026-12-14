@@ -3689,6 +3689,16 @@ function screen(r){
 var imeiScan=null, imeiCameraDenied=false;
 function imeiMsg(ar,en){return LANG==='en'?en:ar;}
 function imeiDigits(v){return String(v==null?'':v).replace(/[٠-٩]/g,function(a){return a.charCodeAt(0)-1632;}).replace(/[۰-۹]/g,function(a){return a.charCodeAt(0)-1776;}).replace(/[^0-9]/g,'');}
+function imeiCand(v){
+  var s=String(v==null?'':v).replace(/[٠-٩]/g,function(a){return a.charCodeAt(0)-1632;}).replace(/[۰-۹]/g,function(a){return a.charCodeAt(0)-1776;});
+  var d=s.replace(/[^0-9]/g,'');
+  if(d.length<15)return null;
+  function luhn(x){var sum=0,dbl=false;for(var i=x.length-1;i>=0;i--){var n=+x.charAt(i);if(dbl){n*=2;if(n>9)n-=9;}sum+=n;dbl=!dbl;}return sum%10===0;}
+  for(var i=0;i+15<=d.length;i++){var c=d.substr(i,15);if(luhn(c))return c;}
+  if(d.length===15)return d;
+  if(d.length===16)return d.substr(0,15);
+  return null;
+}
 function imeiValid(v){return /^[0-9]{14,16}$/.test(v);}
 function imeiInvalidText(){return imeiMsg('رقم تعريف الجهاز لازم يكون من ١٤ لـ١٦ رقم، من غير حروف أو رموز.','The device number must be 14 to 16 digits, with no letters or symbols.');}
 function imeiScanButton(){return '<button type="button" class="mini imei-btn" data-act="imei-camera">'+imeiMsg('اقرأ بالكاميرا','Scan with camera')+'</button>';}
@@ -3762,24 +3772,41 @@ function imeiOpen(form,button){
   function unavailable(){st.notice.textContent=imeiMsg('الكاميرا مش متاحة. اكتب الرقم بإيدك أو اسمح للبرنامج يستخدم الكاميرا من إعدادات المتصفح.','Camera unavailable. Type the number, or allow camera access in your browser settings.');}
   if(imeiCameraDenied||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof StockScanDecoder==='undefined'){unavailable();return;}
   st.notice.textContent=imeiMsg('لحظة، بنفتح الكاميرا…','Opening the camera…');
-  st.giveUp=setTimeout(function(){ if(imeiScan===st){ imeiStop(false); toast(imeiMsg('مقدرتش أقرا، اكتبه بإيدك','Could not read it — type it manually')); } },9000);
   var canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+  function tryDecode(w,h){
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    ctx.drawImage(st.video,0,0,w,h);
+    return StockScanDecoder.decode(ctx.getImageData(0,0,w,h).data,w,h);
+  }
   function frame(){
     if(imeiScan!==st||st.manual)return;
     if(st.video.readyState>=2&&st.video.videoWidth){
-      var vw=st.video.videoWidth,vh=st.video.videoHeight, scale=Math.min(1,720/Math.max(vw,vh)),w=Math.max(1,Math.round(vw*scale)),h=Math.max(1,Math.round(vh*scale));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-      try{ctx.drawImage(st.video,0,0,w,h);var value=StockScanDecoder.decode(ctx.getImageData(0,0,w,h).data,w,h);
-        if(value!==null&&(value!==st.last||Date.now()-st.lastAt>2200)){st.last=value;st.lastAt=Date.now();imeiUse(st,value);}
+      var vw=st.video.videoWidth,vh=st.video.videoHeight,long=Math.max(vw,vh),got=null,junk=null;
+      var cap=1600,sc=long>cap?cap/long:1;
+      try{var v1=tryDecode(Math.max(1,Math.round(vw*sc)),Math.max(1,Math.round(vh*sc)));
+        if(v1){var c1=imeiCand(v1);if(c1)got=c1;else junk=v1;}
       }catch(_){ }
+      if(!got&&long>900){
+        try{var sc2=900/long,v2=tryDecode(Math.max(1,Math.round(vw*sc2)),Math.max(1,Math.round(vh*sc2)));
+          if(v2){var c2=imeiCand(v2);if(c2)got=c2;else if(!junk)junk=v2;}
+        }catch(_){ }
+      }
+      if(got){imeiUse(st,got);return;}
+      if(junk){st.junk=(st.junk||0)+1;if(st.junk>=3&&!st.warned){st.warned=true;st.notice.textContent=imeiMsg('شايف كود، بس مش رقم جهاز. قرّب على الباركود اللي جنب الرقم.','I see a code, but it is not a device number. Move closer to the barcode beside the number.');}}
     }
-    if(imeiScan===st&&!st.manual)st.timer=setTimeout(frame,150);
+    if(imeiScan===st&&!st.manual)st.timer=setTimeout(frame,180);
   }
   navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(function(stream){
     if(imeiScan!==st||st.manual){stream.getTracks().forEach(function(t){t.stop();});return;}
     st.stream=stream;st.video.srcObject=stream;
     stream.getVideoTracks().forEach(function(t){t.addEventListener('ended',function(){if(imeiScan===st&&!st.manual)unavailable();});});
-    return Promise.resolve(st.video.play()).then(function(){if(imeiScan!==st||st.manual)return;st.notice.textContent=imeiMsg('وجّه الكاميرا على الكود جنب الرقم.','Point the camera at the code beside the number.');frame();});
+    return Promise.resolve(st.video.play()).then(function(){
+      if(imeiScan!==st||st.manual)return;
+      st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
+      st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
+      st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},20000);
+      frame();
+    });
   }).catch(function(err){if(err&&(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'))imeiCameraDenied=true;if(imeiScan===st&&!st.manual){if(st.stream){st.stream.getTracks().forEach(function(t){t.stop();});st.stream=null;}unavailable();}});
 }
 window.addEventListener('pagehide',function(){imeiStop(false);});
