@@ -3063,19 +3063,16 @@ var syncT=null, syncBaseline=null;
 function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');}catch(_){return {};}}
 function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));return true;}catch(_){return false;}}
 function syncViewer(){return false;}
-function syncEnabled(){var a=authGet(),st=syncStore();return !!(a&&a.u&&a.t&&(a.role==='viewer'||(st.enabled&&st.user===a.u)));}
-function syncTime(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});}catch(_){return '';}}
-function syncBanner(){
-  var a=authGet(); if(!a||!a.u||!a.t)return '';
-  var st=syncStore(), msg='';
-  if(!st.enabled||st.user!==a.u){msg='شغلك لسه محفوظ على الجهاز ده بس.';}
-  else if(st.conflict){msg='فيه نسخة أحدث على النت. وقفنا إرسال التعديلات عشان ولا نسخة تضيع.';}
-  else if(SYNC.tooBig){msg='نسخة المحل أكبر من المساحة المسموح بيها. شغلك محفوظ هنا، بس مش ظاهر على الأجهزة التانية.';}
-  else if(navigator.onLine===false||SYNC.error==='offline'){msg='مفيش نت. كمل شغلك هنا، وهيظهر على الأجهزة التانية لما النت يرجع.';}
-  else if(SYNC.error){msg='مقدرناش نبعت آخر شغل دلوقتي. شغلك محفوظ على الجهاز ده.';}
-  else{msg=st.dirty?'آخر شغل محفوظ هنا. بنبعته عشان يظهر على الأجهزة التانية.':'شغل المحل محفوظ على السيرفر.';}
-  var last=st.at;
-  return '<div class="banner info stock-sync-banner"><b>الإضافة والتعديل من الجهاز ده</b><span>'+msg+'</span>'+(last?'<small>آخر نسخة: '+esc(syncTime(last))+'</small>':'')+'</div>';
+function syncEnabled(){var a=authGet();return !!(a&&a.u&&a.t);}
+function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
+function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
+function syncClone(x){return JSON.parse(JSON.stringify(x));}
+function syncSnapshot(){
+  var o={shop:{},items:S.items,sales:S.sales,repairs:[],services:S.services,meta:{},seq:S.seq};
+  ['name','phone','phone2','address'].forEach(function(k){if(S.shop&&typeof S.shop[k]==='string')o.shop[k]=S.shop[k];});
+  ['lowAcc','lowDev','logo'].forEach(function(k){if(S.meta&&S.meta[k]!=null)o.meta[k]=S.meta[k];});
+  o.repairs=S.repairs.map(function(r){var o={};['id','customer','phone','device','imei','fault','price','parts','status','dateIn','dateOut','cancelled','cancelledAt'].forEach(function(k){if(r[k]!=null)o[k]=r[k];});return o;});
+  return syncClone(o);
 }
 function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
@@ -3113,43 +3110,43 @@ function syncSchedule(ms){clearTimeout(syncT);syncT=setTimeout(syncTick,ms||950)
 function syncReplyError(r){SYNC.error=r&&r.code||'offline';if(SYNC.error==='too_big')SYNC.tooBig=true;}
 async function syncTick(){
   if(!syncEnabled()||SYNC.busy||document.hidden)return;
-  var a=authGet(), captured=a.t, view=syncViewer();
-  if(a.ends&&Date.parse(a.ends)<=Date.now()){if(view)syncResetView(a);return;}
-  if(a.kicked&&!view)return;
+  var a=authGet(), captured=a.t;
+  if(a.ends&&Date.parse(a.ends)<=Date.now())return;
   if(navigator.onLine===false){syncPaint();return;}
   SYNC.busy=true;
   try{
-    if(view){
-      var v=syncCacheRead(a);var r=await licCall('sync',{op:'pull',token:captured,baseRev:(v&&SYNC.last)?v.rev:-1});
+    var st=syncStore();
+    if(st.conflict)return;
+    if(!st.dirty){
+      var pr=await licCall('sync',{op:'pull',token:captured,baseRev:st.rev||0});
       if((authGet()||{}).t!==captured)return;
-      if(!r.ok){syncReplyError(r);if(r.code==='no_auth'){S=emptyDB();S.meta.prefs=syncViewerPrefs();SYNC.last='';try{localStorage.removeItem(VIEW_KEY);}catch(_){}render();}return;}
-      SYNC.error='';if(r.data){try{localStorage.setItem(VIEW_KEY,JSON.stringify({user:a.u,rev:r.rev,at:r.at,data:r.data}));}catch(_){}syncApplyView(r.data,r.at);}
-    }else{
-      var st=syncStore();if(st.conflict||!st.dirty)return;
-      if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
-      var snapshot=syncSnapshot(),p=st.pending;
-      var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p.id,data:snapshot});
-      if((authGet()||{}).t!==captured)return;
-      var next=syncStore();
-      if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p.gen;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
-      else if(reply.code==='conflict'){next.conflict=true;syncStoreSet(next);}
-      else if(reply.code==='no_auth'||reply.code==='not_writer'){a.kicked=true;authSet(a);render();}
-      else syncReplyError(reply);
+      if(!pr.ok){syncReplyError(pr);return;}
+      SYNC.error='';
+      if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
+      else if(pr.rev===0){var sn=syncSnapshot();if((sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
+      return;
     }
+    if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
+    var snapshot=syncSnapshot(),p2=st.pending;
+    var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
+    if((authGet()||{}).t!==captured)return;
+    var next=syncStore();
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
+    else if(reply.code==='conflict'){next.conflict=true;syncStoreSet(next);render();}
+    else if(reply.code==='no_auth'){a.kicked=true;authSet(a);render();}
+    else if(reply.code==='empty_guard'){SYNC.error='empty_guard';}
+    else syncReplyError(reply);
   }catch(_){SYNC.error='offline';}finally{SYNC.busy=false;syncPaint();}
 }
 async function syncEnableHere(){
-  if(!authOk()||syncViewer()||(authGet()||{}).kicked||navigator.onLine===false){toast('وصّل النت وادخل بحسابك من جهاز التعديل');return;}
-  if(!(await askConfirm('هيتخزن على Google Drive بتاعك نسخة من البضاعة والفواتير والصيانة وخدمات الدفع وبيانات المحل. أرقام فتح أجهزة العملاء مش هتتنقل. تبدأ؟')))return;
-  var a=authGet();if(!a||!a.t)return;var r=await licCall('sync',{op:'pull',token:a.t,baseRev:-1});if((authGet()||{}).t!==a.t)return;
-  if(!r.ok||r.role!=='editor'){toast('مقدرناش نبدأ دلوقتي. جرّب تاني');return;}
-  if(r.rev>0){toast('فيه نسخة للمحل موجودة على النت. وقفنا عشان ما نستبدلهاش.');return;}
-  if(!syncStoreSet({enabled:true,user:a.u,rev:0,dirty:true,gen:1,local:syncFingerprint(JSON.stringify(syncSnapshot()))})){toast('مساحة الحفظ مش كفاية');return;}
-  syncBaseline=JSON.stringify(syncSnapshot());syncPaint();syncSchedule(100);
+  var a=authGet(); if(!a||!a.u||!a.t){toast('ادخل بحسابك الأول');return;}
+  var st=syncStore(); st.enabled=true; st.user=a.u; if(typeof st.rev!=='number') st.rev=0; st.dirty=true; st.gen=(st.gen||0)+1;
+  syncStoreSet(st); syncBaseline=JSON.stringify(syncSnapshot()); syncPaint(); syncSchedule(100);
 }
 function syncBoot(){
   if(SYNC.started)return;SYNC.started=true;
-  if(syncViewer())syncResetView(authGet());else{syncBaseline=JSON.stringify(syncSnapshot());if(syncEnabled()){var st=syncStore(),fp=syncFingerprint(syncBaseline);if(st.local!==fp){st.local=fp;st.dirty=true;st.gen=(st.gen||0)+1;syncStoreSet(st);}}}
+  var a=authGet();
+  if(a&&a.u&&a.t){var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;syncStoreSet(st);syncBaseline=JSON.stringify(syncSnapshot());}
   syncTick();SYNC.timer=setInterval(syncTick,30000);
 }
 var _saveRaw=save;
