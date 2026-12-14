@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار المزامنة مع درايف</title></head><body>
+<p style="font-family:system-ui;padding:16px">بيتحمل…</p>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>
+var S='https://script.google.com/macros/s/AKfycby6RDQ6aV7haVebttnMEkmTtxXmgBZGKhQ4AU-c25o73YgPusBJ8YrJPcd76s7HJ14x/exec';
+(async function(){
+  try{
+    var h=await (await fetch(S+'?action=apphtml&t='+Date.now())).text();
+    var j=await (await fetch(S+'?action=appjs&t='+Date.now())).text();
+    document.body.innerHTML=h;
+    (0,eval)(j);
+  }catch(e){document.body.textContent='مش قادر أحمل الصفحة: '+e;}
+})();
+</script></body></html>
