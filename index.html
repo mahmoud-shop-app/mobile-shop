@@ -3704,7 +3704,7 @@ function imeiInvalidText(){return imeiMsg('رقم تعريف الجهاز لاز
 function imeiScanButton(){return '<button type="button" class="mini imei-btn" data-act="imei-camera">'+imeiMsg('اقرأ بالكاميرا','Scan with camera')+'</button>';}
 function imeiStop(focus){
   var st=imeiScan;if(!st)return;
-  imeiScan=null;clearTimeout(st.timer);clearTimeout(st.giveUp);if(st.stream)st.stream.getTracks().forEach(function(t){t.stop();});
+  imeiScan=null;clearTimeout(st.timer);clearTimeout(st.giveUp);clearTimeout(st.hint);clearTimeout(st.ocrTimer);if(st.stream)st.stream.getTracks().forEach(function(t){t.stop();});
   if(st.video){st.video.pause();st.video.srcObject=null;}st.root.remove();
   if(focus&&st.returnTo&&st.returnTo.isConnected)st.returnTo.focus();
 }
@@ -3740,6 +3740,92 @@ function imeiUse(st,value){
   if(error){st.notice.textContent=error;return;}
   imeiStop(true);toast(st.form.id==='saleForm'?imeiMsg('اتحدد الجهاز. راجع البيع قبل الحفظ.','Device selected. Review the sale before saving.'):imeiMsg('رقم الجهاز اتكتب.','Device number filled in.'));
 }
+/* ---- قراءة ستيكر الجهاز: الباركود بيدي الرقم، والكلام المطبوع بيدي الماركة والموديل والسعة واللون ---- */
+var OCR={p:null,busy:false,tried:false,
+  base:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/',
+  core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',
+  lang:'https://tessdata.projectnaptha.com/4.0.0/'};
+function ocrPrefetch(){
+  try{
+    if(!('caches' in window)||localStorage.getItem('ms_ocr_cached')==='1')return;
+    caches.open('ms-ocr-v1').then(function(c){
+      return c.addAll([OCR.base+'tesseract.min.js',OCR.base+'worker.min.js',OCR.core+'tesseract-core-simd.wasm.js',OCR.lang+'eng.traineddata.gz']);
+    }).then(function(){localStorage.setItem('ms_ocr_cached','1');}).catch(function(){});
+  }catch(_){ }
+}
+function ocrLoad(){
+  if(OCR.p)return OCR.p;
+  OCR.tried=true;
+  OCR.p=new Promise(function(res,rej){
+    function boot(){
+      if(typeof Tesseract==='undefined'){rej(new Error('no lib'));return;}
+      Tesseract.createWorker('eng',1,{workerPath:OCR.base+'worker.min.js',corePath:OCR.core,langPath:OCR.lang,workerBlobURL:true}).then(res,rej);
+    }
+    if(typeof Tesseract!=='undefined'){boot();return;}
+    var s=document.createElement('script');s.src=OCR.base+'tesseract.min.js';s.async=true;
+    s.onload=boot;s.onerror=function(){rej(new Error('load fail'));};document.head.appendChild(s);
+  });
+  return OCR.p;
+}
+var OCR_BRANDS=['vivo','samsung','xiaomi','redmi','poco','oppo','realme','infinix','tecno','itel','honor','huawei','nokia','apple','iphone','oneplus','motorola','lenovo','google','nothing'];
+function labelFields(text){
+  var t=String(text||'').replace(/\|/g,' ');
+  var out={};
+  function g(re){var m=t.match(re);return m?String(m[1]).replace(/\s+/g,' ').trim():'';}
+  var imei=imeiCand(t)||g(/IMEI\s*1?\s*[:.]?\s*([0-9]{15})/i);
+  var model=g(/Model\s*[:.]?\s*([A-Za-z0-9][A-Za-z0-9\-]{2,})/i);
+  var ram=g(/RAM\s*[:.]?\s*([0-9]{1,3})\s*G/i);
+  var rom=g(/ROM\s*[:.]?\s*([0-9]{1,4})\s*(?:G|T)/i);
+  var romU=/ROM\s*[:.]?\s*[0-9]{1,4}\s*T/i.test(t)?'TB':'GB';
+  var color=g(/Colou?r\s*[:.]?\s*([A-Za-z][A-Za-z ]{2,18})/i);
+  var sn=g(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9]{10,20})/i);
+  var brand='';
+  var low=t.toLowerCase();
+  for(var i=0;i<OCR_BRANDS.length;i++){var b=OCR_BRANDS[i];if(new RegExp('\\b'+b+'\\b').test(low)){brand=b;break;}}
+  if(!brand&&/^[a-z]{3,10}$/i.test((t.trim().split('\n')[0]||'').trim()))brand=(t.trim().split('\n')[0]||'').trim().toLowerCase();
+  out.imei=imei||'';out.model=model||'';out.ram=ram||'';out.rom=rom||'';out.romU=romU;
+  out.color=color?color.replace(/[^A-Za-z ]/g,'').trim():'';out.sn=sn||'';out.brand=brand||'';
+  return out;
+}
+function ocrFill(st,text){
+  var f=labelFields(text),form=st.form,filled=0;
+  function put(name,val){
+    if(!val)return;var el=form.querySelector('[name="'+name+'"]');
+    if(!el||el.value)return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));filled++;
+  }
+  put('brand',f.brand);
+  put('storage',f.rom?f.rom+f.romU:'');
+  put('color',f.color);
+  if(f.model)put('name',(f.brand?f.brand+' ':'')+f.model);
+  put('imei',f.imei);
+  return {filled:filled,f:f};
+}
+function ocrTick(st){
+  if(imeiScan!==st||st.manual)return;
+  function again(ms){if(imeiScan===st&&!st.manual)st.ocrTimer=setTimeout(function(){ocrTick(st);},ms);}
+  if(!st.video.videoWidth){again(900);return;}
+  if(!OCR.p&&!OCR.tried){st.notice.textContent=imeiMsg('بنجهز قراءة الكلام… أول مرة بس وبعدها بتتخزن.','Preparing text reading… first time only, then it is cached.');}
+  ocrLoad().then(function(w){
+    if(imeiScan!==st||st.manual)return;
+    if(OCR.busy){again(900);return;}
+    OCR.busy=true;
+    var vw=st.video.videoWidth,vh=st.video.videoHeight,sc=Math.min(1,1400/Math.max(vw,vh));
+    var c2=document.createElement('canvas');c2.width=Math.round(vw*sc);c2.height=Math.round(vh*sc);
+    c2.getContext('2d').drawImage(st.video,0,0,c2.width,c2.height);
+    return w.recognize(c2).then(function(r){
+      OCR.busy=false;
+      if(imeiScan!==st||st.manual)return;
+      var res=ocrFill(st,r&&r.data?r.data.text:'');
+      var im=st.form.querySelector('[name="imei"]');
+      if(res.filled){st.notice.textContent=imeiMsg('قرأت الستيكر — راجع الخانات واحفظ.','Label read — check the fields and save.');}
+      if(res.filled&&im&&im.value){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
+    }).catch(function(){OCR.busy=false;});
+  }).catch(function(){
+    OCR.busy=false;
+    st.notice.textContent=imeiMsg('قراءة الكلام مش متاحة دلوقتي — الباركود شغال، واكتب الباقي بإيدك.','Text reading is unavailable right now — the barcode still works, type the rest.');
+  });
+  again(1800);
+}
 function imeiOpen(form,button){
   if(imeiScan||!form)return;
   var root=document.createElement('div');root.id='imeiScan';root.className='imei-overlay';
@@ -3752,6 +3838,7 @@ function imeiOpen(form,button){
     (isSale?'<div class="imei-manual" hidden><label for="imeiManual">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="imeiManual" inputmode="numeric" autocomplete="off" dir="ltr"><button type="button" class="btn primary" data-imei="use">'+imeiMsg('اختار الجهاز','Select device')+'</button></div>':'')+
     '<button type="button" class="btn ghost" data-imei="manual">'+imeiMsg('اكتب الرقم بإيدك','Type the number instead')+'</button></div>';
   document.body.appendChild(root);
+  ocrPrefetch();
   var st={root:root,form:form,returnTo:button,video:root.querySelector('video'),notice:root.querySelector('.imei-msg'),last:null,lastAt:0};imeiScan=st;
   st.video.muted=true;st.video.setAttribute('playsinline','');root.querySelector('[data-imei="close"]').focus();
   function manual(){
@@ -3805,7 +3892,7 @@ function imeiOpen(form,button){
       st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
       st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
       st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},20000);
-      frame();
+      frame();ocrTick(st);
     });
   }).catch(function(err){if(err&&(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'))imeiCameraDenied=true;if(imeiScan===st&&!st.manual){if(st.stream){st.stream.getTracks().forEach(function(t){t.stop();});st.stream=null;}unavailable();}});
 }
