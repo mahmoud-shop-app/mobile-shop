@@ -3216,7 +3216,7 @@ function syncReplyError(r){
 }
 
 /* ==== DRIVE TRANSPORT (test build) ==== */
-var DRV={cid:'325792836553-pnnhn3s3i6mobgb2g2f0rtj7450t7u2i.apps.googleusercontent.com',
+window.__drvBuild=true;var DRV={cid:'325792836553-pnnhn3s3i6mobgb2g2f0rtj7450t7u2i.apps.googleusercontent.com',
  srv:'https://script.google.com/macros/s/AKfycby6RDQ6aV7haVebttnMEkmTtxXmgBZGKhQ4AU-c25o73YgPusBJ8YrJPcd76s7HJ14x/exec',
  scope:'https://www.googleapis.com/auth/drive.file',tok:null,last:''};
 DRV.dev=(function(){try{var k='drvdev';var v=localStorage.getItem(k);if(!v){v='dev-'+Math.random().toString(36).slice(2,8);localStorage.setItem(k,v);}return v;}catch(e){return 'dev-x';}})();
@@ -4262,7 +4262,7 @@ if(bootBroken)brokenDataSheet();
     try{
       var meta=(S&&S.meta)||{}, hasData=!!(S&&((S.sales&&S.sales.length)||(S.items&&S.items.length)||(S.repairs&&S.repairs.length)));
       var bd=daysSince(meta.lastBackupAt);
-      if(!window.DRV){ if(hasData&&bd<0) out.push({k:'backup',t:t.backupNever}); else if(bd>=7) out.push({k:'backup',t:t.backupDays(bd)}); }
+      if(!window.__drvBuild){ if(hasData&&bd<0) out.push({k:'backup',t:t.backupNever}); else if(bd>=7) out.push({k:'backup',t:t.backupDays(bd)}); }
     }catch(e){}
     try{
       if(S&&S.repairs){
