@@ -2705,7 +2705,7 @@ function licenceCheckRows(a){
 }
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
-  var state=syncViewer()?'<b style="color:var(--ok)">عرض بس</b>':(L.ok?'<b style="color:var(--ok)">شغّال</b>'
+  var state=syncViewer()?'<b style="color:var(--ok)">قراءة</b>':(L.ok?'<b style="color:var(--ok)">شغّال</b>'
     :(L.kicked?'<b style="color:var(--bad)">التعديل على جهاز تاني، هنا للعرض</b>'
     :(authOk()?'<b style="color:var(--bad)">'+(L.expired?'الترخيص انتهى':'وصّل النت عشان تكمل')+'</b>'
     :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+arNum(L.days)+' يوم في التجربة</b>'))));
@@ -2978,7 +2978,7 @@ var LIC_ERR={
   weak:'كلمة السر قصيرة. اكتب ٦ حروف أو أرقام على الأقل.',
   too_many:'محاولات كتير غلط، استنى شوية وجرب تاني',
   disabled:'الحساب متوقف، كلم المالك',
-  kicked:'التعديل على جهاز تاني. هنا للعرض بس',
+  kicked:'التعديل على جهاز تاني. هنا للقراءة',
   no_server:'البرنامج مش قادر يتأكد من الترخيص دلوقتي',
   lic_expired:'مدة الترخيص انتهت',
   offline:'مفيش نت. جرّب لما الشبكة ترجع',
@@ -3062,25 +3062,20 @@ var SYNC_KEY='mobile_shop_sync_v3', VIEW_KEY='mobile_shop_view_v3';
 var syncT=null, syncBaseline=null;
 function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');}catch(_){return {};}}
 function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));return true;}catch(_){return false;}}
-function syncViewer(){return false;}
+function syncViewer(){var a=authGet();return !!(a&&a.role==='viewer');}
 function syncEnabled(){var a=authGet(),st=syncStore();return !!(a&&a.u&&a.t&&(a.role==='viewer'||(st.enabled&&st.user===a.u)));}
 function syncTime(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'});}catch(_){return '';}}
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
-  var st=syncStore(), view=syncViewer(), title=view?'عرض بس على الجهاز ده':'الإضافة والتعديل من الجهاز ده', msg='';
-  if(a.kicked&&!view)return '<div class="banner info"><b>التعديل على جهاز تاني</b>تقدر تدخل هنا للعرض بس. ده مش هيقفّل الجهاز اللي بتشتغل عليه.<button type="button" class="mini" data-act="sync-view-login">ادخل للعرض</button></div>';
-  if(view){
-    if(a.ends&&Date.parse(a.ends)<=Date.now())return '<div class="banner warn"><b>مدة الترخيص انتهت</b>مش هنقدر نعرض بيانات المحل لحد ما الترخيص يتجدد.</div>';
-    msg=navigator.onLine===false||SYNC.error==='offline'?(SYNC.last?'مفيش نت. دي آخر نسخة وصلت للجهاز.':'مفيش نت، ولسه نسخة المحل ما وصلتش للجهاز.'):SYNC.error==='no_auth'?'ادخل للعرض تاني عشان تشوف آخر شغل.':SYNC.error?'مقدرناش نجيب آخر شغل دلوقتي.':SYNC.last?'أي إضافة من جهاز التعديل هتظهر هنا لما النسخة تتحدّث.':'مستنيين أول نسخة من جهاز التعديل.';
-  }else if(!st.enabled||st.user!==a.u){
-    msg='شغلك لسه محفوظ على الجهاز ده بس.';
-  }else if(st.conflict){msg='فيه نسخة أحدث على النت. وقفنا إرسال التعديلات عشان ولا نسخة تضيع. نزّل نسخة من شغلك قبل أي تغيير.';}
+  var st=syncStore(), msg='';
+  if(!st.enabled||st.user!==a.u){msg='شغلك لسه محفوظ على الجهاز ده بس.';}
+  else if(st.conflict){msg='فيه نسخة أحدث على النت. وقفنا إرسال التعديلات عشان ولا نسخة تضيع.';}
   else if(SYNC.tooBig){msg='نسخة المحل أكبر من المساحة المسموح بيها. شغلك محفوظ هنا، بس مش ظاهر على الأجهزة التانية.';}
   else if(navigator.onLine===false||SYNC.error==='offline'){msg='مفيش نت. كمل شغلك هنا، وهيظهر على الأجهزة التانية لما النت يرجع.';}
   else if(SYNC.error){msg='مقدرناش نبعت آخر شغل دلوقتي. شغلك محفوظ على الجهاز ده.';}
-  else{msg=st.dirty?'آخر شغل محفوظ هنا. بنبعته عشان يظهر على الأجهزة التانية.':'شغل المحل بيتحدّث على الأجهزة التانية للعرض.';}
-  var last=view?SYNC.last:st.at;
-  return '<div class="banner info stock-sync-banner"><b>'+title+'</b><span>'+msg+'</span>'+(last?'<small>آخر نسخة: '+esc(syncTime(last))+'</small>':'')+(!view&&!syncEnabled()?'<button class="mini" type="button" data-act="sync-enable">خلّي شغلي يظهر على الأجهزة التانية</button>':'')+(view&&SYNC.error==='no_auth'?'<button class="mini" type="button" data-act="sync-view-login">ادخل للعرض</button>':'')+'</div>';
+  else{msg=st.dirty?'آخر شغل محفوظ هنا. بنبعته عشان يظهر على الأجهزة التانية.':'شغل المحل محفوظ على السيرفر.';}
+  var last=st.at;
+  return '<div class="banner info stock-sync-banner"><b>الإضافة والتعديل من الجهاز ده</b><span>'+msg+'</span>'+(last?'<small>آخر نسخة: '+esc(syncTime(last))+'</small>':'')+'</div>';
 }
 function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
@@ -3101,7 +3096,7 @@ function syncApplyView(data,at){
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
   var list=repair?[['العميل',x.customer],['رقم الموبايل',x.phone],['العطل',x.fault],['رقم تعريف الجهاز',x.imei],['السعر',moneyShown()?egp(x.price):'•••••']]:[['الكمية',x.qty],['رقم تعريف الجهاز',x.imei],['سعر البيع',moneyShown()?egp(x.sell):'•••••']];
-  openSheet('<div class="sheet-head"><div class="sheet-title">'+esc(repair?x.device:itemLabel(x))+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div><div class="sheet-body"><p>عرض بس</p>'+list.filter(function(v){return v[1]!==null&&v[1]!==undefined&&v[1]!=='';}).map(function(v){return '<div class="licrow"><span>'+esc(v[0])+'</span><b>'+esc(v[1])+'</b></div>';}).join('')+'</div>');
+  openSheet('<div class="sheet-head"><div class="sheet-title">'+esc(repair?x.device:itemLabel(x))+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div><div class="sheet-body"><p>قراءة</p>'+list.filter(function(v){return v[1]!==null&&v[1]!==undefined&&v[1]!=='';}).map(function(v){return '<div class="licrow"><span>'+esc(v[0])+'</span><b>'+esc(v[1])+'</b></div>';}).join('')+'</div>');
 }
 function syncViewerPrefs(){try{return JSON.parse(localStorage.getItem('mobile_shop_view_prefs')||'{}');}catch(_){return {};}}
 function syncResetView(a){
@@ -3204,7 +3199,7 @@ function licState(){
 }
 function canWrite(){var L=licState();return !syncViewer()&&(L.ok||!L.locked);}
 function needLic(){
-  if(syncViewer()){toast('الجهاز ده للعرض بس. ضيف أو عدّل من الجهاز التاني.');return false;}
+  if(syncViewer()){toast('الجهاز ده للقراءة. ضيف أو عدّل من الجهاز التاني.');return false;}
   if(canWrite()){
     return true;
   }
@@ -3490,7 +3485,7 @@ document.addEventListener('click',async function(e){
   if(act==='patt-clear'){ var clr=document.getElementById('lockCodeInp'); if(clr)clr.value=''; pattDraw(); return; }
   var guarded={ 'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'cancel-repair':1,'del-svc':1,'void-sale':1,'sale-return':1 };
   var viewBlocked={'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'cancel-repair':1,'del-svc':1,'void-sale':1,'sale-return':1,'item-restock':1,'import':1,'wipe':1,'reseed':1,'broken-fresh':1,'logo-up':1,'logo-del':1,'drive-backup':1,'export':1,'lic-activate':1,'lic-login':1};
-  if(syncViewer()&&viewBlocked[act]){toast('الجهاز ده للعرض بس.');return;}
+  if(syncViewer()&&viewBlocked[act]){toast('الجهاز ده للقراءة.');return;}
   if(guarded[act]&&!needLic())return;
   if(act==='close-sheet')tryCloseSheet();
   else if(act==='copy-dev')copyDeviceId();
@@ -3717,7 +3712,7 @@ document.addEventListener('submit',async function(e){
     }
     return;
   }
-  if(syncViewer()&&f.id!=='loginForm'){toast('الجهاز ده للعرض بس.');return;}
+  if(syncViewer()&&f.id!=='loginForm'){toast('الجهاز ده للقراءة.');return;}
   var d=new FormData(f);
 
   if(f.id==='itemForm'){
