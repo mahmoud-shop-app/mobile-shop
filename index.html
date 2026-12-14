@@ -1079,6 +1079,7 @@ function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
 }
 
+try{ var _au=authGet(); if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base) localStorage.setItem(KEY,_base); } } }catch(e){}
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
 else { S=_boot.data; if(!S||!S.items){ var _au0=authGet(); if(_au0&&_au0.u&&_au0.t){ S=emptyDB(); } else { S=seed(); } save(); } }
@@ -3006,7 +3007,7 @@ function licCall(action,payload){
     if(!LIC_API){ res({ok:false,code:'no_server'}); return; }
     var body=JSON.stringify({action:action,dev:deviceId(),plat:devicePlatform(),app:'stock',v:2,payload:payload||{}});
     var ctrl=window.AbortController?new AbortController():null;
-    var tmo=setTimeout(function(){ if(ctrl){try{ctrl.abort();}catch(e){}} },15000);
+    var tmo=setTimeout(function(){ if(ctrl){try{ctrl.abort();}catch(e){}} },40000);
     var opt={method:'POST',body:body,headers:{'Content-Type':'text/plain;charset=utf-8'}};
     if(ctrl)opt.signal=ctrl.signal;
     fetch(LIC_API,opt).then(function(r){ return r.text(); }).then(function(txt){
@@ -3076,7 +3077,8 @@ function syncTime(s){try{var d=new Date(s);if(isNaN(d.getTime()))return '';var h
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
   var st=syncStore(), msg='', cls='';
-  if(st.conflict){msg='فيه نسخة أحدث على السيرفر. اقفل البرنامج وافتحه تاني عشان تاخد آخر نسخة.';cls='bad';}
+  if(st.notice){msg=st.notice;cls='warn';}
+  else if(st.conflict){msg='فيه نسخة أحدث على السيرفر. اقفل البرنامج وافتحه تاني عشان تاخد آخر نسخة.';cls='bad';}
   else if(st.dirty){msg='فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.';cls='warn';}
   else if(st.at){msg='آخر نسخة على السيرفر: '+syncTime(st.at)+'.';}
   if(!msg)return '';
@@ -3102,7 +3104,7 @@ function syncApplyView(data,at){
   if(!data.meta)data.meta={};
   try{ var _a0=authGet(); if(_a0&&_a0.u) localStorage.setItem('mobile_shop_owner',_a0.u); }catch(e){}
   var localPrefs=syncViewerPrefs(); S=syncClone(data);S.meta=S.meta||{};S.meta.prefs=localPrefs;
-  S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';render();
+  S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}render();
 }
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
@@ -3114,8 +3116,32 @@ function syncResetView(a){
   var v=syncCacheRead(a); S=emptyDB();S.meta.prefs=syncViewerPrefs();
   if(v&&!(a.ends&&Date.parse(a.ends)<=Date.now()))syncApplyView(v.data,v.at);else render();
 }
+function syncMerge(base, local, remote){
+  function mapOf(o){ var m={}; ((o&&o.items)||[]).forEach(function(i){ m[i.id]=i; }); return m; }
+  var b=mapOf(base), l=mapOf(local), r=mapOf(remote), ids={}, out=[];
+  Object.keys(l).forEach(function(id){ ids[id]=1; });
+  Object.keys(r).forEach(function(id){ ids[id]=1; });
+  Object.keys(ids).forEach(function(id){
+    var bi=b[id], li=l[id], ri=r[id];
+    var bs=bi?JSON.stringify(bi):'', ls=li?JSON.stringify(li):'', rs=ri?JSON.stringify(ri):'';
+    var pick=null;
+    if(ls===rs){ pick=li||ri; }
+    else if(ls===bs){ pick=ri; }
+    else if(rs===bs){ pick=li; }
+    else { var lt=(li&&li._upd)||0, rt=(ri&&ri._upd)||0; pick=(lt>=rt)?li:ri; }
+    if(pick) out.push(pick);
+  });
+  return out;
+}
+function syncStampItems(){
+  var st=syncStore(), base=st.base; if(!base||!base.items)return;
+  var bmap={}; (base.items||[]).forEach(function(i){ bmap[i.id]=JSON.stringify(i); });
+  var now=Date.now();
+  S.items.forEach(function(i){ if(bmap[i.id]!==JSON.stringify(i)) i._upd=now; });
+}
 function syncMarkDirty(){
   if(!syncEnabled()||syncViewer())return;
+  try{ syncStampItems(); }catch(e){}
   var s=syncStore(), cur=JSON.stringify(syncSnapshot());if(cur===syncBaseline)return;
   syncBaseline=cur;s.local=syncFingerprint(cur);s.dirty=true;s.gen=(s.gen||0)+1;if(!syncStoreSet(s))SYNC.error='storage';
   syncPaint();syncSchedule(950);
@@ -3136,7 +3162,7 @@ async function syncTick(){
       if((authGet()||{}).t!==captured)return;
       if(!pr.ok){if(pr.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');return;}syncReplyError(pr);return;}
       SYNC.error='';
-      if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
+      if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;delete n0.notice;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
       else if(pr.rev===0){if(S&&S.seeded){var _kn=(S.shop&&S.shop.name&&S.shop.name!=='موبايلات النور')?S.shop.name:'';S=emptyDB();if(_kn)S.shop.name=_kn;save();}var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
       return;
     }
@@ -3145,8 +3171,23 @@ async function syncTick(){
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
     var next=syncStore();
-    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
-    else if(reply.code==='conflict'){next.conflict=true;syncStoreSet(next);render();}
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
+    else if(reply.code==='conflict'){
+      var prc=await licCall('sync',{op:'pull',token:captured,baseRev:-1});
+      if((authGet()||{}).t!==captured)return;
+      if(prc&&prc.ok&&prc.data){
+        var mine=syncSnapshot();
+        S.items=syncMerge(next.base, mine, prc.data);
+        if(prc.data.sales)S.sales=prc.data.sales; if(prc.data.repairs)S.repairs=prc.data.repairs;
+        if(prc.data.services)S.services=prc.data.services; if(prc.data.shop)S.shop=prc.data.shop;
+        if(prc.data.seq)S.seq=prc.data.seq;
+        try{ _saveRaw(); }catch(e){}
+        var n2=syncStore(); n2.rev=prc.rev; n2.at=prc.at||''; n2.base=prc.data; n2.conflict=false; n2.dirty=true;
+        n2.gen=(n2.gen||0)+1; delete n2.pending;
+        n2.notice='فيه تعديل تاني من جهاز مختلف اتحفظ. الأحدث وقتًا في كل صنف هو اللي كسب.';
+        syncStoreSet(n2); syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(500);
+      } else { next.conflict=true; syncStoreSet(next); render(); }
+    }
     else if(reply.code==='no_auth'){authSet(null);render();toast('الحساب محتاج تسجيل دخول تاني');}
     else if(reply.code==='empty_guard'){SYNC.error='empty_guard';}
     else syncReplyError(reply);
@@ -3160,10 +3201,15 @@ async function syncEnableHere(){
 function resetForAccount(user, shopName){
   var prev='';
   try{ prev=localStorage.getItem('mobile_shop_owner')||''; }catch(e){}
+  var demo=!!(S&&S.seeded);
+  if(prev===user&&!demo)return false;
+  if(prev&&S&&!S.seeded&&KEY==='mobile_shop_v1::'+prev){ try{ localStorage.setItem('mobile_shop_v1::'+prev, JSON.stringify(S)); }catch(e){} }
   try{ localStorage.setItem('mobile_shop_owner', String(user||'')); }catch(e){}
-  if(!prev||prev===user)return false;
-  S=emptyDB();
-  if(shopName){S.shop=S.shop||{};S.shop.name=shopName;}
+  KEY='mobile_shop_v1::'+String(user||'');
+  var got=null;
+  try{ var raw=localStorage.getItem(KEY); if(raw) got=JSON.parse(raw); }catch(e){}
+  if(got&&got.items){ S=got; }
+  else { S=emptyDB(); if(shopName){S.shop=S.shop||{};S.shop.name=shopName;} }
   try{ if(typeof _saveRaw==='function')_saveRaw(); else save(); }catch(e){}
   try{ syncStoreSet({enabled:true,user:user,rev:0,dirty:false,gen:1}); }catch(e){}
   try{ syncBaseline=JSON.stringify(syncSnapshot()); }catch(e){}
@@ -3562,7 +3608,7 @@ document.addEventListener('click',async function(e){
     else DOOR.err=(rr2&&rr2.code==='send_failed')?'مقدرناش نبعت الكود. جرّب تاني بعد شوية.':'مش قادرين نبعت كود جديد دلوقتي.';
     render();return;
   }
-  else if(act==='door-mode'){DOOR.err='';DOOR.info='';DOOR.mode=t.getAttribute('data-m')||'start';render();}
+  else if(act==='door-mode'){DOOR.err='';DOOR.info='';DOOR.vals=null;DOOR.mode=t.getAttribute('data-m')||'start';render();}
   else if(act==='door-activate')licActivateSheet();
   else if(act==='sync-enable')syncEnableHere();
   else if(act==='sync-view-login')licLoginSheet(true);
@@ -3576,7 +3622,7 @@ document.addEventListener('click',async function(e){
   else if(act==='lic-logout'){
     if(!(await askConfirm('هتسجل خروج من الحساب على الجهاز ده؟ بياناتك هتفضل زي ما هي، وتقدر تدخل تاني باسم المستخدم وكلمة السر.')))return;
     if(syncViewer()){var av=authGet();await licCall('sync',{op:'view_logout',token:av.t});localStorage.removeItem(VIEW_KEY);S=load().data||emptyDB();SYNC.last='';}
-    authSet(null); render(); toast('اتسجل خروج');
+    try{ KEY='mobile_shop_v1'; }catch(e){} authSet(null); render(); toast('اتسجل خروج');
   }
   else if(act==='svc-filter'){UI.svcFilter=t.getAttribute('data-f');render();}
   else if(act==='import'){var fi=document.getElementById('importFile'); if(fi)fi.click();}
