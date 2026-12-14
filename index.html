@@ -3848,7 +3848,7 @@ function ocrFrame(video){
   var vw=video.videoWidth,vh=video.videoHeight;
   var cw=Math.round(vw*0.62),ch=Math.round(vh*0.62);
   var sx=Math.round((vw-cw)/2),sy=Math.round((vh-ch)/2);
-  var sc=Math.min(1.8,1100/Math.max(cw,ch));
+  var sc=Math.min(3,1400/Math.max(cw,ch));
   var c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(cw*sc));c.height=Math.max(1,Math.round(ch*sc));
   var x=c.getContext('2d');
