@@ -1079,6 +1079,7 @@ function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
 }
 
+try{ var _au=authGet(); if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base) localStorage.setItem(KEY,_base); } } }catch(e){}
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
 else { S=_boot.data; if(!S||!S.items){ var _au0=authGet(); if(_au0&&_au0.u&&_au0.t){ S=emptyDB(); } else { S=seed(); } save(); } }
@@ -3006,7 +3007,7 @@ function licCall(action,payload){
     if(!LIC_API){ res({ok:false,code:'no_server'}); return; }
     var body=JSON.stringify({action:action,dev:deviceId(),plat:devicePlatform(),app:'stock',v:2,payload:payload||{}});
     var ctrl=window.AbortController?new AbortController():null;
-    var tmo=setTimeout(function(){ if(ctrl){try{ctrl.abort();}catch(e){}} },15000);
+    var tmo=setTimeout(function(){ if(ctrl){try{ctrl.abort();}catch(e){}} },40000);
     var opt={method:'POST',body:body,headers:{'Content-Type':'text/plain;charset=utf-8'}};
     if(ctrl)opt.signal=ctrl.signal;
     fetch(LIC_API,opt).then(function(r){ return r.text(); }).then(function(txt){
@@ -3103,7 +3104,7 @@ function syncApplyView(data,at){
   if(!data.meta)data.meta={};
   try{ var _a0=authGet(); if(_a0&&_a0.u) localStorage.setItem('mobile_shop_owner',_a0.u); }catch(e){}
   var localPrefs=syncViewerPrefs(); S=syncClone(data);S.meta=S.meta||{};S.meta.prefs=localPrefs;
-  S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';render();
+  S.repairs.forEach(function(r){r.lockType='none';r.lockCode='';});SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}render();
 }
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
@@ -3200,11 +3201,15 @@ async function syncEnableHere(){
 function resetForAccount(user, shopName){
   var prev='';
   try{ prev=localStorage.getItem('mobile_shop_owner')||''; }catch(e){}
-  try{ localStorage.setItem('mobile_shop_owner', String(user||'')); }catch(e){}
   var demo=!!(S&&S.seeded);
-  if(!demo&&(!prev||prev===user))return false;
-  S=emptyDB();
-  if(shopName){S.shop=S.shop||{};S.shop.name=shopName;}
+  if(prev===user&&!demo)return false;
+  if(prev){ try{ localStorage.setItem('mobile_shop_v1::'+prev, JSON.stringify(S)); }catch(e){} }
+  try{ localStorage.setItem('mobile_shop_owner', String(user||'')); }catch(e){}
+  KEY='mobile_shop_v1::'+String(user||'');
+  var got=null;
+  try{ var raw=localStorage.getItem(KEY); if(raw) got=JSON.parse(raw); }catch(e){}
+  if(got&&got.items){ S=got; }
+  else { S=emptyDB(); if(shopName){S.shop=S.shop||{};S.shop.name=shopName;} }
   try{ if(typeof _saveRaw==='function')_saveRaw(); else save(); }catch(e){}
   try{ syncStoreSet({enabled:true,user:user,rev:0,dirty:false,gen:1}); }catch(e){}
   try{ syncBaseline=JSON.stringify(syncSnapshot()); }catch(e){}
@@ -3603,7 +3608,7 @@ document.addEventListener('click',async function(e){
     else DOOR.err=(rr2&&rr2.code==='send_failed')?'مقدرناش نبعت الكود. جرّب تاني بعد شوية.':'مش قادرين نبعت كود جديد دلوقتي.';
     render();return;
   }
-  else if(act==='door-mode'){DOOR.err='';DOOR.info='';DOOR.mode=t.getAttribute('data-m')||'start';render();}
+  else if(act==='door-mode'){DOOR.err='';DOOR.info='';DOOR.vals=null;DOOR.mode=t.getAttribute('data-m')||'start';render();}
   else if(act==='door-activate')licActivateSheet();
   else if(act==='sync-enable')syncEnableHere();
   else if(act==='sync-view-login')licLoginSheet(true);
