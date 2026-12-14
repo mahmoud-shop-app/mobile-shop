@@ -1081,7 +1081,7 @@ function emptyDB(){
 
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
-else { S=_boot.data; if(!S||!S.items){ S=seed(); save(); } }
+else { S=_boot.data; if(!S||!S.items){ var _au0=authGet(); if(_au0&&_au0.u&&_au0.t){ S=emptyDB(); } else { S=seed(); } save(); } }
 ['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
 if(!S.shop) S.shop={name:'محل موبيلات',phone:''};
 if(!S.seq) S.seq=1001;
@@ -1447,7 +1447,10 @@ function startResendTick(){
   _doorTick=setInterval(function(){
     var left=Math.max(0,Math.ceil(((DOOR.coolUntil||0)-Date.now())/1000));
     if(left<=0){clearInterval(_doorTick);_doorTick=null;}
-    if(DOOR.mode==='verify')render();
+    if(DOOR.mode==='verify'){
+      var rb=document.querySelector('[data-act="door-resend"]');
+      if(rb){ rb.textContent = left>0 ? ('إعادة إرسال بعد '+arNum(left)) : 'إعادة إرسال'; if(left>0){ rb.setAttribute('disabled',''); rb.style.opacity='.5'; } else { rb.removeAttribute('disabled'); rb.style.opacity=''; } }
+    }
   },1000);
 }
 function trialBanner(){
@@ -3128,7 +3131,7 @@ async function syncTick(){
       if(!pr.ok){syncReplyError(pr);return;}
       SYNC.error='';
       if(pr.data){var n0=syncStore();n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
-      else if(pr.rev===0){var sn=syncSnapshot();if((sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
+      else if(pr.rev===0){var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
       return;
     }
     if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
