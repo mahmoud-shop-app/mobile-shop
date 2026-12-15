@@ -3796,7 +3796,7 @@ function ocrLoad(force){
   return OCR.p;
 }
 function ocrRetryHtml(){
-  return imeiMsg('قارئ الكلام مش راضي يشتغل. الباركود والكتابة بالإيد شغالين عادي.','The text reader is not starting. The barcode and typing still work.')+
+  return imeiMsg('قارئ الكلام مش راضي يشتغل. اكتب الكلمات بإيدك عادي.','The text reader is not starting. Type the keywords yourself.')+
     ' <button type="button" class="mini" data-ocr-retry>'+imeiMsg('جرّب تاني','Try again')+'</button>';
 }
 function ocrFill(st,text){
@@ -3805,11 +3805,6 @@ function ocrFill(st,text){
     if(!val)return;var el=form.querySelector('[name="'+name+'"]');
     if(!el||el.value)return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));filled++;
   }
-  put('brand',f.brand);
-  put('storage',f.rom?f.rom+f.romU:'');
-  put('color',f.color);
-  if(f.model)put('name',(f.brand?f.brand+' ':'')+f.model);
-  put('imei',f.imei);
   var kwIn=form.querySelector('[name="kw"]');
   if(kwIn&&!kwIn.value){var kws=kwFromText(text);if(kws.length){kwIn.value=kws.join(', ');filled++;}}
   var thIn=form.querySelector('[name="thumb"]');
@@ -3989,6 +3984,10 @@ function lookScan(L){
         if(sc2>=0.34)ranked.push({it:it,score:sc2});
       });
       ranked.sort(function(a,b){return b.score-a.score;});
+      if(ranked.length){
+        var top=ranked[0],second=ranked[1];
+        if(top.score>=0.5&&(!second||top.score-second.score>=0.12)){lookPickItem(L.form,top.it.id);return;}
+      }
       lookRender(L,ranked.slice(0,3));
       if(ranked.length)L.msg.textContent=imeiMsg('أقرب حاجة: '+ranked[0].it.name,'Closest: '+ranked[0].it.name);
       else L.msg.textContent=imeiMsg('بحاول أقرا الكلام… قرّب الكاميرا على اسم الصنف.','Reading the text… move closer to the product name.');
@@ -4036,8 +4035,8 @@ function imeiOpen(form,button,textOnly){
     '<p class="imei-help">'+imeiMsg('خلّي الكلام المطبوع على العلبة جوّه الإطار.','Put the words printed on the box inside the frame.')+'</p>'+
     '<div class="imei-view"><video autoplay playsinline muted aria-hidden="true"></video><div class="imei-frame" aria-hidden="true"></div></div>'+
     '<p class="imei-msg" aria-live="polite"></p>'+
-    (isSale?'<div class="imei-manual" hidden><label for="imeiManual">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="imeiManual" inputmode="numeric" autocomplete="off" dir="ltr"><button type="button" class="btn primary" data-imei="use">'+imeiMsg('اختار الجهاز','Select device')+'</button></div>':'')+
-    '<button type="button" class="btn ghost" data-imei="manual">'+imeiMsg('اكتب الرقم بإيدك','Type the number instead')+'</button></div>';
+    (isSale&&!textOnly?'<div class="imei-manual" hidden><label for="imeiManual">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="imeiManual" inputmode="numeric" autocomplete="off" dir="ltr"><button type="button" class="btn primary" data-imei="use">'+imeiMsg('اختار الجهاز','Select device')+'</button></div>':'')+
+    (textOnly?'':'<button type="button" class="btn ghost" data-imei="manual">'+imeiMsg('اكتب الرقم بإيدك','Type the number instead')+'</button>')+'</div>';
   document.body.appendChild(root);
   ocrPrefetch();
   var st={root:root,form:form,returnTo:button,video:root.querySelector('video'),notice:root.querySelector('.imei-msg'),last:null,lastAt:0,textOnly:!!textOnly};imeiScan=st;
@@ -4090,8 +4089,13 @@ function imeiOpen(form,button,textOnly){
     stream.getVideoTracks().forEach(function(t){t.addEventListener('ended',function(){if(imeiScan===st&&!st.manual)unavailable();});});
     return Promise.resolve(st.video.play()).then(function(){
       if(imeiScan!==st||st.manual)return;
-      st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
-      st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
+      if(st.textOnly){
+        st.notice.textContent=imeiMsg('وجّه الكاميرا على الكلام اللي على العلبة وثبّتها.','Point the camera at the words on the box and hold steady.');
+        st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الكلام وثبّتها شوية.','Move closer to the words and hold steady.');},7000);
+      } else {
+        st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
+        st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
+      }
       if(st.textOnly){
         st.giveUp=setTimeout(function(){
           if(imeiScan!==st)return;
