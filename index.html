@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.20';
+var BUILD_ID='2026-12-15.21';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -2985,7 +2985,7 @@ function screenSettings(){
     '<div class="last">آخر نسخة حفظتها'+(lastBk?'<b>'+fdt(lastBk)+'</b>':'<b style="color:var(--muted)">لسه ما حفظتش نسخة</b>')+'</div>'+
     '<div style="display:grid;gap:8px">'+
     '<button class="btn primary" type="button" data-act="export">نزّل نسخة من شغلك</button>'+
-    '<button class="btn ghost" type="button" data-act="import">رجّع شغلك من نسخة</button>'+
+    '<button class="btn ghost" type="button" data-act="import">رجّع شغلك من نسخة</button>'+     (safetySnap()?'<button class="btn ghost" type="button" data-act="restore-safety">رجّع نسخة الأمان (اللي قبل آخر استرجاع)</button>':'')+
     '<input type="file" id="importFile" accept="application/json,.json" hidden>'+
     '</div>'+
     '<div class="note">النسخة فيها البضاعة والفواتير والصيانة وخدمات الدفع وبيانات المحل. احتفظ بيها في مكان آمن، عشان ترجع شغلك لو غيّرت الجهاز أو الجهاز باظ.</div>'+
@@ -3033,12 +3033,35 @@ function handleLogo(file){
   fr.onerror=function(){toast('مش قادر أقرا الملف');};
   fr.readAsDataURL(file);
 }
+function safetySnap(){
+  try{
+    var r=localStorage.getItem('mobile_shop_safety_v1');
+    if(!r)return null;
+    var o=JSON.parse(r);
+    return (o&&o.data)?o:null;
+  }catch(_){ return null; }
+}
 function importJSON(file){
   var fr=new FileReader();
-  fr.onload=function(){
+  fr.onload=async function(){
     var obj=null;
     try{ obj=JSON.parse(String(fr.result)); }catch(e){ obj=null; }
     if(!obj||!Array.isArray(obj.items)||!Array.isArray(obj.sales)){ toast('الملف مش نسخة احتياطية صحيحة'); return; }
+    var bItems=(obj.items||[]).length, bSales=(obj.sales||[]).length;
+    var cItems=(S.items||[]).length, cSales=(S.sales||[]).length;
+    var bDate='';
+    try{
+      var ds=(obj.sales||[]).map(function(x){return String(x.date||x.soldDate||'').slice(0,10);}).filter(Boolean).sort();
+      if(ds.length)bDate=ds[ds.length-1];
+    }catch(_){ }
+    var msg='استرجاع نسخة هيمسح شغل المحل الموجود دلوقتي ويحط مكانه اللي في الملف.'+
+      ' • اللي هيتشال: '+cItems+' صنف و'+cSales+' فاتورة'+
+      ' • اللي هيرجع: '+bItems+' صنف و'+bSales+' فاتورة'+(bDate?' (آخر فاتورة فيها بتاريخ '+bDate+')':'')+
+      ' • مش هينفع ترجّع اللي اتشال. هتتعمل نسخة أمان الأول وتلاقيها في الإعدادات. متأكد؟';
+    if(!(await askConfirm(msg)))return;
+    try{
+      localStorage.setItem('mobile_shop_safety_v1',JSON.stringify({at:new Date().toISOString(),data:S}));
+    }catch(_){ }
     var _lic=licStoreGet();
     S=obj;
     if(S.meta){ delete S.meta.activation; delete S.meta.firstOpen; delete S.meta.trialEnd; }
@@ -3053,6 +3076,7 @@ function importJSON(file){
   fr.onerror=function(){ toast('مش قادر أقرا الملف'); };
   fr.readAsText(file);
 }
+
 
 /* ============ license ============ */
 var TRIAL_DAYS=10, TRIAL_DAYS_LEGACY=14;
@@ -4915,6 +4939,19 @@ document.addEventListener('click',async function(e){
   }
   else if(act==='svc-filter'){UI.svcFilter=t.getAttribute('data-f');render();}
   else if(act==='import'){var fi=document.getElementById('importFile'); if(fi)fi.click();}
+  else if(act==='restore-safety'){
+    var sn=safetySnap();
+    if(!sn){toast('مفيش نسخة أمان محفوظة');return;}
+    var when=''; try{ when=new Date(sn.at).toLocaleString('ar-EG'); }catch(_){ }
+    if(!(await askConfirm('هترجع البيانات اللي كانت موجودة قبل آخر استرجاع'+(when?' ('+when+')':'')+'. اللي موجود دلوقتي هيتشال. تكمّل؟')))return;
+    S=sn.data;
+    ['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
+    if(!S.shop)S.shop={name:'محل موبيلات',phone:''};
+    if(!S.seq)S.seq=1001;
+    if(!S.meta)S.meta={lastBackupAt:null};
+    writeLock=false; bootBroken='';
+    save(); closeSheet(); render(); askDone('رجعت نسخة الأمان');
+  }
   else if(act==='broken-dl')downloadBroken();
   else if(act==='broken-fresh'){
     if(!(await askConfirm('هتبدأ من الصفر وتضيع البيانات اللي على الجهاز؟')))return;
@@ -5316,7 +5353,14 @@ route();
 if(authOk()){
   setTimeout(function(){
     licVerifyNow().then(function(r){
-      if(r&&!r.ok&&r.code!=='offline'&&r.code!=='bad_answer')toast(LIC_ERR[r.code]||'وصّل النت عشان تتأكد من الترخيص');
+      if(!r||r.ok)return;
+      var _L=null; try{_L=licState();}catch(_e){ }
+      if(_L&&_L.ok)return;
+      if(r.code==='offline'||r.code==='bad_answer')return;
+      var _seen=false; try{_seen=sessionStorage.getItem('licwarn')==='1';}catch(_e){ }
+      if(_seen)return;
+      try{sessionStorage.setItem('licwarn','1');}catch(_e){ }
+      toast(LIC_ERR[r.code]||'وصّل النت عشان تتأكد من الترخيص');
     });
   },900);
 }
