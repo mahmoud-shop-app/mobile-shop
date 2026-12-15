@@ -1850,7 +1850,7 @@ function itemSheet(id){
         '<button type="button" data-val="new" class="'+(!it||it.cond==='new'?'on':'')+'">جديد</button>'+
         '<button type="button" data-val="used" class="'+(it&&it.cond==='used'?'on':'')+'">مستعمل</button></div>'+
         '<input type="hidden" name="cond" value="'+(it?it.cond:'new')+'"></div></div>'+
-      '<div class="field"><label>رقم تعريف الجهاز</label><input class="inp" name="imei" inputmode="numeric" value="'+(it?esc(it.imei||''):'')+'" placeholder="١٤ لـ١٦ رقم">'+imeiScanButton()+'</div>'+
+      '<div class="field"><label>رقم تعريف الجهاز</label><input class="inp" name="imei" inputmode="numeric" value="'+(it?esc(it.imei||''):'')+'" placeholder="١٤ لـ١٦ رقم"></div>'+
     '</div>'+
     '<div class="field"><label>كلمات التعرف</label><input class="inp" name="kw" dir="auto" value="'+(it&&it.kw&&it.kw.length?esc(it.kw.join(', ')):'')+'" placeholder="بتتملا لوحدها لما تصور العلبة"><small style="color:#5b6b7c">'+imeiMsg('دي اللي بتخلي البرنامج يعرف الصنف من العلبة وقت البيع.','These are what let the app recognise the item from its box at sale time.')+'</small>'+boxScanButton()+'</div>'+
     '<input type="hidden" name="thumb" value="'+(it&&it.thumb?esc(it.thumb):'')+'">'+
@@ -1972,7 +1972,7 @@ function saleSheet(){
       '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'" '+(devs.length?'':'disabled')+'>جهاز</button>'+
       '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
-    '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select>'+(devs.length?imeiScanButton():'')+boxLookButton()+'</div>'+
+    '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select>'+boxLookButton()+'</div>'+
     (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" enterkeyhint="search" autocomplete="off" dir="ltr"><button type="button" class="mini imei-btn" data-act="imei-find">'+imeiMsg('دور بالرقم','Find by number')+'</button></div>':'')+
     '<div class="grid2"><div class="field"><label id="priceLab">سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
     '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
@@ -2556,7 +2556,7 @@ function repairSheet(id){
     '<div class="grid2"><div class="field"><label>اسم العميل</label><input class="inp" name="customer" value="'+(r?esc(r.customer):'')+'" placeholder="اسم العميل"></div>'+
     '<div class="field"><label>الموبايل</label><input class="inp" name="phone" inputmode="tel" value="'+(r?esc(r.phone||''):'')+'" placeholder="01xxxxxxxxx"></div></div>'+
     '<div class="grid2"><div class="field"><label>الجهاز</label><input class="inp" name="device" value="'+(r?esc(r.device):'')+'" placeholder="iPhone 11"></div>'+
-    '<div class="field"><label>رقم تعريف الجهاز (١٥ رقم)</label><input class="inp" name="imei" inputmode="numeric" value="'+(r?esc(r.imei||''):'')+'" placeholder="اختياري">'+imeiScanButton()+'</div></div>'+
+    '<div class="field"><label>رقم تعريف الجهاز (١٥ رقم)</label><input class="inp" name="imei" inputmode="numeric" value="'+(r?esc(r.imei||''):'')+'" placeholder="اختياري"></div></div>'+
     '<div class="field"><label>العطل</label><input class="inp" name="fault" value="'+(r?esc(r.fault||''):'')+'" placeholder="شاشة مكسورة، بطارية..."></div>'+
     '<div class="field"><label>الجهاز بيتفتح بإيه؟</label><div class="seg" data-seg="lockType">'+
       lockOpts(lk).map(function(x){return '<button type="button" data-val="'+x[0]+'" class="'+(lk===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+
@@ -3840,6 +3840,7 @@ function ocrTick(st){
       if(kwIn&&merged.length)kwIn.value=merged.slice(0,15).join(', ');
       var im=st.form.querySelector('[name="imei"]');
       if(res.filled||merged.length)st.notice.textContent=imeiMsg('قرأت الستيكر ('+st.passes+' قراءة) — كمّل تثبيت الكاميرا شوية.','Reading the sticker ('+st.passes+') — hold steady a little longer.');
+      if(st.textOnly&&st.passes>=2&&kwIn&&kwIn.value){clearTimeout(st.giveUp);imeiStop(true);toast(imeiMsg('الكلمات اتكتبت من العلبة — راجعها واحفظ.','The words were saved from the box — check them and save.'));return;}
       if(st.passes>=2&&((im&&im.value)||(kwIn&&kwIn.value))){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
     }).catch(function(){OCR.busy=false;});
   }).catch(function(){
@@ -4026,20 +4027,20 @@ function lookupOpen(form){
 }
 function boxScanButton(){return '<button type="button" class="mini imei-btn" data-act="box-read">'+imeiMsg('اقرا الستيكر بالكاميرا','Read the sticker')+'</button>';}
 function boxLookButton(){return '<button type="button" class="mini imei-btn" data-act="box-look">'+imeiMsg('دوّر بالعلبة','Find by box')+'</button>';}
-function imeiOpen(form,button){
+function imeiOpen(form,button,textOnly){
   if(imeiScan||!form)return;
   var root=document.createElement('div');root.id='imeiScan';root.className='imei-overlay';
   var isSale=form.id==='saleForm';
   root.innerHTML='<div class="imei-panel" role="dialog" aria-modal="true" aria-labelledby="imeiTitle">'+
-    '<div class="imei-head"><h2 id="imeiTitle">'+imeiMsg('اقرأ رقم الجهاز بالكاميرا','Scan the device number')+'</h2><button type="button" class="x" data-imei="close" aria-label="'+imeiMsg('إغلاق','Close')+'">✕</button></div>'+
-    '<p class="imei-help">'+imeiMsg('خلّي الخطوط أو المربع اللي جنب رقم الجهاز جوّه الإطار.','Put the barcode or square code beside the device number inside the frame.')+'</p>'+
+    '<div class="imei-head"><h2 id="imeiTitle">'+(textOnly?imeiMsg('اقرا الكلام اللي على العلبة','Read the words on the box'):imeiMsg('اقرأ رقم الجهاز بالكاميرا','Scan the device number'))+'</h2><button type="button" class="x" data-imei="close" aria-label="'+imeiMsg('إغلاق','Close')+'">✕</button></div>'+
+    '<p class="imei-help">'+imeiMsg('خلّي الكلام المطبوع على العلبة جوّه الإطار.','Put the words printed on the box inside the frame.')+'</p>'+
     '<div class="imei-view"><video autoplay playsinline muted aria-hidden="true"></video><div class="imei-frame" aria-hidden="true"></div></div>'+
     '<p class="imei-msg" aria-live="polite"></p>'+
     (isSale?'<div class="imei-manual" hidden><label for="imeiManual">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="imeiManual" inputmode="numeric" autocomplete="off" dir="ltr"><button type="button" class="btn primary" data-imei="use">'+imeiMsg('اختار الجهاز','Select device')+'</button></div>':'')+
     '<button type="button" class="btn ghost" data-imei="manual">'+imeiMsg('اكتب الرقم بإيدك','Type the number instead')+'</button></div>';
   document.body.appendChild(root);
   ocrPrefetch();
-  var st={root:root,form:form,returnTo:button,video:root.querySelector('video'),notice:root.querySelector('.imei-msg'),last:null,lastAt:0};imeiScan=st;
+  var st={root:root,form:form,returnTo:button,video:root.querySelector('video'),notice:root.querySelector('.imei-msg'),last:null,lastAt:0,textOnly:!!textOnly};imeiScan=st;
   st.video.muted=true;st.video.setAttribute('playsinline','');root.querySelector('[data-imei="close"]').focus();
   function manual(){
     if(isSale){
@@ -4091,6 +4092,17 @@ function imeiOpen(form,button){
       if(imeiScan!==st||st.manual)return;
       st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
       st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
+      if(st.textOnly){
+        st.giveUp=setTimeout(function(){
+          if(imeiScan!==st)return;
+          var kw=st.form.querySelector('[name="kw"]');
+          var had=!!(kw&&kw.value);
+          imeiStop(true);
+          toast(had?imeiMsg('الكلمات اتكتبت من العلبة — راجعها.','The words were saved from the box — check them.'):imeiMsg('مفيش كلام واضح — اكتب الكلمات بإيدك.','No clear words — type the keywords yourself.'));
+        },25000);
+        ocrTick(st);
+        return;
+      }
       st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},30000);
       frame();ocrTick(st);
     });
@@ -4109,7 +4121,7 @@ document.addEventListener('click',async function(e){
   var scanBtn=e.target.closest('[data-act=imei-camera]');
   if(scanBtn){imeiOpen(scanBtn.closest('form'),scanBtn);return;}
   var boxRead=e.target.closest('[data-act=box-read]');
-  if(boxRead){imeiOpen(boxRead.closest('form'),boxRead);return;}
+  if(boxRead){imeiOpen(boxRead.closest('form'),boxRead,true);return;}
   var lookBtn=e.target.closest('[data-act=box-look]');
   if(lookBtn){lookupOpen(lookBtn.closest('form'));return;}
   var lookPick=e.target.closest('[data-look-pick]');
