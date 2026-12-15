@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-14.1">
+<html lang="ar" dir="rtl" data-build="2026-12-15.2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -767,7 +767,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-14.1';
+var BUILD_ID='2026-12-15.2';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3366,7 +3366,7 @@ DRV.sync=async function(p){
   var d=document.createElement('div');
   d.id='drvbar';
   d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 12px system-ui;padding:6px 12px;background:#141f33;color:#e9f1fa;border-bottom:1px solid #24334d';
-  d.innerHTML='<span id="netwrap" style="display:inline-flex;align-items:center;gap:6px"><span id="netdot" style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block"></span><span id="nettxt">متصل</span></span>'+
+  d.innerHTML='<span id="netwrap" style="display:inline-flex;align-items:center;gap:6px"><span id="netdot" style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block"></span><span id="nettxt">متصل</span><span id="buildver" title="نسخة البرنامج" style="opacity:.6;font-weight:700;font-size:11px;border:1px solid #33445e;border-radius:6px;padding:0 5px">v'+BUILD_ID+'</span></span>'+
     '<span id="drvleft" style="display:inline-flex;align-items:center;gap:8px"><span id="drvdot" style="width:9px;height:9px;border-radius:50%;background:#7d8ea6;display:inline-block"></span><span id="drvtxt">درايف: بيتحقق…</span><span id="drvsync" style="visibility:hidden;display:inline-flex;align-items:center;gap:4px;opacity:.85"><span style="width:9px;height:9px;border:2px solid rgba(233,241,250,.35);border-top-color:#e9f1fa;border-radius:50%;display:inline-block;animation:msSpin .7s linear infinite"></span><span>بيزامن…</span></span><button id="drvbtn" type="button" style="background:#2dd4bf;color:#052521;border:0;border-radius:8px;padding:4px 10px;font:800 11px system-ui">اربط</button></span>';
   document.body.appendChild(d);
   document.getElementById('drvbtn').onclick=function(){DRV.act();};
@@ -4278,6 +4278,7 @@ document.addEventListener('click',async function(e){
     if(LOOK)LOOK.msg.textContent=imeiMsg('بحاول أشغله تاني…','Starting it again…');
     return;
   }
+  if(e.target.closest('#buildver')){try{localStorage.removeItem('ms_upd');}catch(_){ }location.replace(location.pathname+'?v='+Date.now());return;}
   var pdot=e.target.closest('[data-pd]');
   if(pdot){
     var pin=document.getElementById('lockCodeInp');
