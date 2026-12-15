@@ -468,7 +468,14 @@ main.app{padding-bottom:104px}
 #msSheet .al i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#2dd4bf;margin-top:7px}
 #msSheet .empty{color:#8fa3bf;font-size:13px;padding:14px 0;text-align:center}
 #ms .mascot{display:block;width:54px;height:66px;background:transparent;border:0;padding:0;cursor:pointer}#ms svg{width:100%;height:100%;overflow:visible}#ms [hidden]{display:none!important}#ms .notice,#ms .menu{position:absolute;background:#18403a;color:#e8fff9;border:1px solid #549f94;border-radius:10px;padding:7px;font:600 12px/1.45 system-ui}#ms .notice{left:65px;bottom:40px;width:max-content;max-width:calc(100vw - 95px);display:flex;gap:6px;align-items:center;direction:ltr;transform-origin:left center;animation:talk .42s ease-out}#ms .notice:after{content:'';position:absolute;left:-14px;width:14px;height:9px;background:#549f94;clip-path:polygon(0 50%,100% 0,100% 100%)}#ms .ntext{unicode-bidi:plaintext}#ms .notice .x{flex:none;position:static;border:1px solid #6fbdb2;background:#0f2f2b;border-radius:50%;color:#cdf6ee;min-width:28px;min-height:28px;padding:0}#ms .menu{left:0;bottom:71px;width:144px;background:#142c35}#ms .menu button{display:block;width:100%;min-height:36px;border:0;color:inherit;background:transparent;text-align:start}#ms #sleepface,#ms #laughface,#ms .sleep-symbol{opacity:0}#ms.rest #sleepface,#ms.rest .sleep-symbol,#ms.awake:has(.notice:not([hidden])) #laughface{opacity:1}#ms.rest #eyes,#ms.rest #smile,#ms.awake:has(.notice:not([hidden])) #eyes,#ms.awake:has(.notice:not([hidden])) #smile{opacity:0}#ms .sleep-symbol{fill:#9bf6e2;font:700 13px system-ui}#ms.rest .sleep-symbol{animation:doze 1.5s infinite}#ms.rest #all{animation:breathe 2.3s infinite}#ms #armR{transform-origin:59.5px 56px}#ms.bye #armR{animation:goodbye 2.3s ease-in-out 1}#ms.awake #armR{animation:wave 3.2s ease-in-out 1}@media(prefers-reduced-motion:reduce){#ms *{animation:none!important}}
-@keyframes talk{from{transform:scale(.03);opacity:0}to{transform:scale(1);opacity:1}}@keyframes doze{0%{transform:translateY(2px);opacity:.3}65%{opacity:1}100%{transform:translateY(-6px);opacity:.15}}@keyframes breathe{50%{transform:translateY(1px) scaleY(.975);transform-origin:40px 86px}}@keyframes goodbye{0%{transform:rotate(0)}12%{transform:rotate(-100deg)}22%{transform:rotate(-72deg)}32%{transform:rotate(-100deg)}42%{transform:rotate(-72deg)}52%{transform:rotate(-100deg)}62%{transform:rotate(-72deg)}72%{transform:rotate(-100deg)}86%,100%{transform:rotate(0)}}@keyframes wave{0%{transform:rotate(0)}12%{transform:rotate(-100deg)}24%{transform:rotate(-72deg)}36%{transform:rotate(-100deg)}48%{transform:rotate(-72deg)}60%,74%{transform:rotate(-100deg)}86%,100%{transform:rotate(0)}}</style></head>
+@keyframes talk{from{transform:scale(.03);opacity:0}to{transform:scale(1);opacity:1}}@keyframes doze{0%{transform:translateY(2px);opacity:.3}65%{opacity:1}100%{transform:translateY(-6px);opacity:.15}}@keyframes breathe{50%{transform:translateY(1px) scaleY(.975);transform-origin:40px 86px}}@keyframes goodbye{0%{transform:rotate(0)}12%{transform:rotate(-100deg)}22%{transform:rotate(-72deg)}32%{transform:rotate(-100deg)}42%{transform:rotate(-72deg)}52%{transform:rotate(-100deg)}62%{transform:rotate(-72deg)}72%{transform:rotate(-100deg)}86%,100%{transform:rotate(0)}}@keyframes wave{0%{transform:rotate(0)}12%{transform:rotate(-100deg)}24%{transform:rotate(-72deg)}36%{transform:rotate(-100deg)}48%{transform:rotate(-72deg)}60%,74%{transform:rotate(-100deg)}86%,100%{transform:rotate(0)}}
+/* standalone (home screen): respect the notch and the home indicator */
+@supports(top:env(safe-area-inset-top)){
+  .top{top:calc(30px + env(safe-area-inset-top,0px))}
+  .top-in{padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}
+  .app{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+}
+</style></head>
 <body>
 <div id="app"></div>
 <div id="sheetWrap" class="sheet-wrap" hidden></div>
@@ -767,7 +774,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.7';
+var BUILD_ID='2026-12-15.8';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3366,7 +3373,18 @@ DRV.write=async function(id,obj){
   return await r.json();
 };
 DRV.sync=async function(p){
-  if(!DRV.tok){ DRV.state('notlinked','اضغط اربط'); return {ok:true,rev:0,at:null,data:null}; }
+  if(!DRV.tok){
+    var _had=false;
+    try{var _pv=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null');_had=!!(_pv&&_pv.t);}catch(_){}
+    if(_had){
+      DRV.state('syncing');
+      try{await DRV.renew();}catch(_){ }
+      if(!DRV.tok){DRV.state('reauth');return {ok:false,code:'no_auth'};}
+    } else {
+      DRV.state('notlinked','اضغط اربط');
+      return {ok:true,rev:0,at:null,data:null};
+    }
+  }
   DRV.state('busy');
   try{
     if(p.op==='pull'){
@@ -3399,7 +3417,7 @@ DRV.sync=async function(p){
 (function(){
   var d=document.createElement('div');
   d.id='drvbar';
-  d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 12px system-ui;padding:6px 12px;background:#141f33;color:#e9f1fa;border-bottom:1px solid #24334d';
+  d.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 12px system-ui;padding:6px 12px;background:#141f33;color:#e9f1fa;border-bottom:1px solid #24334d';
   d.innerHTML='<span id="netwrap" style="display:inline-flex;align-items:center;gap:6px"><span id="netdot" style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block"></span><span id="nettxt">متصل</span><span id="buildver" title="نسخة البرنامج" style="opacity:.6;font-weight:700;font-size:11px;border:1px solid #33445e;border-radius:6px;padding:0 5px">v'+BUILD_ID+'</span></span>'+
     '<span id="drvleft" style="display:inline-flex;align-items:center;gap:8px"><span id="drvdot" style="width:9px;height:9px;border-radius:50%;background:#7d8ea6;display:inline-block"></span><span id="drvtxt">درايف: بيتحقق…</span><span id="drvsync" style="visibility:hidden;display:inline-flex;align-items:center;gap:4px;opacity:.85"><span style="width:9px;height:9px;border:2px solid rgba(233,241,250,.35);border-top-color:#e9f1fa;border-radius:50%;display:inline-block;animation:msSpin .7s linear infinite"></span><span>بيزامن…</span></span><button id="drvbtn" type="button" style="background:#2dd4bf;color:#052521;border:0;border-radius:8px;padding:4px 10px;font:800 11px system-ui">اربط</button></span>';
   document.body.appendChild(d);
@@ -3416,7 +3434,7 @@ DRV.sync=async function(p){
   };
   try{ window.addEventListener('online',function(){DRV.net();}); window.addEventListener('offline',function(){DRV.net();}); }catch(e){}
   DRV.net();
-  document.body.style.paddingTop='30px';
+  document.body.style.paddingTop='calc(30px + env(safe-area-inset-top,0px))';
   DRV.tok=sessionStorage.getItem('drvtok')||null;
   if(!DRV.tok){ try{ var _st=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null'); if(_st&&_st.t&&_st.exp>Date.now()){ DRV.tok=_st.t; sessionStorage.setItem('drvtok',DRV.tok); } }catch(e){} }
   if(DRV.tok){DRV.state('linked');}else{var hadPrev=false;try{var _p=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null');hadPrev=!!(_p&&_p.t);}catch(_){}if(hadPrev){DRV.state('syncing');DRV.renew().catch(function(){DRV.state('reauth');});}else{DRV.state('notlinked','اضغط اربط');}}
