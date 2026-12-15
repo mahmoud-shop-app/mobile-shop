@@ -471,15 +471,15 @@ main.app{padding-bottom:104px}
 @keyframes talk{from{transform:scale(.03);opacity:0}to{transform:scale(1);opacity:1}}@keyframes doze{0%{transform:translateY(2px);opacity:.3}65%{opacity:1}100%{transform:translateY(-6px);opacity:.15}}@keyframes breathe{50%{transform:translateY(1px) scaleY(.975);transform-origin:40px 86px}}@keyframes goodbye{0%{transform:rotate(0)}12%{transform:rotate(-100deg)}22%{transform:rotate(-72deg)}32%{transform:rotate(-100deg)}42%{transform:rotate(-72deg)}52%{transform:rotate(-100deg)}62%{transform:rotate(-72deg)}72%{transform:rotate(-100deg)}86%,100%{transform:rotate(0)}}@keyframes wave{0%{transform:rotate(0)}12%{transform:rotate(-100deg)}24%{transform:rotate(-72deg)}36%{transform:rotate(-100deg)}48%{transform:rotate(-72deg)}60%,74%{transform:rotate(-100deg)}86%,100%{transform:rotate(0)}}
 /* standalone (home screen): respect the notch and the home indicator */
 @supports(top:env(safe-area-inset-top)){
-  .top{top:calc(34px + env(safe-area-inset-top,0px))}
+  .top{top:calc(var(--drvh,34px) + env(safe-area-inset-top,0px) + 4px)}
   .top-in{padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}
   .app{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
 }
 
 /* sheets: keep the title and close button clear of the status bar */
 @media (max-width:639px){
-  .sheet-wrap{padding-top:calc(34px + env(safe-area-inset-top,0px))}
-  .sheet{max-height:calc(100vh - 34px - env(safe-area-inset-top,0px))}
+  .sheet-wrap{padding-top:calc(var(--drvh,34px) + env(safe-area-inset-top,0px))}
+  .sheet{max-height:calc(100vh - var(--drvh,34px) - env(safe-area-inset-top,0px))}
 }
 </style></head>
 <body>
@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.15';
+var BUILD_ID='2026-12-15.16';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3450,7 +3450,16 @@ DRV.sync=async function(p){
   };
   try{ window.addEventListener('online',function(){DRV.net();}); window.addEventListener('offline',function(){DRV.net();}); }catch(e){}
   DRV.net();
-  document.body.style.paddingTop='calc(34px + env(safe-area-inset-top,0px))';
+  function _drvFit(){
+    try{
+      var _h=Math.round(d.getBoundingClientRect().height)||34;
+      document.documentElement.style.setProperty('--drvh',_h+'px');
+      document.body.style.paddingTop='calc(var(--drvh, 34px) + env(safe-area-inset-top,0px) + 4px)';
+    }catch(_e){ }
+  }
+  _drvFit();
+  try{ requestAnimationFrame(_drvFit); }catch(_e){ }
+  try{ window.addEventListener('resize',_drvFit); window.addEventListener('orientationchange',_drvFit); }catch(_e){ }
   DRV.tok=sessionStorage.getItem('drvtok')||null;
   if(!DRV.tok){ try{ var _st=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null'); if(_st&&_st.t&&_st.exp>Date.now()){ DRV.tok=_st.t; sessionStorage.setItem('drvtok',DRV.tok); } }catch(e){} }
   if(DRV.tok){DRV.state('linked');}else{var hadPrev=false;try{var _p=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null');hadPrev=!!(_p&&_p.t);}catch(_){}if(hadPrev){DRV.state('syncing');DRV.renew().catch(function(){DRV.state('reauth');});}else{DRV.state('notlinked','اضغط اربط');}}
