@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-15.2">
+<html lang="ar" dir="rtl" data-build="2026-12-15.3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -767,7 +767,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.2';
+var BUILD_ID='2026-12-15.3';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -4159,13 +4159,17 @@ function lookScan(L){
   var ranked=[];
   S.items.forEach(function(it){
     if(it.archived||!it.ds)return;
-    var s2=descSim(liveArr,descDecode(it.ds));
-    if(s2>=0.30)ranked.push({it:it,score:s2});
+    var parts=String(it.ds).split('|'),best=0,i2;
+    for(i2=0;i2<parts.length;i2++){
+      var s2=descSim(liveArr,descDecode(parts[i2]));
+      if(s2>best)best=s2;
+    }
+    if(best>=0.60)ranked.push({it:it,score:best});
   });
   ranked.sort(function(a,b){return b.score-a.score;});
   if(ranked.length){
     var top=ranked[0],second=ranked[1];
-    if(top.score>=0.45&&(!second||top.score-second.score>=0.08)){lookPickItem(L.form,top.it.id);return;}
+    if(top.score>=0.93&&(!second||top.score-second.score>=0.06)){lookPickItem(L.form,top.it.id);return;}
     lookRender(L,ranked.slice(0,3));
     L.msg.textContent=imeiMsg('أقرب حاجة: '+top.it.name+' — دوس عليها.','Closest: '+top.it.name+' — tap it.');
   } else {
@@ -4285,7 +4289,17 @@ function imeiOpen(form,button,textOnly){
           var vh0=st.form.querySelector('[name="vh"]');
           if(vh0&&!vh0.value){var v0=dhashVideo(st.video);if(v0)vh0.value=v0;}
           var ds0=st.form.querySelector('[name="ds"]');
-          if(ds0&&!ds0.value){var d0=descVideo(st.video);if(d0)ds0.value=d0;}
+          if(ds0){
+            var shots=[],tries=0;
+            (function grab(){
+              if(imeiScan!==st||shots.length>=3||tries>8)return;
+              tries++;
+              var dd=descVideo(st.video);
+              if(dd&&shots.indexOf(dd)<0)shots.push(dd);
+              ds0.value=shots.join('|');
+              if(shots.length<3)setTimeout(grab,700);
+            })();
+          }
         }catch(_){ }
         return;
       }
