@@ -3747,6 +3747,7 @@ function imeiUse(st,value){
 /* ---- قراءة ستيكر الجهاز: الباركود بيدي الرقم، والكلام المطبوع بيدي الماركة والموديل والسعة واللون ---- */
 var OCR={p:null,busy:false,tried:false,fail:0,cfg:0};
 var OCR_CFG=[
+  {lib:'engine/tesseract.min.js',worker:'engine/worker.min.js',core:'engine/',lang:'engine/',blob:true},
   {lib:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',lang:'https://tessdata.projectnaptha.com/4.0.0/',blob:true},
   {lib:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',lang:'https://tessdata.projectnaptha.com/4.0.0/',blob:false},
   {lib:'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js',core:'https://unpkg.com/tesseract.js-core@5.1.0/',lang:'https://tessdata.projectnaptha.com/4.0.0/',blob:false},
