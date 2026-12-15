@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.17';
+var BUILD_ID='2026-12-15.18';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -4241,9 +4241,12 @@ function d2FromCanvas(c){
   var csum=[0,0,0],cn=0,py,px;
   for(py=0;py<N;py++)for(px=0;px<N;px++){var id2=(py*N+px)*4;csum[0]+=d[id2];csum[1]+=d[id2+1];csum[2]+=d[id2+2];cn++;}
   var cmean=[csum[0]/cn,csum[1]/cn,csum[2]/cn];
-  var cvar=[0,0,0];
-  for(py=0;py<N;py++)for(px=0;px<N;px++){var id3=(py*N+px)*4;cvar[0]+=Math.pow(d[id3]-cmean[0],2);cvar[1]+=Math.pow(d[id3+1]-cmean[1],2);cvar[2]+=Math.pow(d[id3+2]-cmean[2],2);}
-  var csd=[Math.sqrt(cvar[0]/cn)||1,Math.sqrt(cvar[1]/cn)||1,Math.sqrt(cvar[2]/cn)||1];
+  /* one mean/sd across all channels: brightness is normalised, colour identity is kept */
+  var gmean=(cmean[0]+cmean[1]+cmean[2])/3, gvar=0;
+  for(py=0;py<N;py++)for(px=0;px<N;px++){var id3=(py*N+px)*4;
+    gvar+=Math.pow(d[id3]-gmean,2)+Math.pow(d[id3+1]-gmean,2)+Math.pow(d[id3+2]-gmean,2);}
+  var gsd=Math.sqrt(gvar/(cn*3))||1;
+  var csd=[gsd,gsd,gsd];
   var col=new Array(D2_GRID*D2_GRID*3);
   for(var gy3=0;gy3<D2_GRID;gy3++)for(var gx3=0;gx3<D2_GRID;gx3++){
     var r=0,gg=0,b=0,n=0;
@@ -4253,9 +4256,9 @@ function d2FromCanvas(c){
       }
     r=r/n;gg=gg/n;b=b/n;
     var ci=(gy3*D2_GRID+gx3)*3;
-    col[ci]=Math.max(-2,Math.min(2,(r-cmean[0])/csd[0]));
-    col[ci+1]=Math.max(-2,Math.min(2,(gg-cmean[1])/csd[1]));
-    col[ci+2]=Math.max(-2,Math.min(2,(b-cmean[2])/csd[2]));
+    col[ci]=Math.max(-2,Math.min(2,(r-gmean)/csd[0]));
+    col[ci+1]=Math.max(-2,Math.min(2,(gg-gmean)/csd[1]));
+    col[ci+2]=Math.max(-2,Math.min(2,(b-gmean)/csd[2]));
   }
   var out=new Array(D2_LEN);
   for(k=0;k<grad.length;k++)out[k]=Math.round(Math.max(0,Math.min(1,grad[k]))*255);
