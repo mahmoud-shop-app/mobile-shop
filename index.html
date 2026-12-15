@@ -1856,6 +1856,7 @@ function itemSheet(id){
     '<input type="hidden" name="thumb" value="'+(it&&it.thumb?esc(it.thumb):'')+'">'+
     '<input type="hidden" name="vh" value="'+(it&&it.vh?esc(it.vh):'')+'">'+
     '<input type="hidden" name="ve" value="'+(it&&it.ve?esc(it.ve):'')+'">'+
+    '<input type="hidden" name="ds" value="'+(it&&it.ds?esc(it.ds):'')+'">'+
     '<div class="field" id="qtyField" '+(!isDev?'':'hidden')+'><label>الكمية</label><input class="inp" name="qty" inputmode="numeric" value="'+(it&&!isDev?it.qty:1)+'"></div>'+
     '<div class="grid2"><div class="field"><label>سعر الشراء</label><input class="inp" name="buy" inputmode="decimal" value="'+(it?it.buy:'')+'" placeholder="0"></div>'+
     '<div class="field"><label>سعر البيع</label><input class="inp" name="sell" inputmode="decimal" value="'+(it?it.sell:'')+'" placeholder="0"></div></div>'+
@@ -3972,6 +3973,72 @@ function cosSim(a,b){
   for(i=0;i<n;i++){d+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i];}
   return (na&&nb)?d/Math.sqrt(na*nb):0;
 }
+/* ---- وصف الصورة في الجافاسكريبت العادي: شبكة ألوان + اتجاهات الحواف. مفيش أي تحميل. ---- */
+function descCanvas(c){
+  var N=96, G=6, cell=N/G;
+  var t=document.createElement('canvas');t.width=N;t.height=N;
+  var x=t.getContext('2d');x.drawImage(c,0,0,N,N);
+  var d=x.getImageData(0,0,N,N).data;
+  function at(px,py){var i=(py*N+px)*4;return [d[i],d[i+1],d[i+2]];}
+  var col=[],gy,gx,px_,py_,r,g,b,n;
+  for(gy=0;gy<G;gy++){
+    for(gx=0;gx<G;gx++){
+      r=0;g=0;b=0;n=0;
+      for(py_=gy*cell;py_<(gy+1)*cell;py_++){
+        for(px_=gx*cell;px_<(gx+1)*cell;px_++){
+          var p=at(px_,py_);r+=p[0];g+=p[1];b+=p[2];n++;
+        }
+      }
+      col.push(Math.round(r/n),Math.round(g/n),Math.round(b/n));
+    }
+  }
+  function hist(x0,x1,y0,y1,bins){
+    var hh=new Array(bins),i;for(i=0;i<bins;i++)hh[i]=0;
+    for(var yy=y0+1;yy<y1-1;yy++){
+      for(var xx=x0+1;xx<x1-1;xx++){
+        var l=at(xx-1,yy)[0]*0.3+at(xx-1,yy)[1]*0.59+at(xx-1,yy)[2]*0.11;
+        var rr=at(xx+1,yy)[0]*0.3+at(xx+1,yy)[1]*0.59+at(xx+1,yy)[2]*0.11;
+        var uu=at(xx,yy-1)[0]*0.3+at(xx,yy-1)[1]*0.59+at(xx,yy-1)[2]*0.11;
+        var dd=at(xx,yy+1)[0]*0.3+at(xx,yy+1)[1]*0.59+at(xx,yy+1)[2]*0.11;
+        var gx2=rr-l,gy2=dd-uu,mag=Math.sqrt(gx2*gx2+gy2*gy2);
+        if(mag<8)continue;
+        var ang=(Math.atan2(gy2,gx2)*180/Math.PI+360)%180;
+        hh[Math.floor(ang/(180/bins))%bins]+=mag;
+      }
+    }
+    var sum=0,i2;for(i2=0;i2<bins;i2++)sum+=hh[i2];
+    if(!sum)sum=1;
+    for(i2=0;i2<bins;i2++)hh[i2]=hh[i2]/sum;
+    return hh;
+  }
+  var grad=hist(0,N,0,N,8),h2=N/2;
+  grad=grad.concat(hist(0,h2,0,h2,4),hist(h2,N,0,h2,4),hist(0,h2,h2,N,4),hist(h2,N,h2,N,4));
+  var all=col.slice();
+  for(var k=0;k<grad.length;k++)all.push(Math.round(grad[k]*255));
+  var bin='';
+  for(var m=0;m<all.length;m++)bin+=String.fromCharCode(Math.max(0,Math.min(255,all[m])));
+  return btoa(bin);
+}
+function descDecode(s){
+  try{
+    var bin=atob(s||''),out=new Array(bin.length),i;
+    for(i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+    return out;
+  }catch(_){return [];}
+}
+function descSim(a,b){
+  if(!a.length||a.length!==b.length)return 0;
+  var dc=0,i,nCol=108;
+  for(i=0;i<nCol;i++)dc+=Math.abs(a[i]-b[i])/255;
+  dc=dc/nCol;
+  var dg=0,nG=a.length-nCol;
+  for(i=nCol;i<a.length;i++)dg+=Math.abs(a[i]-b[i])/255;
+  dg=dg/Math.max(1,nG);
+  return Math.max(0,1-(0.55*dc+0.45*dg));
+}
+function descVideo(video){
+  try{return descCanvas(frameCanvas(video,96));}catch(_){return '';}
+}
 function dhashCanvas(c){
   var g=document.createElement('canvas');g.width=9;g.height=8;
   var x=g.getContext('2d');
@@ -4086,49 +4153,25 @@ function lookRender(L,list){
 function lookScan(L){
   if(LOOK!==L)return;
   function again(ms){if(LOOK===L)L.timer=setTimeout(function(){lookScan(L);},ms);}
-  if(!L.video.videoWidth){again(700);return;}
-  if(!L.embBusy&&!L.emb){L.embBusy=true;visEmbed(L.video).then(function(e){L.emb=e;}).catch(function(){ }).then(function(){L.embBusy=false;});}
-  if(!OCR.p&&!OCR.tried)L.msg.textContent=imeiMsg('بنجهز قراءة الكلام… أول مرة بس.','Preparing text reading… first time only.');
-  ocrLoad().then(function(w){
-    if(LOOK!==L)return;
-    if(L.busy){again(600);return;}
-    L.busy=true;
-    var c=ocrFrame(L.video);
-    return w.recognize(c).then(function(r){
-      L.busy=false;
-      if(LOOK!==L)return;
-      var text=r&&r.data?r.data.text:'';
-      L.cnt=L.cnt||{};
-      (kwFromWords(r)||kwFromText(text)).forEach(function(k){L.cnt[k]=(L.cnt[k]||0)+1;});
-      L.passes=(L.passes||0)+1;
-      var kw=Object.keys(L.cnt).sort(function(a,b){return (L.cnt[b]-L.cnt[a])||(kwWeight(b)-kwWeight(a));});
-      if(L.passes>=2){var k2=kw.filter(function(k){return L.cnt[k]>=2;});if(k2.length)kw=k2;}
-      var imei=imeiCand(text),ranked=[],liveHash=dhashVideo(L.video),liveEmb=L.emb||null;
-      S.items.forEach(function(it){
-        if(it.archived)return;
-        if(!(it.kw&&it.kw.length)&&!it.thumb)return;
-        var kwS=kwScore(kw,it.kw||[]);
-        var vS=it.vh?visScore(liveHash,it.vh):0;
-        var embS=(liveEmb&&it.ve)?cosSim(visDecode(liveEmb),visDecode(it.ve)):0;
-        var look=Math.max(embS,embS*0.9+vS*0.1);
-        var sc2=(it.kw&&it.kw.length)?(0.7*look+0.3*kwS):look;
-        if(imei&&it.imei&&imeiDigits(it.imei)===imei)sc2=Math.max(sc2,1);
-        if(sc2>=0.34)ranked.push({it:it,score:sc2});
-      });
-      ranked.sort(function(a,b){return b.score-a.score;});
-      if(ranked.length){
-        var top=ranked[0],second=ranked[1];
-        if(top.score>=0.5&&(!second||top.score-second.score>=0.12)){lookPickItem(L.form,top.it.id);return;}
-      }
-      lookRender(L,ranked.slice(0,3));
-      if(ranked.length)L.msg.textContent=imeiMsg('أقرب حاجة: '+ranked[0].it.name,'Closest: '+ranked[0].it.name);
-      else L.msg.textContent=imeiMsg('بحاول أقرا الكلام… قرّب الكاميرا على اسم الصنف.','Reading the text… move closer to the product name.');
-    }).catch(function(){L.busy=false;});
-  }).catch(function(){
-    L.busy=false;
-    if(LOOK===L)L.msg.innerHTML=ocrRetryHtml();
+  if(!L.video.videoWidth){again(500);return;}
+  var liveArr=descDecode(descVideo(L.video));
+  if(!liveArr.length){again(500);return;}
+  var ranked=[];
+  S.items.forEach(function(it){
+    if(it.archived||!it.ds)return;
+    var s2=descSim(liveArr,descDecode(it.ds));
+    if(s2>=0.30)ranked.push({it:it,score:s2});
   });
-  again(1600);
+  ranked.sort(function(a,b){return b.score-a.score;});
+  if(ranked.length){
+    var top=ranked[0],second=ranked[1];
+    if(top.score>=0.45&&(!second||top.score-second.score>=0.08)){lookPickItem(L.form,top.it.id);return;}
+    lookRender(L,ranked.slice(0,3));
+    L.msg.textContent=imeiMsg('أقرب حاجة: '+top.it.name+' — دوس عليها.','Closest: '+top.it.name+' — tap it.');
+  } else {
+    L.msg.textContent=imeiMsg('قرّب العلبة جوّه المربع.','Move the box inside the frame.');
+  }
+  again(700);
 }
 function lookupOpen(form){
   if(LOOK||imeiScan||!form)return;
@@ -4241,10 +4284,9 @@ function imeiOpen(form,button,textOnly){
           if(th0&&!th0.value){var t0=thumbFrom(st.video);if(t0)th0.value=t0;}
           var vh0=st.form.querySelector('[name="vh"]');
           if(vh0&&!vh0.value){var v0=dhashVideo(st.video);if(v0)vh0.value=v0;}
-          var ve0=st.form.querySelector('[name="ve"]');
-          if(ve0&&!ve0.value)visEmbed(st.video).then(function(s0){if(s0&&!ve0.value)ve0.value=s0;}).catch(function(){ });
+          var ds0=st.form.querySelector('[name="ds"]');
+          if(ds0&&!ds0.value){var d0=descVideo(st.video);if(d0)ds0.value=d0;}
         }catch(_){ }
-        ocrTick(st);
         return;
       }
       st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},30000);
@@ -4588,6 +4630,8 @@ document.addEventListener('submit',async function(e){
     if(/^[0-9a-f]{16}$/i.test(vhRaw))it.vh=vhRaw.toLowerCase();
     var veRaw=String(d.get('ve')||'').trim();
     if(veRaw&&/^[A-Za-z0-9+/=]{100,}$/.test(veRaw))it.ve=veRaw;
+    var dsRaw=String(d.get('ds')||'').trim();
+    if(dsRaw&&/^[A-Za-z0-9+/=]{100,}$/.test(dsRaw))it.ds=dsRaw;
     it.supplier=(d.get('supplier')||'').trim();
     var din=d.get('dateIn');
     it.dateIn=din?new Date(din+'T12:00:00').toISOString():todayISO();
