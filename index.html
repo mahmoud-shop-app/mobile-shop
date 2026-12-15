@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.19';
+var BUILD_ID='2026-12-15.20';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1902,7 +1902,9 @@ function invTableRefresh(){var v=UI.invQ;try{render();}catch(e){return;}var el=d
 function invSmartClear(){var inp=document.getElementById('invSearch');if(!inp)return;inp.value='';UI.invQ='';invSmartRender();inp.focus();}
 
 function screenInv(){
-  var items=S.items.filter(function(i){return !i.archived;});
+  var base=S.items.filter(function(i){return !i.archived;});
+  var arch=S.items.filter(function(i){return i.archived;});
+  var items=(UI.filter==='arch')?arch.slice():base.slice();
   var _q=String(UI.invQ||'').trim();
   if(_q){
     var _fq=searchFold(_q,false).s,_dq=searchFold(_q,true).s;
@@ -1915,22 +1917,22 @@ function screenInv(){
       return false;
     });
   }
-  var avail=items.filter(function(i){return i.qty>0;});
-  var capital=items.reduce(function(a,i){return a+i.qty*i.buy;},0);
-  var low=items.filter(function(i){return !itemSold(i)&&isLow(i);}).length;
+  var avail=base.filter(function(i){return i.qty>0;});
+  var capital=base.reduce(function(a,i){return a+i.qty*i.buy;},0);
+  var low=base.filter(function(i){return !itemSold(i)&&isLow(i);}).length;
   var rows=items.slice().sort(function(a,b){return (b.dateIn||'').localeCompare(a.dateIn||'');}).map(function(it){
     var q=esc((itemLabel(it)+' '+(it.imei||'')+' '+itemSub(it)).toLowerCase());
     var meta=it.type==='device'?itemSub(it):(it.supplier||'');
-    return '<tr data-act="item-sheet" data-id="'+it.id+'" data-kind="'+it.type+'" data-sold="'+(itemSold(it)?1:0)+'" data-low="'+(isLow(it)?1:0)+'" data-q="'+q+'">'+
+    return '<tr data-act="item-sheet" data-id="'+it.id+'" data-kind="'+it.type+'" data-arch="'+(it.archived?1:0)+'" data-sold="'+(itemSold(it)?1:0)+'" data-low="'+(isLow(it)?1:0)+'" data-q="'+q+'">'+
       '<td><div class="nm">'+esc(itemLabel(it))+'</div>'+
       (it.imei?'<div class="inv-imei">'+esc(it.imei)+'</div>':'')+
       (meta?'<div class="inv-imei">'+esc(meta)+'</div>':'')+
       (itemSold(it)?'<div class="inv-imei" style="color:var(--bad)">اتباع'+(it.soldSerial?' · '+esc(it.soldSerial):'')+'</div>':'')+'</td>'+
       '<td class="c"><span class="kind '+(it.type==='device'?'d':'a')+'">'+(it.type==='device'?'جهاز':'إكسسوار')+'</span></td>'+
       '<td class="c '+(it.qty===0?'q0':(isLow(it)?'q1':''))+'">'+it.qty+'</td>'+
-      '<td class="c">'+mvn(it.buy)+'</td><td class="c" style="color:var(--accent)">'+mvn(it.sell)+'</td></tr>';
+      '<td class="c">'+mvn(it.buy)+'</td><td class="c" style="color:var(--accent)">'+(it.archived?'<button type="button" class="mini" data-act="item-restore" data-id="'+it.id+'" style="font-weight:800">رجّع للبضاعة</button>':mvn(it.sell))+'</td></tr>';
   }).join('');
-  var filt=[['all','الكل'],['device','أجهزة'],['acc','إكسسوارات'],['low','البضاعة قليلة'],['sold','المباع']].map(function(f){
+  var filt=[['all','الكل'],['device','أجهزة'],['acc','إكسسوارات'],['low','البضاعة قليلة'],['sold','المباع']].concat(arch.length?[['arch','المؤرشف ('+arch.length+')']]:[]).map(function(f){
     return '<button data-act="filter" data-f="'+f[0]+'" class="'+(UI.filter===f[0]?'on':'')+'">'+f[1]+'</button>';}).join('');
   return moneyBar()+'<div class="stats3">'+
     '<div class="stat"><div class="k">أصناف متاحة</div><div class="v teal">'+avail.length+'</div></div>'+
@@ -1941,7 +1943,7 @@ function screenInv(){
     '<button class="btn primary add" data-act="add-item">+ إضافة صنف</button></div><div id="invSuggest" class="inv-suggest" hidden></div>'+
     '<div class="filters" id="invFilters">'+filt+'</div>'+
     (items.length?'<div class="tbl-card"><table class="inv"><colgroup><col style="width:42%"><col style="width:15%"><col style="width:10%"><col style="width:16.5%"><col style="width:16.5%"></colgroup><thead><tr><th>الصنف</th><th class="c">النوع</th><th class="c">الكمية</th><th class="c">شراء</th><th class="c">بيع</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="srch-n" id="invCount"></div><div class="note">الأسعار بالجنيه المصري. الأحمر يعني الصنف خلص، والأصفر يعني الكمية قليلة. اضغط على أي صنف عشان تعدله.</div>'
-      :'<div class="empty"><b>مفيش بضاعة لسه</b>اضغط "إضافة صنف" وابدأ تدخل الأجهزة والإكسسوارات.</div>');
+      :(UI.filter==='arch'?'<div class="empty"><b>مفيش أصناف مؤرشفة</b>أي صنف تأرشفه هيظهر هنا وترجّعه للبضاعة وقت ما تحب.</div>':'<div class="empty"><b>مفيش بضاعة لسه</b>اضغط "إضافة صنف" وابدأ تدخل الأجهزة والإكسسوارات.</div>'));
 }
 function resetSearchFilters(){
   UI.invQ=''; UI.saleQ=''; UI.repQ=''; UI.svcQ=''; UI.filter='all'; UI.salesMonth=null; UI.salesDay=null;
@@ -1955,7 +1957,8 @@ function applyInv(){
     total++;
     var soldRow=tr.getAttribute('data-sold')==='1';
     var okF;
-    if(UI.filter==='sold')okF=soldRow;
+    if(UI.filter==='arch')okF=tr.getAttribute('data-arch')==='1';
+    else if(UI.filter==='sold')okF=soldRow;
     else if(soldRow)okF=false;
     else okF=UI.filter==='all'||tr.getAttribute('data-kind')===UI.filter||(UI.filter==='low'&&tr.getAttribute('data-low')==='1');
     var vis=okF;
@@ -4752,6 +4755,19 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)imeiS
 window.addEventListener('hashchange',function(){imeiStop(false);});
 
 document.addEventListener('click',async function(e){
+  var rest=e.target.closest('[data-act=item-restore]');
+  if(rest){
+    e.stopPropagation();
+    var _rid=rest.getAttribute('data-id');
+    var _ri=S.items.filter(function(x){return x.id===_rid;})[0];
+    if(_ri){
+      _ri.archived=false;
+      try{delete _ri.archivedAt;}catch(_){ _ri.archivedAt=null; }
+      save(); render();
+      toast(imeiMsg('الصنف رجع للبضاعة','Item is back in stock'));
+    }
+    return;
+  }
   var result=e.target.closest('[data-act=inv-result]');
   if(result){if(!document.getElementById('sheetWrap').hidden)return;invSmartPick(Number(result.dataset.i));return;}
   if(e.target.closest('[data-act=inv-clear]')){invSmartClear();return;}
