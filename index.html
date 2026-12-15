@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-15.3">
+<html lang="ar" dir="rtl" data-build="2026-12-15.4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -767,7 +767,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.3';
+var BUILD_ID='2026-12-15.4';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -4210,8 +4210,8 @@ function imeiOpen(form,button,textOnly){
   var root=document.createElement('div');root.id='imeiScan';root.className='imei-overlay';
   var isSale=form.id==='saleForm';
   root.innerHTML='<div class="imei-panel" role="dialog" aria-modal="true" aria-labelledby="imeiTitle">'+
-    '<div class="imei-head"><h2 id="imeiTitle">'+(textOnly?imeiMsg('اقرا الكلام اللي على العلبة','Read the words on the box'):imeiMsg('اقرأ رقم الجهاز بالكاميرا','Scan the device number'))+'</h2><button type="button" class="x" data-imei="close" aria-label="'+imeiMsg('إغلاق','Close')+'">✕</button></div>'+
-    '<p class="imei-help">'+imeiMsg('خلّي الكلام المطبوع على العلبة جوّه الإطار.','Put the words printed on the box inside the frame.')+'</p>'+
+    '<div class="imei-head"><h2 id="imeiTitle">'+(textOnly?imeiMsg('بصوّر العلبة','Taking the picture'):imeiMsg('اقرأ رقم الجهاز بالكاميرا','Scan the device number'))+'</h2><button type="button" class="x" data-imei="close" aria-label="'+imeiMsg('إغلاق','Close')+'">✕</button></div>'+
+    '<p class="imei-help">'+imeiMsg('خلّي العلبة جوّه الإطار.','Put the box inside the frame.')+'</p>'+
     '<div class="imei-view"><video autoplay playsinline muted aria-hidden="true"></video><div class="imei-frame" aria-hidden="true"></div></div>'+
     '<p class="imei-msg" aria-live="polite"></p>'+
     (isSale&&!textOnly?'<div class="imei-manual" hidden><label for="imeiManual">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="imeiManual" inputmode="numeric" autocomplete="off" dir="ltr"><button type="button" class="btn primary" data-imei="use">'+imeiMsg('اختار الجهاز','Select device')+'</button></div>':'')+
@@ -4269,38 +4269,25 @@ function imeiOpen(form,button,textOnly){
     return Promise.resolve(st.video.play()).then(function(){
       if(imeiScan!==st||st.manual)return;
       if(st.textOnly){
-        st.notice.textContent=imeiMsg('وجّه الكاميرا على الكلام اللي على العلبة وثبّتها.','Point the camera at the words on the box and hold steady.');
-        st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الكلام وثبّتها شوية.','Move closer to the words and hold steady.');},7000);
-      } else {
-        st.notice.textContent=imeiMsg('وجّه الكاميرا على الباركود اللي جنب الرقم وثبّتها.','Point the camera at the barcode beside the number and hold steady.');
-        st.hint=setTimeout(function(){if(imeiScan===st&&!st.manual)st.notice.textContent=imeiMsg('قرّب الكاميرا من الباركود وثبّتها شوية.','Move closer to the barcode and hold steady.');},7000);
-      }
-      if(st.textOnly){
-        st.giveUp=setTimeout(function(){
+        st.notice.textContent=imeiMsg('بصوّر العلبة… ثبّتها لحظة.','Taking the picture… hold it a moment.');
+        var shots=[],tries=0;
+        function grab(){
           if(imeiScan!==st)return;
-          var kw=st.form.querySelector('[name="kw"]');
-          var had=!!(kw&&kw.value);
-          imeiStop(true);
-          toast(had?imeiMsg('الكلمات اتكتبت من العلبة — راجعها.','The words were saved from the box — check them.'):imeiMsg('مفيش كلام واضح — اكتب الكلمات بإيدك.','No clear words — type the keywords yourself.'));
-        },25000);
-        try{
-          var th0=st.form.querySelector('[name="thumb"]');
-          if(th0&&!th0.value){var t0=thumbFrom(st.video);if(t0)th0.value=t0;}
-          var vh0=st.form.querySelector('[name="vh"]');
-          if(vh0&&!vh0.value){var v0=dhashVideo(st.video);if(v0)vh0.value=v0;}
-          var ds0=st.form.querySelector('[name="ds"]');
-          if(ds0){
-            var shots=[],tries=0;
-            (function grab(){
-              if(imeiScan!==st||shots.length>=3||tries>8)return;
-              tries++;
-              var dd=descVideo(st.video);
-              if(dd&&shots.indexOf(dd)<0)shots.push(dd);
-              ds0.value=shots.join('|');
-              if(shots.length<3)setTimeout(grab,700);
-            })();
-          }
-        }catch(_){ }
+          tries++;
+          try{
+            var d=descVideo(st.video);
+            if(d&&shots.indexOf(d)<0)shots.push(d);
+            var dsEl=st.form.querySelector('[name="ds"]');
+            if(dsEl)dsEl.value=shots.slice(0,3).join('|');
+            var thEl=st.form.querySelector('[name="thumb"]');
+            if(thEl&&!thEl.value){var t=thumbFrom(st.video);if(t)thEl.value=t;}
+            var vhEl=st.form.querySelector('[name="vh"]');
+            if(vhEl&&!vhEl.value){var v0=dhashVideo(st.video);if(v0)vhEl.value=v0;}
+          }catch(_){ }
+          if(shots.length<3&&tries<6){setTimeout(grab,500);}
+          else{clearTimeout(st.giveUp);imeiStop(true);toast(imeiMsg('اتحفظت صورة العلبة.','The box picture is saved.'));}
+        }
+        grab();
         return;
       }
       st.giveUp=setTimeout(function(){if(imeiScan===st){imeiStop(false);toast(imeiMsg('مش لاقي باركود رقم الجهاز — اكتبه بإيدك','No device-number barcode found — type it manually'));}},30000);
