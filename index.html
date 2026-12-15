@@ -774,7 +774,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.9';
+var BUILD_ID='2026-12-15.10';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3862,16 +3862,17 @@ function ocrRetryHtml(){
 }
 function ocrFill(st,text){
   var f=labelFields(text),form=st.form,filled=0;
+  var rep=false;try{rep=form.dataset.replace==='1';}catch(_){ }
   function put(name,val){
     if(!val)return;var el=form.querySelector('[name="'+name+'"]');
     if(!el||el.value)return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));filled++;
   }
   var kwIn=form.querySelector('[name="kw"]');
-  if(kwIn&&!kwIn.value){var kws=kwFromText(text);if(kws.length){kwIn.value=kws.join(', ');filled++;}}
+  if(kwIn&&(!kwIn.value||rep)){var kws=kwFromText(text);if(kws.length){kwIn.value=kws.join(', ');filled++;}}
   var thIn=form.querySelector('[name="thumb"]');
-  if(thIn&&!thIn.value&&st.video&&st.video.videoWidth){var th=thumbFrom(st.video);if(th){thIn.value=th;filled++;}}
+  if(thIn&&(!thIn.value||rep)&&st.video&&st.video.videoWidth){var th=thumbFrom(st.video);if(th){thIn.value=th;filled++;}}
   var vhIn=form.querySelector('[name="vh"]');
-  if(vhIn&&!vhIn.value&&st.video&&st.video.videoWidth){var vh=dhashVideo(st.video);if(vh){vhIn.value=vh;filled++;}}
+  if(vhIn&&(!vhIn.value||rep)&&st.video&&st.video.videoWidth){var vh=dhashVideo(st.video);if(vh){vhIn.value=vh;filled++;}}
   return {filled:filled,f:f};
 }
 function ocrTick(st){
@@ -4336,6 +4337,8 @@ function imeiOpen(form,button,textOnly){
       if(imeiScan!==st||st.manual)return;
       if(st.textOnly){
         var shots=[],closed=false;
+        try{var _th0=st.form.querySelector('[name="thumb"]');if(_th0&&_th0.value){st.form.dataset.replace='1';}}catch(_){}
+        function repMode(){try{return st.form.dataset.replace==='1';}catch(_){return false;}}
         function store(){
           try{
             var d=descVideo(st.video);
@@ -4343,14 +4346,15 @@ function imeiOpen(form,button,textOnly){
             var dsEl=st.form.querySelector('[name="ds"]');
             if(dsEl)dsEl.value=shots.slice(0,3).join('|');
             var thEl=st.form.querySelector('[name="thumb"]');
-            if(thEl&&!thEl.value){var t=thumbFrom(st.video);if(t)thEl.value=t;}
+            if(thEl){var t=thumbFrom(st.video);if(t&&(!thEl.value||repMode()))thEl.value=t;}
             var vhEl=st.form.querySelector('[name="vh"]');
-            if(vhEl&&!vhEl.value){var v0=dhashVideo(st.video);if(v0)vhEl.value=v0;}
+            if(vhEl){var v0=dhashVideo(st.video);if(v0&&(!vhEl.value||repMode()))vhEl.value=v0;}
           }catch(_){ }
         }
         function done(){
           if(closed)return;closed=true;imeiStop(true);
-          toast(shots.length?imeiMsg('اتحفظت صورة العلبة.','The box picture is saved.'):imeiMsg('مفيش صورة واضحة — جرّب تصورها تاني.','No clear picture — try again.'));
+          var _rep=repMode();
+          toast(shots.length?(imeiMsg('اتصورت صورة جديدة. دوس «حفظ التعديل» عشان تحل مكان القديمة.','New picture taken. Tap «حفظ التعديل» to replace the old one.')):imeiMsg('مفيش صورة واضحة — جرّب تصورها تاني.','No clear picture — try again.'));
         }
         st.shootNow=function(){
           if(closed)return;
