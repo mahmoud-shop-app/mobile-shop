@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.13';
+var BUILD_ID='2026-12-15.14';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1698,9 +1698,9 @@ var invSuggestTimer=0,invSuggestIndex=[],invSuggestHits=[];
 function searchFold(v,numeric){
   var s=String(v==null?'':v),out='',map=[],j=0;
   for(var i=0;i<s.length;i++){
-    var c=imeiDigits(s[i]).toLowerCase();
+    var c=s[i].replace(/[٠-٩]/g,function(a){return String(a.charCodeAt(0)-1632);}).replace(/[۰-۹]/g,function(a){return String(a.charCodeAt(0)-1776);}).toLowerCase();
     if(/[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/.test(c))continue;
-    c=c.replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئى]/g,'ي').replace(/ة/g,'ه');
+    c=c.replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ک/g,'ك').replace(/ی/g,'ي').replace(/ھ/g,'ه');
     if(numeric&&/[\s,٬-]/.test(s[i]))continue;
     if(!c&&/\s/.test(s[i]))c=' ';
     if(!c||(c===' '&&(!out||out.slice(-1)===' ')))continue;
@@ -1786,7 +1786,17 @@ function invSmartClear(){var inp=document.getElementById('invSearch');if(!inp)re
 function screenInv(){
   var items=S.items.filter(function(i){return !i.archived;});
   var _q=String(UI.invQ||'').trim();
-  if(_q){var _fq=searchFold(_q,false).s,_dq=searchFold(_q,true).s;items=items.filter(function(i){var _hay=searchFold(String(itemLabel(i)||'')+' '+(i.brand||'')+' '+(i.storage||'')+' '+(i.color||'')+' '+(i.supplier||''),false).s;if(_hay.indexOf(_fq)>=0)return true;if(_dq&&imeiDigits(i.imei||'').indexOf(_dq)>=0)return true;return false;});}
+  if(_q){
+    var _fq=searchFold(_q,false).s,_dq=searchFold(_q,true).s;
+    var _toks=_fq.split(' ').filter(Boolean);
+    items=items.filter(function(i){
+      var _hay=searchFold(String(itemLabel(i)||'')+' '+(i.brand||'')+' '+(i.storage||'')+' '+(i.color||'')+' '+(i.supplier||''),false).s;
+      if(_hay.indexOf(_fq)>=0)return true;
+      if(_toks.length>1&&_toks.every(function(tk){return _hay.indexOf(tk)>=0;}))return true;
+      if(_dq&&imeiDigits(i.imei||'').indexOf(_dq)>=0)return true;
+      return false;
+    });
+  }
   var avail=items.filter(function(i){return i.qty>0;});
   var capital=items.reduce(function(a,i){return a+i.qty*i.buy;},0);
   var low=items.filter(function(i){return !itemSold(i)&&isLow(i);}).length;
