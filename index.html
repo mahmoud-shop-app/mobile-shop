@@ -4163,6 +4163,12 @@ function imeiOpen(form,button,textOnly){
           imeiStop(true);
           toast(had?imeiMsg('الكلمات اتكتبت من العلبة — راجعها.','The words were saved from the box — check them.'):imeiMsg('مفيش كلام واضح — اكتب الكلمات بإيدك.','No clear words — type the keywords yourself.'));
         },25000);
+        try{
+          var th0=st.form.querySelector('[name="thumb"]');
+          if(th0&&!th0.value){var t0=thumbFrom(st.video);if(t0)th0.value=t0;}
+          var vh0=st.form.querySelector('[name="vh"]');
+          if(vh0&&!vh0.value){var v0=dhashVideo(st.video);if(v0)vh0.value=v0;}
+        }catch(_){ }
         ocrTick(st);
         return;
       }
