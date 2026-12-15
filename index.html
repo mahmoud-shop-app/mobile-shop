@@ -3743,54 +3743,61 @@ function imeiUse(st,value){
   imeiStop(true);toast(st.form.id==='saleForm'?imeiMsg('اتحدد الجهاز. راجع البيع قبل الحفظ.','Device selected. Review the sale before saving.'):imeiMsg('رقم الجهاز اتكتب.','Device number filled in.'));
 }
 /* ---- قراءة ستيكر الجهاز: الباركود بيدي الرقم، والكلام المطبوع بيدي الماركة والموديل والسعة واللون ---- */
-var OCR={p:null,busy:false,tried:false,
-  base:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/',
-  core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',
-  lang:'https://tessdata.projectnaptha.com/4.0.0/'};
+var OCR={p:null,busy:false,tried:false,fail:0,cfg:0};
+var OCR_CFG=[
+  {lib:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',lang:'https://tessdata.projectnaptha.com/4.0.0/',blob:true},
+  {lib:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',lang:'https://tessdata.projectnaptha.com/4.0.0/',blob:false},
+  {lib:'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js',core:'https://unpkg.com/tesseract.js-core@5.1.0/',lang:'https://tessdata.projectnaptha.com/4.0.0/',blob:false},
+  {lib:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/',lang:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/',blob:false}
+];
+function ocrRace(p,ms,label){
+  return new Promise(function(res,rej){
+    var done=false;
+    var t=setTimeout(function(){if(!done){done=true;rej(new Error('timeout '+(label||'')));}},ms);
+    p.then(function(v){if(!done){done=true;clearTimeout(t);res(v);}},function(e){if(!done){done=true;clearTimeout(t);rej(e);}});
+  });
+}
+function ocrScript(url){
+  return new Promise(function(res,rej){
+    if(typeof Tesseract!=='undefined')return res();
+    var sc=document.createElement('script');sc.src=url;sc.async=true;
+    sc.onload=function(){res();};
+    sc.onerror=function(){try{sc.remove();}catch(_){ }rej(new Error('lib failed'));};
+    document.head.appendChild(sc);
+  });
+}
 function ocrPrefetch(){
   try{
     if(!('caches' in window)||localStorage.getItem('ms_ocr_cached')==='1')return;
     caches.open('ms-ocr-v1').then(function(c){
-      return c.addAll([OCR.base+'tesseract.min.js',OCR.base+'worker.min.js',OCR.core+'tesseract-core-simd.wasm.js',OCR.lang+'eng.traineddata.gz']);
-    }).then(function(){localStorage.setItem('ms_ocr_cached','1');}).catch(function(){});
+      return c.addAll([OCR_CFG[0].lib,OCR_CFG[0].worker,OCR_CFG[0].core+'tesseract-core-simd.wasm.js',OCR_CFG[0].lang+'eng.traineddata.gz']);
+    }).then(function(){localStorage.setItem('ms_ocr_cached','1');}).catch(function(){ });
   }catch(_){ }
 }
-function ocrLoad(){
-  if(OCR.p)return OCR.p;
+function ocrLoad(force){
+  if(OCR.p&&!force)return OCR.p;
+  if(force){OCR.p=null;OCR.tried=false;OCR.fail=0;}
   OCR.tried=true;
-  OCR.p=new Promise(function(res,rej){
-    function boot(){
-      if(typeof Tesseract==='undefined'){rej(new Error('no lib'));return;}
-      Tesseract.createWorker('eng',1,{workerPath:OCR.base+'worker.min.js',corePath:OCR.core,langPath:OCR.lang,workerBlobURL:true}).then(function(w){
+  OCR.p=(async function(){
+    var last=null,k;
+    for(k=0;k<OCR_CFG.length;k++){
+      var c=OCR_CFG[k];
+      try{
+        await ocrRace(ocrScript(c.lib),18000,'lib');
+        var w=await ocrRace(Tesseract.createWorker('eng',1,{workerPath:c.worker,corePath:c.core,langPath:c.lang,workerBlobURL:c.blob}),50000,'worker');
         try{w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});}catch(_){ }
-        res(w);
-      },rej);
+        OCR.cfg=k;OCR.fail=0;
+        return w;
+      }catch(e){last=e;OCR.fail=k+1;}
     }
-    if(typeof Tesseract!=='undefined'){boot();return;}
-    var s=document.createElement('script');s.src=OCR.base+'tesseract.min.js';s.async=true;
-    s.onload=boot;s.onerror=function(){rej(new Error('load fail'));};document.head.appendChild(s);
-  });
+    throw last||new Error('ocr unavailable');
+  })();
+  OCR.p.catch(function(){OCR.p=null;});
   return OCR.p;
 }
-var OCR_BRANDS=['vivo','samsung','xiaomi','redmi','poco','oppo','realme','infinix','tecno','itel','honor','huawei','nokia','apple','iphone','oneplus','motorola','lenovo','google','nothing'];
-function labelFields(text){
-  var t=String(text||'').replace(/\|/g,' ');
-  var out={};
-  function g(re){var m=t.match(re);return m?String(m[1]).replace(/\s+/g,' ').trim():'';}
-  var imei=imeiCand(t)||g(/IMEI\s*1?\s*[:.]?\s*([0-9]{15})/i);
-  var model=g(/Model\s*[:.]?\s*([A-Za-z0-9][A-Za-z0-9\-]{2,})/i);
-  var ram=g(/RAM\s*[:.]?\s*([0-9]{1,3})\s*G/i);
-  var rom=g(/ROM\s*[:.]?\s*([0-9]{1,4})\s*(?:G|T)/i);
-  var romU=/ROM\s*[:.]?\s*[0-9]{1,4}\s*T/i.test(t)?'TB':'GB';
-  var color=g(/Colou?r\s*[:.]?\s*([A-Za-z][A-Za-z ]{2,18})/i);
-  var sn=g(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9]{10,20})/i);
-  var brand='';
-  var low=t.toLowerCase();
-  for(var i=0;i<OCR_BRANDS.length;i++){var b=OCR_BRANDS[i];if(new RegExp('\\b'+b+'\\b').test(low)){brand=b;break;}}
-  if(!brand&&/^[a-z]{3,10}$/i.test((t.trim().split('\n')[0]||'').trim()))brand=(t.trim().split('\n')[0]||'').trim().toLowerCase();
-  out.imei=imei||'';out.model=model||'';out.ram=ram||'';out.rom=rom||'';out.romU=romU;
-  out.color=color?color.replace(/[^A-Za-z ]/g,'').trim():'';out.sn=sn||'';out.brand=brand||'';
-  return out;
+function ocrRetryHtml(){
+  return imeiMsg('قارئ الكلام مش راضي يشتغل. الباركود والكتابة بالإيد شغالين عادي.','The text reader is not starting. The barcode and typing still work.')+
+    ' <button type="button" class="mini" data-ocr-retry>'+imeiMsg('جرّب تاني','Try again')+'</button>';
 }
 function ocrFill(st,text){
   var f=labelFields(text),form=st.form,filled=0;
@@ -3813,7 +3820,7 @@ function ocrTick(st){
   if(imeiScan!==st||st.manual)return;
   function again(ms){if(imeiScan===st&&!st.manual)st.ocrTimer=setTimeout(function(){ocrTick(st);},ms);}
   if(!st.video.videoWidth){again(900);return;}
-  if(!OCR.p&&!OCR.tried){st.notice.textContent=imeiMsg('بنجهز قراءة الكلام… أول مرة بس وبعدها بتتخزن.','Preparing text reading… first time only, then it is cached.');}
+  if(!OCR.p&&!OCR.tried){st.notice.textContent=imeiMsg('بنجهز قراءة الكلام… أول مرة بس وبتاخد شوية.','Preparing text reading… first time only, this takes a moment.');}
   ocrLoad().then(function(w){
     if(imeiScan!==st||st.manual)return;
     if(OCR.busy){again(900);return;}
@@ -3837,7 +3844,7 @@ function ocrTick(st){
     }).catch(function(){OCR.busy=false;});
   }).catch(function(){
     OCR.busy=false;
-    st.notice.textContent=imeiMsg('قراءة الكلام مش متاحة دلوقتي — الباركود شغال، واكتب الباقي بإيدك.','Text reading is unavailable right now — the barcode still works, type the rest.');
+    if(imeiScan===st)st.notice.innerHTML=ocrRetryHtml();
   });
   again(1800);
 }
@@ -3987,7 +3994,7 @@ function lookScan(L){
     }).catch(function(){L.busy=false;});
   }).catch(function(){
     L.busy=false;
-    L.msg.textContent=imeiMsg('قراءة الكلام مش متاحة دلوقتي — ابحث بالاسم.','Text reading is unavailable right now — search by name.');
+    if(LOOK===L)L.msg.innerHTML=ocrRetryHtml();
   });
   again(1600);
 }
@@ -4105,6 +4112,13 @@ document.addEventListener('click',async function(e){
   var lookPick=e.target.closest('[data-look-pick]');
   if(lookPick&&LOOK){lookPickItem(LOOK.form,lookPick.getAttribute('data-look-pick'));return;}
   if(e.target.closest('[data-look=close]')){lookClose();return;}
+  if(e.target.closest('[data-ocr-retry]')){
+    e.preventDefault();
+    ocrLoad(true);
+    if(imeiScan)imeiScan.notice.textContent=imeiMsg('بحاول أشغله تاني…','Starting it again…');
+    if(LOOK)LOOK.msg.textContent=imeiMsg('بحاول أشغله تاني…','Starting it again…');
+    return;
+  }
   var pdot=e.target.closest('[data-pd]');
   if(pdot){
     var pin=document.getElementById('lockCodeInp');
