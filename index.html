@@ -774,7 +774,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.10';
+var BUILD_ID='2026-12-15.11';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1859,7 +1859,7 @@ function itemSheet(id){
         '<input type="hidden" name="cond" value="'+(it?it.cond:'new')+'"></div></div>'+
       '<div class="field"><label>رقم تعريف الجهاز</label><input class="inp" name="imei" inputmode="numeric" value="'+(it?esc(it.imei||''):'')+'" placeholder="١٤ لـ١٦ رقم"></div>'+
     '</div>'+
-    '<div class="field"><label>كلمات التعرف</label><input class="inp" name="kw" dir="auto" value="'+(it&&it.kw&&it.kw.length?esc(it.kw.join(', ')):'')+'" placeholder="بتتملا لوحدها لما تصور العلبة"><small style="color:#5b6b7c">'+imeiMsg('دي اللي بتخلي البرنامج يعرف الصنف من العلبة وقت البيع.','These are what let the app recognise the item from its box at sale time.')+'</small>'+boxScanButton()+'</div>'+
+    '<div class="field"><label>كلمات التعرف</label><input class="inp" name="kw" dir="auto" value="'+(it&&it.kw&&it.kw.length?esc(it.kw.join(', ')):'')+'" placeholder="بتتملا لوحدها لما تصور العلبة"><small style="color:#5b6b7c">'+imeiMsg('دي اللي بتخلي البرنامج يعرف الصنف من العلبة وقت البيع.','These are what let the app recognise the item from its box at sale time.')+'</small>'+boxScanButton(it)+'</div>'+
     '<input type="hidden" name="thumb" value="'+(it&&it.thumb?esc(it.thumb):'')+'">'+
     '<input type="hidden" name="vh" value="'+(it&&it.vh?esc(it.vh):'')+'">'+
     '<input type="hidden" name="ve" value="'+(it&&it.ve?esc(it.ve):'')+'">'+
@@ -4268,7 +4268,7 @@ function lookupOpen(form){
     if(LOOK===L)L.msg.textContent=imeiMsg('الكاميرا مش متاحة. ابحث بالاسم.','Camera unavailable. Search by name.');
   });
 }
-function boxScanButton(){return '<button type="button" class="mini imei-btn" data-act="box-read">'+imeiMsg('اقرا الستيكر بالكاميرا','Read the sticker')+'</button>';}
+function boxScanButton(it){return '<button type="button" class="mini imei-btn" data-act="box-read">'+(it?imeiMsg('غيّر صورة الصنف','Change the item picture'):imeiMsg('اقرا الستيكر بالكاميرا','Read the sticker'))+'</button>';}
 function boxLookButton(){return '<button type="button" class="mini imei-btn" data-act="box-look">'+imeiMsg('دوّر بالعلبة','Find by box')+'</button>';}
 function imeiOpen(form,button,textOnly){
   if(imeiScan||!form)return;
