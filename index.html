@@ -1851,9 +1851,9 @@ function itemSheet(id){
         '<button type="button" data-val="used" class="'+(it&&it.cond==='used'?'on':'')+'">مستعمل</button></div>'+
         '<input type="hidden" name="cond" value="'+(it?it.cond:'new')+'"></div></div>'+
       '<div class="field"><label>رقم تعريف الجهاز</label><input class="inp" name="imei" inputmode="numeric" value="'+(it?esc(it.imei||''):'')+'" placeholder="١٤ لـ١٦ رقم">'+imeiScanButton()+'</div>'+
-      '<div class="field"><label>كلمات التعرف</label><input class="inp" name="kw" dir="auto" value="'+(it&&it.kw&&it.kw.length?esc(it.kw.join(', ')):'')+'" placeholder="بتتملا لوحدها لما تصور العلبة"><small style="color:#5b6b7c">'+imeiMsg('دي اللي بتخلي البرنامج يعرف الصنف من العلبة وقت البيع.','These are what let the app recognise the item from its box at sale time.')+'</small></div>'+
-      '<input type="hidden" name="thumb" value="'+(it&&it.thumb?esc(it.thumb):'')+'">'+
     '</div>'+
+    '<div class="field"><label>كلمات التعرف</label><input class="inp" name="kw" dir="auto" value="'+(it&&it.kw&&it.kw.length?esc(it.kw.join(', ')):'')+'" placeholder="بتتملا لوحدها لما تصور العلبة"><small style="color:#5b6b7c">'+imeiMsg('دي اللي بتخلي البرنامج يعرف الصنف من العلبة وقت البيع.','These are what let the app recognise the item from its box at sale time.')+'</small>'+boxScanButton()+'</div>'+
+    '<input type="hidden" name="thumb" value="'+(it&&it.thumb?esc(it.thumb):'')+'">'+
     '<div class="field" id="qtyField" '+(!isDev?'':'hidden')+'><label>الكمية</label><input class="inp" name="qty" inputmode="numeric" value="'+(it&&!isDev?it.qty:1)+'"></div>'+
     '<div class="grid2"><div class="field"><label>سعر الشراء</label><input class="inp" name="buy" inputmode="decimal" value="'+(it?it.buy:'')+'" placeholder="0"></div>'+
     '<div class="field"><label>سعر البيع</label><input class="inp" name="sell" inputmode="decimal" value="'+(it?it.sell:'')+'" placeholder="0"></div></div>'+
@@ -3738,7 +3738,7 @@ function imeiUse(st,value){
     return;
   }
   else if(st.form.id==='saleForm')error=imeiPickSale(st.form,digits);
-  else {var inp=st.form.querySelector('[name="imei"]');inp.value=digits;inp.dispatchEvent(new Event('input',{bubbles:true}));}
+  else {var inp=st.form.querySelector('[name="imei"]');if(inp){inp.value=digits;inp.dispatchEvent(new Event('input',{bubbles:true}));}}
   if(error){st.notice.textContent=error;return;}
   imeiStop(true);toast(st.form.id==='saleForm'?imeiMsg('اتحدد الجهاز. راجع البيع قبل الحفظ.','Device selected. Review the sale before saving.'):imeiMsg('رقم الجهاز اتكتب.','Device number filled in.'));
 }
@@ -3840,7 +3840,7 @@ function ocrTick(st){
       if(kwIn&&merged.length)kwIn.value=merged.slice(0,15).join(', ');
       var im=st.form.querySelector('[name="imei"]');
       if(res.filled||merged.length)st.notice.textContent=imeiMsg('قرأت الستيكر ('+st.passes+' قراءة) — كمّل تثبيت الكاميرا شوية.','Reading the sticker ('+st.passes+') — hold steady a little longer.');
-      if(im&&im.value&&st.passes>=2){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
+      if(st.passes>=2&&((im&&im.value)||(kwIn&&kwIn.value))){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
     }).catch(function(){OCR.busy=false;});
   }).catch(function(){
     OCR.busy=false;
@@ -4024,6 +4024,7 @@ function lookupOpen(form){
     if(LOOK===L)L.msg.textContent=imeiMsg('الكاميرا مش متاحة. ابحث بالاسم.','Camera unavailable. Search by name.');
   });
 }
+function boxScanButton(){return '<button type="button" class="mini imei-btn" data-act="box-read">'+imeiMsg('اقرا الستيكر بالكاميرا','Read the sticker')+'</button>';}
 function boxLookButton(){return '<button type="button" class="mini imei-btn" data-act="box-look">'+imeiMsg('دوّر بالعلبة','Find by box')+'</button>';}
 function imeiOpen(form,button){
   if(imeiScan||!form)return;
@@ -4107,6 +4108,8 @@ document.addEventListener('click',async function(e){
   if(findImei){imeiFindSale(findImei.closest('form'));return;}
   var scanBtn=e.target.closest('[data-act=imei-camera]');
   if(scanBtn){imeiOpen(scanBtn.closest('form'),scanBtn);return;}
+  var boxRead=e.target.closest('[data-act=box-read]');
+  if(boxRead){imeiOpen(boxRead.closest('form'),boxRead);return;}
   var lookBtn=e.target.closest('[data-act=box-look]');
   if(lookBtn){lookupOpen(lookBtn.closest('form'));return;}
   var lookPick=e.target.closest('[data-look-pick]');
