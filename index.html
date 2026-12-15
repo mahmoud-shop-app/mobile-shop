@@ -3838,7 +3838,7 @@ function ocrTick(st){
       if(kwIn&&merged.length)kwIn.value=merged.slice(0,15).join(', ');
       var im=st.form.querySelector('[name="imei"]');
       if(res.filled||merged.length)st.notice.textContent=imeiMsg('قرأت الستيكر ('+st.passes+' قراءة) — كمّل تثبيت الكاميرا شوية.','Reading the sticker ('+st.passes+') — hold steady a little longer.');
-      if(st.textOnly&&st.passes>=2&&kwIn&&kwIn.value){clearTimeout(st.giveUp);imeiStop(true);toast(imeiMsg('الكلمات اتكتبت من العلبة — راجعها واحفظ.','The words were saved from the box — check them and save.'));return;}
+      if(st.textOnly&&st.passes>=2){clearTimeout(st.giveUp);imeiStop(true);toast(kwIn&&kwIn.value?imeiMsg('الكلمات اتكتبت من العلبة — راجعها واحفظ.','The words were saved from the box — check them and save.'):imeiMsg('اتحفظ شكل العلبة — كمّل بيانات الصنف واحفظ.','The box picture is saved — fill in the rest and save.'));return;}
       if(st.passes>=2&&((im&&im.value)||(kwIn&&kwIn.value))){imeiStop(true);toast(imeiMsg('امتلا الفورم من الستيكر — راجع واحفظ.','The form is filled from the sticker — review and save.'));return;}
     }).catch(function(){OCR.busy=false;});
   }).catch(function(){
@@ -3852,7 +3852,7 @@ var KW_STOP={mobile:1,phone:1,model:1,ram:1,rom:1,gb:1,tb:1,color:1,colour:1,che
 function kwNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9\u0621-\u064a]+/g,' ').trim().split(/\s+/).filter(Boolean);}
 function ocrFrame(video){
   var vw=video.videoWidth,vh=video.videoHeight;
-  var cw=Math.round(vw*0.62),ch=Math.round(vh*0.62);
+  var side=Math.round(Math.min(vw,vh)*0.62),cw=side,ch=side;
   var sx=Math.round((vw-cw)/2),sy=Math.round((vh-ch)/2);
   var sc=Math.min(3.2,1600/Math.max(cw,ch));
   var c=document.createElement('canvas');
@@ -3916,7 +3916,7 @@ function dhashCanvas(c){
 }
 function dhashVideo(video){
   try{
-    var w=video.videoWidth,h=video.videoHeight,s=Math.min(w,h);
+    var w=video.videoWidth,h=video.videoHeight,s=Math.round(Math.min(w,h)*0.62);
     var c=document.createElement('canvas');c.width=64;c.height=64;
     c.getContext('2d').drawImage(video,(w-s)/2,(h-s)/2,s,s,0,0,64,64);
     return dhashCanvas(c);
@@ -4038,7 +4038,7 @@ function lookScan(L){
         if(!(it.kw&&it.kw.length)&&!it.thumb)return;
         var kwS=kwScore(kw,it.kw||[]);
         var vS=it.vh?visScore(liveHash,it.vh):0;
-        var sc2=(it.kw&&it.kw.length)?(0.65*kwS+0.35*vS):vS*0.85;
+        var sc2=(it.kw&&it.kw.length)?(0.55*vS+0.45*kwS):vS;
         if(imei&&it.imei&&imeiDigits(it.imei)===imei)sc2=Math.max(sc2,1);
         if(sc2>=0.34)ranked.push({it:it,score:sc2});
       });
