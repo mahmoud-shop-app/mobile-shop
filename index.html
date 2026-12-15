@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.21';
+var BUILD_ID='2026-12-15.22';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -818,6 +818,7 @@ function storeBytes(){
 }
 function storePct(){ return Math.min(1,storeBytes()/STORE_LIMIT); }
 var TAB_ID=Math.random().toString(36).slice(2);
+var forceReplace=false;
 var BC=null, pendingReload=false;
 var SYNC_COLLS=['items','sales','repairs','services'];
 function bcInit(){
@@ -926,7 +927,8 @@ function save(){
   mem=raw;
   if(writeLock){ if(!document.querySelector('#sheetWrap .sheet'))brokenDataSheet(); return false; }
   try{
-    var sRaw=localStorage.getItem(KEY);
+    var sRaw=forceReplace?null:localStorage.getItem(KEY);
+    forceReplace=false;
     if(sRaw&&sRaw!==raw){
       var st=null;
       try{ st=JSON.parse(sRaw); }catch(_){ st=null; }
@@ -3071,6 +3073,7 @@ function importJSON(file){
     if(!S.seq)S.seq=1001;
     if(!S.meta)S.meta={lastBackupAt:null};
     writeLock=false; bootBroken='';
+    forceReplace=true;
     save(); closeSheet(); render(); askDone('رجعت البيانات من الملف');
   };
   fr.onerror=function(){ toast('مش قادر أقرا الملف'); };
@@ -4950,6 +4953,7 @@ document.addEventListener('click',async function(e){
     if(!S.seq)S.seq=1001;
     if(!S.meta)S.meta={lastBackupAt:null};
     writeLock=false; bootBroken='';
+    forceReplace=true;
     save(); closeSheet(); render(); askDone('رجعت نسخة الأمان');
   }
   else if(act==='broken-dl')downloadBroken();
