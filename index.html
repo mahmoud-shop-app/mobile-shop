@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.18';
+var BUILD_ID='2026-12-15.19';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -817,13 +817,131 @@ function storeBytes(){
   return n;
 }
 function storePct(){ return Math.min(1,storeBytes()/STORE_LIMIT); }
+var TAB_ID=Math.random().toString(36).slice(2);
+var BC=null, pendingReload=false;
+var SYNC_COLLS=['items','sales','repairs','services'];
+function bcInit(){
+  try{
+    if(!('BroadcastChannel' in window))return;
+    if(BC){try{BC.close();}catch(_){}}
+    BC=new BroadcastChannel('shop_tabs::'+KEY);
+    BC.onmessage=function(ev){
+      if(!ev||!ev.data||ev.data.from===TAB_ID)return;
+      if(document.querySelector('#sheetWrap .sheet')){pendingReload=true;watchPending();return;}
+      reloadFromStore();
+    };
+  }catch(_){ }
+}
+function bcPost(){ try{ if(BC)BC.postMessage({from:TAB_ID,t:Date.now()}); }catch(_){ } }
+function reloadFromStore(){
+  try{
+    var r=load();
+    if(!r||!r.data)return false;
+    var a=JSON.stringify(r.data),b=JSON.stringify(S);
+    if(a===b)return false;
+    S=r.data; mem=a;
+    try{ render(); }catch(_){ }
+    return true;
+  }catch(_){ return false; }
+}
+function watchPending(){
+  if(!pendingReload)return;
+  if(document.querySelector('#sheetWrap .sheet')){setTimeout(watchPending,700);return;}
+  pendingReload=false;
+  reloadFromStore();
+}
+function mergeInto(local,stored){
+  var out={changed:false,conflicts:[]};
+  SYNC_COLLS.forEach(function(coll){
+    var L=local[coll]||[], T=stored[coll]||[], i, r;
+    var byId={};
+    for(i=0;i<T.length;i++){r=T[i]; if(r&&r.id)byId[r.id]=r;}
+    var seen={};
+    for(i=0;i<L.length;i++){
+      r=L[i]; if(!r||!r.id)continue;
+      seen[r.id]=1;
+      var other=byId[r.id];
+      if(!other)continue;
+      if(JSON.stringify(other)===JSON.stringify(r))continue;
+      var lu=Number(r._upd)||0, tu=Number(other._upd)||0;
+      if(lu&&tu&&lu!==tu){
+        if(tu>lu){L[i]=other;out.changed=true;}
+      } else {
+        out.conflicts.push({coll:coll,id:r.id,name:r.name||r.id,mine:r,theirs:other});
+      }
+    }
+    for(i=0;i<T.length;i++){
+      r=T[i];
+      if(r&&r.id&&!seen[r.id]){L.push(r);out.changed=true;}
+    }
+    local[coll]=L;
+  });
+  return out;
+}
+var CONFLICT_Q=[], CONFLICT_BUSY=false;
+function queueConflicts(list){
+  if(!list||!list.length)return;
+  CONFLICT_Q=CONFLICT_Q.concat(list);
+  if(!CONFLICT_BUSY)flushConflicts();
+}
+function flushConflicts(){
+  if(CONFLICT_BUSY)return;
+  var c=CONFLICT_Q.shift();
+  if(!c){CONFLICT_BUSY=false;return;}
+  CONFLICT_BUSY=true;
+  askVersion(c).then(function(keepMine){
+    try{
+      var arr=S[c.coll]||[], i;
+      for(i=0;i<arr.length;i++){
+        if(arr[i]&&arr[i].id===c.id){arr[i]=keepMine?c.mine:c.theirs;break;}
+      }
+      S=c.coll?S:S;
+      var raw=JSON.stringify(S); mem=raw;
+      try{localStorage.setItem(KEY,raw);}catch(_){}
+      bcPost();
+      render();
+    }catch(_){ }
+    CONFLICT_BUSY=false;
+    flushConflicts();
+  });
+}
+function askVersion(c){
+  return new Promise(function(res){
+    var w=document.createElement('div');
+    w.className='cfm-wrap';
+    w.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><div class="cfm-msg">'+
+      esc(imeiMsg('«'+c.name+'» اتعدل في تابين في نفس الوقت. تحتفظ بأنهي نسخة؟','«'+c.name+'» was edited in two tabs at once. Which copy do you want to keep?'))+'</div>'+
+      '<div class="cfm-btns"><button type="button" class="btn primary" data-v="1">'+imeiMsg('النسخة اللي هنا','The copy in this tab')+'</button>'+
+      '<button type="button" class="btn ghost" data-v="0">'+imeiMsg('النسخة التانية','The other copy')+'</button></div></div>';
+    w.addEventListener('click',function(e){
+      var t=e.target.closest('[data-v]');
+      if(!t){if(e.target===w){w.remove();res(true);}return;}
+      w.remove();
+      res(t.getAttribute('data-v')==='1');
+    });
+  });
+}
 function save(){
   var raw=JSON.stringify(S);
   mem=raw;
   if(writeLock){ if(!document.querySelector('#sheetWrap .sheet'))brokenDataSheet(); return false; }
-  try{ localStorage.setItem(KEY,raw); }
+  try{
+    var sRaw=localStorage.getItem(KEY);
+    if(sRaw&&sRaw!==raw){
+      var st=null;
+      try{ st=JSON.parse(sRaw); }catch(_){ st=null; }
+      if(st){
+        var res=mergeInto(S,st);
+        if(res.changed){ raw=JSON.stringify(S); mem=raw; }
+        if(res.conflicts&&res.conflicts.length)queueConflicts(res.conflicts);
+      }
+    }
+    localStorage.setItem(KEY,raw);
+  }
   catch(e){ storageOK=false; saveFail=true; showSaveFail(); return false; }
   saveFail=false;
+  if(!BC)bcInit();
+  bcPost();
   return true;
 }
 /* a failed save must never look like a success: loud error, no success popup, backup right there */
