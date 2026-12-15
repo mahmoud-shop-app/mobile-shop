@@ -3290,6 +3290,39 @@ DRV.act=function(){
   if(k==='conflict'){ try{ location.hash='#settings'; render(); toast('افتح الإشعار فوق واختار النسخة اللي تحبها'); }catch(e){} return; }
   DRV.link();
 };
+DRV.needsRenew=function(){
+  if(!DRV.tok)return true;
+  if(!DRV.tokAt){DRV.tokAt=Date.now();return false;}
+  return (Date.now()-DRV.tokAt)>45*60*1000;
+};
+DRV.save=function(tok){
+  DRV.tok=tok;DRV.tokAt=Date.now();
+  try{sessionStorage.setItem('drvtok',tok);}catch(_){}
+  try{localStorage.setItem('mobile_shop_drvtok',JSON.stringify({t:tok,exp:Date.now()+3300*1000}));}catch(_){}
+};
+DRV.renew=function(){
+  return new Promise(function(res,rej){
+    if(typeof google==='undefined'||!google.accounts||!google.accounts.oauth2){rej(new Error('nogs'));return;}
+    var done=false;
+    var tc=google.accounts.oauth2.initTokenClient({client_id:DRV.cid,scope:DRV.scope,callback:function(r){
+      if(r&&r.access_token){done=true;DRV.save(r.access_token);try{var _a=authGet();if(_a&&_a.u){_a.t=r.access_token;_a.at=new Date().toISOString();authSet(_a);}}catch(_){}DRV.state('linked');syncSchedule(100);res(r.access_token);}
+      else if(!done){done=true;rej(new Error('norenew'));}
+    }});
+    try{tc.requestAccessToken({prompt:''});}catch(e){if(!done){done=true;rej(e);}}
+    setTimeout(function(){if(!done){done=true;rej(new Error('timeout'));}},9000);
+  });
+};
+DRV.api=async function(url,opts){
+  opts=opts||{};
+  opts.headers=Object.assign({},opts.headers||{},DRV.H());
+  var r=await fetch(url,opts);
+  if(r.status===401||r.status===403){
+    try{await DRV.renew();}catch(_){ }
+    opts.headers=Object.assign({},opts.headers||{},DRV.H());
+    r=await fetch(url,opts);
+  }
+  return r;
+};
 DRV.link=function(){
   if(typeof google==='undefined'||!google.accounts){toast('مكتبة جوجل لسه بتحمل، جرب تاني');return;}
   google.accounts.oauth2.initTokenClient({client_id:DRV.cid,scope:DRV.scope,callback:function(r){
@@ -3299,13 +3332,13 @@ DRV.link=function(){
 };
 DRV.find=async function(){
   var q=encodeURIComponent("name='"+DRV.name()+"' and trashed=false");
-  var r=await fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name,version,modifiedTime)',{headers:DRV.H()});
+  var r=await DRV.api('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name,version,modifiedTime)');
   if(r.status===401||r.status===403){var e=new Error('auth');e.kind='reauth';throw e;}
   if(!r.ok){var e2=new Error('net');e2.kind='offline';throw e2;}
   var j=await r.json();return (j.files&&j.files[0])||null;
 };
 DRV.read=async function(id){
-  var r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:DRV.H()});
+  var r=await DRV.api('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media');
   if(r.status===401||r.status===403){var e=new Error('auth');e.kind='reauth';throw e;}
   if(r.status===404){var e3=new Error('missing');e3.kind='missing';throw e3;}
   var t=await r.text(),o=null;try{o=JSON.parse(t);}catch(_){}
@@ -3386,7 +3419,7 @@ DRV.sync=async function(p){
   document.body.style.paddingTop='30px';
   DRV.tok=sessionStorage.getItem('drvtok')||null;
   if(!DRV.tok){ try{ var _st=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null'); if(_st&&_st.t&&_st.exp>Date.now()){ DRV.tok=_st.t; sessionStorage.setItem('drvtok',DRV.tok); } }catch(e){} }
-  if(DRV.tok)DRV.state('linked');else DRV.state('notlinked','اضغط اربط');
+  if(DRV.tok){DRV.state('linked');}else{var hadPrev=false;try{var _p=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null');hadPrev=!!(_p&&_p.t);}catch(_){}if(hadPrev){DRV.state('syncing');DRV.renew().catch(function(){DRV.state('reauth');});}else{DRV.state('notlinked','اضغط اربط');}}
 })();
 try{ window.__drv=DRV; }catch(e){}
 try{ window.__dbg=function(){return {tok:!!DRV.tok,state:DRV.last,user:DRV.user(),file:DRV.name(),auth:(typeof authGet==='function')?authGet():null,canWrite:(typeof canWrite==='function')?canWrite():null};}; }catch(e){}
@@ -3396,6 +3429,12 @@ licCall=function(action,payload){ if(action==='sync'){ return DRV.sync(payload||
 async function syncTick(){
   if(!syncEnabled()||SYNC.busy||document.hidden){ syncSchedule(syncDelay()); return; }
   var a=authGet(), captured=a.t;
+  try{
+    if(DRV.needsRenew&&DRV.needsRenew()){
+      var _nt=await DRV.renew();
+      if(_nt){var _a2=authGet();if(_a2)_a2.t=_nt;captured=_nt;if(_a2)authSet(_a2);}
+    }
+  }catch(_){ }
   if(a.ends&&Date.parse(a.ends)<=Date.now())return;
   if(navigator.onLine===false){syncPaint();return;}
   /* ترحيل لمرة واحدة: لو مفيش ملف على درايف والجهاز فاضي، نجيب آخر نسخة من السيرفر القديم ونحفظها على درايف */
