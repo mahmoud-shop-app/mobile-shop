@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.12';
+var BUILD_ID='2026-12-15.13';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -4177,13 +4177,78 @@ function kwScore(live,saved){
   }
   return tot?hit/tot:0;
 }
-var LOOK=null;
+var LOOK=null,LOOK_STREAM=null,LOOK_STOP_T=null,DESC_CACHE={},SIG_CACHE={};
+function lookStreamWarm(){
+  try{ if(LOOK_STREAM){ var tk=LOOK_STREAM.getTracks(); if(tk.length&&tk[0].readyState==='live') return Promise.resolve(LOOK_STREAM); } }catch(_){}
+  LOOK_STREAM=null;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('nocam'));
+  return navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(function(st){LOOK_STREAM=st;return st;});
+}
+function lookStreamStop(){
+  clearTimeout(LOOK_STOP_T);
+  try{ if(LOOK_STREAM)LOOK_STREAM.getTracks().forEach(function(t){t.stop();}); }catch(_){}
+  LOOK_STREAM=null;
+}
+function lookStreamReleaseSoon(){
+  clearTimeout(LOOK_STOP_T);
+  LOOK_STOP_T=setTimeout(function(){ if(!LOOK)lookStreamStop(); },45000);
+}
+function descCached(str){
+  var c=DESC_CACHE[str];
+  if(!c){ c=descDecode(str); if(Object.keys(DESC_CACHE).length>400)DESC_CACHE={}; DESC_CACHE[str]=c; }
+  return c;
+}
+function coarseSig(arr){
+  if(!arr||arr.length<108)return null;
+  var out=[],gx,gy,dy,dx;
+  for(gy=0;gy<3;gy++)for(gx=0;gx<3;gx++){
+    var r=0,g=0,b=0;
+    for(dy=0;dy<2;dy++)for(dx=0;dx<2;dx++){
+      var idx=((gy*2+dy)*6+(gx*2+dx))*3;
+      r+=arr[idx];g+=arr[idx+1];b+=arr[idx+2];
+    }
+    out.push(r/4,g/4,b/4);
+  }
+  return out;
+}
+function sigOf(str){
+  var c=SIG_CACHE[str];
+  if(c===undefined){ c=coarseSig(descCached(str)); if(Object.keys(SIG_CACHE).length>800)SIG_CACHE={}; SIG_CACHE[str]=c; }
+  return c;
+}
+function sigDist(a,b){
+  if(!a||!b||a.length!==b.length)return 1;
+  var t=0,i; for(i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);
+  return t/(a.length*255);
+}
+function frameQuality(video){
+  try{
+    var w=video.videoWidth,h=video.videoHeight;
+    if(!w||!h)return {ok:false};
+    var s=Math.round(Math.min(w,h)*0.62),N=40;
+    var c=document.createElement('canvas');c.width=N;c.height=N;
+    var x=c.getContext('2d');
+    x.drawImage(video,Math.round((w-s)/2),Math.round((h-s)/2),s,s,0,0,N,N);
+    var d=x.getImageData(0,0,N,N).data,i,sum=0,ys,xs;
+    for(i=0;i<N*N;i++){sum+=d[i*4]*0.3+d[i*4+1]*0.59+d[i*4+2]*0.11;}
+    var mean=sum/(N*N),sharp=0,cnt=0;
+    for(ys=1;ys<N-1;ys++)for(xs=1;xs<N-1;xs++){
+      var i0=(ys*N+xs)*4,ir=(ys*N+xs+1)*4,idn=((ys+1)*N+xs)*4;
+      var l=d[i0]*0.3+d[i0+1]*0.59+d[i0+2]*0.11;
+      var lr=d[ir]*0.3+d[ir+1]*0.59+d[ir+2]*0.11;
+      var ld=d[idn]*0.3+d[idn+1]*0.59+d[idn+2]*0.11;
+      sharp+=Math.abs(l-lr)+Math.abs(l-ld);cnt+=2;
+    }
+    sharp=sharp/Math.max(1,cnt);
+    return {ok:(mean>=42&&mean<=232&&sharp>=2.0),mean:mean,sharp:sharp};
+  }catch(_){return {ok:true};}
+}
 function lookClose(){
   if(!LOOK)return;
   var L=LOOK;LOOK=null;
   clearTimeout(L.timer);
-  if(L.stream)L.stream.getTracks().forEach(function(t){t.stop();});
   if(L.video){L.video.pause();L.video.srcObject=null;}
+  lookStreamReleaseSoon();
   L.root.remove();
 }
 function lookPickItem(form,id){
@@ -4218,35 +4283,58 @@ function lookRender(L,list){
 }
 function lookScan(L){
   if(LOOK!==L)return;
-  function again(ms){if(LOOK===L)L.timer=setTimeout(function(){lookScan(L);},ms);}
-  if(!L.video.videoWidth){again(500);return;}
-  var liveArr=descDecode(descVideo(L.video));
-  if(!liveArr.length){again(500);return;}
-  var ranked=[];
+  function again(ms){ if(LOOK===L){ clearTimeout(L.timer); L.timer=setTimeout(function(){lookScan(L);},ms); } }
+  if(!L.video||!L.video.videoWidth){again(150);return;}
+  var q=frameQuality(L.video);
+  if(!q.ok){
+    if(!L._qmsg){L._qmsg=1;L.msg.textContent=imeiMsg('قرّب الكاميرا على العلبة وثبّتها شوية…','Move closer and hold steady…');}
+    again(140);return;
+  }
+  L._qmsg=0;
+  var t0=Date.now();
+  var live=descVideo(L.video);
+  var liveArr=live?descCached(live):[];
+  if(!liveArr.length){again(140);return;}
+  var liveSig=coarseSig(liveArr);
+  var cands=[];
   S.items.forEach(function(it){
     if(it.archived)return;
-    var best=0;
-    if(it.ds){
-      var parts=String(it.ds).split('|'),i2;
-      for(i2=0;i2<parts.length;i2++){
-        var s2=descSim(liveArr,descDecode(parts[i2]));
-        if(s2>best)best=s2;
-      }
+    var parts=it.ds?String(it.ds).split('|'):[];
+    if(!parts.length){cands.push({it:it,score:0,noPic:true,sig:1});return;}
+    var bestSig=1,i2;
+    for(i2=0;i2<parts.length;i2++){var sd=sigDist(liveSig,sigOf(parts[i2]));if(sd<bestSig)bestSig=sd;}
+    cands.push({it:it,parts:parts,sig:bestSig,noPic:false});
+  });
+  cands.sort(function(a,b){return a.sig-b.sig;});
+  var shortlist=cands.filter(function(c,i2){return c.noPic||i2<10||c.sig<=0.22;});
+  if(!shortlist.some(function(c){return !c.noPic;}))shortlist=cands.filter(function(c){return !c.noPic;});
+  var ranked=[];
+  shortlist.forEach(function(c){
+    if(c.noPic){ranked.push({it:c.it,score:0,noPic:true});return;}
+    var best=0,i2;
+    for(i2=0;i2<c.parts.length;i2++){
+      var s2=descSim(liveArr,descCached(c.parts[i2]));
+      if(s2>best)best=s2;
     }
-    ranked.push({it:it,score:best,noPic:!it.ds});
+    ranked.push({it:c.it,score:best,noPic:false});
   });
   ranked.sort(function(a,b){return b.score-a.score;});
-  if(ranked.length){
-    var top=ranked[0],second=ranked[1];
-    if(top.score>=0.93&&(!second||top.score-second.score>=0.06)){lookPickItem(L.form,top.it.id);return;}
-    lookRender(L,ranked.slice(0,4));
-    L.msg.textContent=top.noPic
-      ? imeiMsg('الصنف ده محتاج تصويرة — دوس «صوّر» جنبه.','This item needs a picture — tap "صوّر" beside it.')
-      : imeiMsg('أقرب حاجة: '+top.it.name+' — دوس عليها.','Closest: '+top.it.name+' — tap it.');
-  } else {
-    L.msg.textContent=imeiMsg('مفيش أصناف في المخزن.','No items in stock.');
+  L.ms=Date.now()-t0;
+  if(!ranked.length){L.msg.textContent=imeiMsg('مفيش أصناف في المخزن.','No items in stock.');again(400);return;}
+  var top=ranked[0],second=ranked[1];
+  if(!top.noPic&&top.score>=0.90&&(!second||second.noPic||top.score-second.score>=0.05)){
+    L.picked=1;
+    lookPickItem(L.form,top.it.id);
+    return;
   }
-  again(700);
+  if(!top.noPic&&top.score>=0.80){
+    var key=top.it.id+'|'+Math.round(top.score*100);
+    if(L._key!==key){L._key=key;lookRender(L,ranked.slice(0,4));}
+    L.msg.textContent=imeiMsg('أقرب حاجة: '+top.it.name+' — دوس عليها.','Closest: '+top.it.name+' — tap it.');
+  } else {
+    L.msg.textContent=imeiMsg('وجّه الكاميرا على العلبة…','Point the camera at the box…');
+  }
+  again(110);
 }
 function lookupOpen(form){
   if(LOOK||imeiScan||!form)return;
@@ -4262,8 +4350,8 @@ function lookupOpen(form){
   L.video.muted=true;L.video.setAttribute('playsinline','');
   ocrPrefetch();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){L.msg.textContent=imeiMsg('الكاميرا مش متاحة. ابحث بالاسم.','Camera unavailable. Search by name.');return;}
-  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(function(st){
-    if(LOOK!==L){st.getTracks().forEach(function(t){t.stop();});return;}
+  lookStreamWarm().then(function(st){
+    if(LOOK!==L)return;
     L.stream=st;L.video.srcObject=st;
     return Promise.resolve(L.video.play()).then(function(){
       if(LOOK!==L)return;
@@ -4350,7 +4438,7 @@ function imeiOpen(form,button,textOnly){
             var d=descVideo(st.video);
             if(d&&shots.indexOf(d)<0)shots.push(d);
             var dsEl=st.form.querySelector('[name="ds"]');
-            if(dsEl)dsEl.value=shots.slice(0,3).join('|');
+            if(dsEl)dsEl.value=shots.slice(0,5).join('|');
             var thEl=st.form.querySelector('[name="thumb"]');
             if(thEl){var t=thumbFrom(st.video);if(t&&(!thEl.value||repMode()))thEl.value=t;}
             var vhEl=st.form.querySelector('[name="vh"]');
@@ -4376,7 +4464,7 @@ function imeiOpen(form,button,textOnly){
     });
   }).catch(function(err){if(err&&(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'))imeiCameraDenied=true;if(imeiScan===st&&!st.manual){if(st.stream){st.stream.getTracks().forEach(function(t){t.stop();});st.stream=null;}unavailable();}});
 }
-window.addEventListener('pagehide',function(){imeiStop(false);});
+window.addEventListener('pagehide',function(){imeiStop(false);lookStreamStop();});
 document.addEventListener('visibilitychange',function(){if(document.hidden)imeiStop(false);});
 window.addEventListener('hashchange',function(){imeiStop(false);});
 
