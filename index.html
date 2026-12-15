@@ -475,6 +475,12 @@ main.app{padding-bottom:104px}
   .top-in{padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}
   .app{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
 }
+
+/* sheets: keep the title and close button clear of the status bar */
+@media (max-width:639px){
+  .sheet-wrap{padding-top:calc(38px + env(safe-area-inset-top,0px))}
+  .sheet{max-height:calc(100vh - 38px - env(safe-area-inset-top,0px))}
+}
 </style></head>
 <body>
 <div id="app"></div>
@@ -774,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.11';
+var BUILD_ID='2026-12-15.12';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -4740,6 +4746,7 @@ document.addEventListener('submit',async function(e){
   if(f.id==='saleForm'){
     if(!needLic())return;
     if(badMoney(f,d,['price','qty','disc']))return;
+    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?'))))return;
     var kind=d.get('kind'), itemId=d.get('item');
     var item=S.items.filter(function(x){return x.id===itemId;})[0];
     var unit=Number(d.get('price'))||0;
