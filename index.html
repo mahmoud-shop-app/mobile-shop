@@ -780,7 +780,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-15.22';
+var BUILD_ID='2026-12-16.1';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -968,11 +968,9 @@ function showSaveFail(){
 function storeBanner(){
   if(saveFail)return '<div class="banner bad"><b>الحفظ مش شغال دلوقتي</b>المساحة المتاحة للبرنامج خلصت، فالتعديلات الجديدة مش بتتحفظ.'+
     '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>';
-  var _ds=dataSize();
-  if(SYNC.tooBig) return '<div class="banner bad"><b>حجم سجلات المحل كبير</b>نزّل نسخة من شغلك واحتفظ بيها.</div>';
-  if(_ds>=DATA_LIMIT*DATA_WARN_RATIO) return '<div class="banner warn"><b>حجم سجلات المحل زاد ('+Math.round(_ds/DATA_LIMIT*100)+'% من المساحة المخصصة للسجلات)</b>نزّل نسخة من شغلك. البرنامج بيحتفظ بالمبيعات اللي عدّى عليها سنة في مكان منفصل.</div>';
+  if(SYNC.tooBig) return '<div class="banner bad"><b>حجم بيانات المحل أكبر من اللي السيرفر بيقبله</b>نزّل نسخة من شغلك واحتفظ بيها، وشيل صور أو أصناف مش محتاجها.</div>';
   var pct=storePct();
-  if(pct>=STORE_WARN)return '<div class="banner warn"><b>المساحة قرّبت تمتلي ('+Math.round(pct*100)+'%)</b>اعمل نسخة احتياطية دلوقتي، وشيل صور أو أصناف مش محتاجها.'+
+  if(pct>=STORE_WARN)return '<div class="banner warn"><b>مساحة المتصفح قرّبت تمتلي</b>اعمل نسخة احتياطية دلوقتي، وشيل صور أو أصناف مش محتاجها.'+
     '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>';
   return '';
 }
