@@ -38,6 +38,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1
   font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
 body.locked{overflow:hidden}
 .top{position:sticky;top:0;z-index:20;background:var(--topbar);backdrop-filter:blur(12px);padding-bottom:4px}
+.top-in{flex-wrap:wrap;min-width:0}
+.top-identity{min-width:0;flex:1 1 auto}
+.top-identity .shop{min-width:0}
+.shop-name{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.tabs{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs>*{flex:0 0 auto}
 .top-in{max-width:560px;margin:0 auto;padding:9px 16px 2px}
 .brand{display:flex;align-items:center;gap:5px;color:var(--accent);line-height:1}
 .brand svg{width:17px;height:auto;display:block}
@@ -329,6 +336,8 @@ html[data-font="large"] body{zoom:1.12}
   .inv,.inv *{color:#0f172a!important}
   .inv .inv-total-v{color:#0d9488!important}
 }
+#sheetWrap .sheet:has(.inv) .sheet-body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+#sheetWrap .sheet:has(.inv) .sheet-foot{box-shadow:0 -10px 24px -18px #0b1220}
 .imei-btn{margin-top:7px;min-height:36px}.imei-overlay{position:fixed;z-index:1000;inset:0;background:#020611ce;display:grid;place-items:center;padding:12px;overscroll-behavior:contain}.imei-panel{width:min(100%,460px);max-height:94vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px}.imei-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.imei-head h2{font-size:19px;margin:0}.imei-head .x{flex:0 0 auto}.imei-help,.imei-msg{font-size:13px;line-height:1.65;margin:8px 0;color:var(--ink2)}.imei-msg{min-height:24px}.imei-view{background:#030810;position:relative;height:min(42vh,300px);border-radius:14px;overflow:hidden}.imei-view video{width:100%;height:100%;object-fit:contain;display:block}.imei-frame{position:absolute;inset:15% 9%;border:2px solid #40e7cc;border-radius:16px;box-shadow:0 0 0 100vmax #0002;pointer-events:none}.imei-panel .btn{margin-top:7px}.imei-manual label{font-size:13px}.imei-manual input{margin-top:6px}.imei-panel [hidden]{display:none!important}
 /* Light appearance only. No changes to inventory markup, layout, or status rules. */
 html[data-theme="light"]{--bg:#eef4fa;--bg2:#edf1fb;--card:#fff;--card2:#f1f3fa;--line:#ccd6e1;--ink:#162740;--ink2:#273b54;--muted:#42566d;--sunken:#eaf0f9;--dash:#a7b7c8;--ph:#4d6177;--topbar:rgba(250,252,255,.91);--warn:#774509;--bad:#9d2941;--ok:#17654e;--shadow:0 1px 2px #1b31530f,0 13px 30px -21px #2949697a}
@@ -780,7 +789,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-16.1';
+var BUILD_ID='2026-12-16.2';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1004,7 +1013,7 @@ var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يو
 function p2(n){return (n<10?'0':'')+n;}
 var MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function mname(i){return LANG==='en'?MONTHS_EN[i]:MONTHS[i];}
-function fd(iso){var x=new Date(iso);return x.getDate()+' '+mname(x.getMonth());}
+function fd(iso){var x=new Date(iso);if(isNaN(x.getTime()))return '';return x.getDate()+' '+mname(x.getMonth());}
 var AR_D=['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
 function arNum(n){return String(n).replace(/[0-9]/g,function(d){return AR_D[Number(d)];});}
 function arDate(iso){var x=new Date(iso+'T12:00:00');return arNum(x.getDate())+' '+mname(x.getMonth())+' '+arNum(x.getFullYear());}
@@ -2055,6 +2064,8 @@ function screenSales(){
   var stockVal=S.items.filter(function(i){return !i.archived;}).reduce(function(a,i){return a+i.qty*i.buy;},0);
   var mSales=S.sales.filter(function(s){return inSel(s.date);});
   var mProfit=mSales.reduce(function(a,s){return a+saleNetProfit(s);},0);
+  var mSvcFees=S.services.filter(function(x){return !svcCancelled(x)&&inSel(x.date);}).reduce(function(a,x){return a+(Number(x.fee)||0);},0);
+  mProfit=mProfit+mSvcFees;
   var vCanc=mSales.filter(function(s){return saleCancelled(s);});
   var vRet=mSales.filter(function(s){return !saleCancelled(s)&&saleReturns(s).length;});
   var vCancAmt=vCanc.reduce(function(a,s){return a+Math.max(0,saleTotal(s)-saleRefund(s));},0);
@@ -2091,7 +2102,8 @@ function screenSales(){
     '<div class="stat"><div class="k">مبيعات النهارده</div><div class="v teal">'+mv(sumTotal(today))+'</div></div>'+
     '<div class="stat"><div class="k">'+labS+'</div><div class="v">'+mv(sumTotal(mSales))+'</div></div>'+
     '<div class="stat"><div class="k">قيمة البضاعة</div><div class="v">'+mv(stockVal)+'</div></div>'+
-    '<div class="stat"><div class="k">'+labP+'</div><div class="v" style="color:var(--ok)">'+mv(mProfit)+'</div></div>'+
+    '<div class="stat"><div class="k">'+labP+'</div><div class="v" style="color:var(--ok)">'+mv(mProfit)+'</div>'+
+      (mSvcFees?'<div class="t-meta" style="margin-top:4px;text-align:center">منها رسوم خدمات: '+mv(mSvcFees)+'</div>':'')+'</div>'+
     '</div>'+
     ((vCanc.length||vRetCnt)?'<div class="rev-line">'+
       (vCanc.length?'<div class="rl bad"><span>فواتير ملغية ('+vCanc.length+')</span><b>('+mv(vCancAmt)+')</b></div>':'')+
@@ -2949,7 +2961,7 @@ function screenSettings(){
     (L.mode==='account'?licenceCheckRows(au):'')+
     '<div class="licrow" style="border-bottom:0"><span>رقم الجهاز</span><span class="devwrap"><b class="devcode">'+L.device+'</b><button class="copybtn" type="button" data-act="copy-dev">انسخ الرقم</button></span></div>'+
     licBtns+
-    '<div class="note" style="margin-top:10px">ادخل باسم المستخدم وكلمة السر، ولو معاك كود تفعيل اكتبه من هنا في أي وقت. الحساب ينفع يتفتح على أكتر من جهاز في نفس الوقت، والتعديلات بتتزامن وأي تعارض بيتحل بالأحدث. بعد كل مرة البرنامج يتأكد من الترخيص بالنت، يقدر يشتغل من غير نت لحد '+(p.lang==='en'?LIC_GRACE_DAYS:LIC_GRACE_DAYS.toLocaleString('ar-EG'))+' يوم، لو الترخيص لسه شغّال. التجربة '+(p.lang==='en'?TRIAL_DAYS:TRIAL_DAYS.toLocaleString('ar-EG'))+' أيام من أول تشغيل.</div>'+
+    '<div class="note" style="margin-top:10px">'+(LANG==='en'?'Sign in with your username and password; if you have an activation code you can enter it here at any time. The account can be open on more than one device at once; edits sync and a clash is settled by the newest. The app checks the licence online, then works without internet for up to '+LIC_GRACE_DAYS+' days while the licence is active. The trial is '+TRIAL_DAYS+' days from first launch.':'ادخل باسم المستخدم وكلمة السر، ولو معاك كود تفعيل اكتبه من هنا في أي وقت. الحساب ينفع يتفتح على أكتر من جهاز في نفس الوقت، والتعديلات بتتزامن وأي تعارض بيتحل بالأحدث. بعد كل مرة البرنامج يتأكد من الترخيص بالنت، يقدر يشتغل من غير نت لحد '+(p.lang==='en'?LIC_GRACE_DAYS:LIC_GRACE_DAYS.toLocaleString('ar-EG'))+' يوم، لو الترخيص لسه شغّال. التجربة '+(p.lang==='en'?TRIAL_DAYS:TRIAL_DAYS.toLocaleString('ar-EG'))+' أيام من أول تشغيل.')+'</div>'+
     '</div>'+
     '<form id="shopForm"><div class="card">'+secHead(ico('store'),'بيانات المحل')+
     '<div class="field"><label>اسم المحل على الفاتورة</label><input class="inp" name="name" value="'+esc(S.shop.name||'')+'" placeholder="اسم المحل"></div>'+
@@ -2972,7 +2984,7 @@ function screenSettings(){
     '</div>'+
     '<div class="card">'+secHead(ico('eye'),'خصوصية المبيعات')+
     '<div class="optrow"><span class="lb">مبالغ المبيعات</span>'+seg('money',[['hide','اخفي المبالغ'],['show','خليها ظاهرة']],p.money)+'</div>'+
-    '<div class="note" style="margin-top:10px">لو خفيت المبالغ، دوس على علامة العين في المبيعات عشان تشوفها.</div></div>'+
+    '<div class="note" style="margin-top:10px">'+(LANG==='en'?'If you hide the amounts, tap the eye on the sales screen to show them again.':'لو خفيت المبالغ، دوس على علامة العين في المبيعات عشان تشوفها.')+'</div></div>'+
     '<div class="card">'+secHead(ico('bill'),'طباعة الفاتورة')+
     '<div class="optrow"><span class="lb">نوع الورق</span>'+seg('invoice',[['a4','ورق عادي (A4)'],['80','رول إيصالات (٨ سم)']],p.invoice)+'</div>'+
     '<div class="note">من شاشة الطباعة تقدر تطبع أو تحفظ الفاتورة كملف.</div></div>'+
@@ -2993,7 +3005,7 @@ function screenSettings(){
     '<div class="card">'+secHead(ico('data'),'بيانات الجهاز')+
     '<div class="note" style="margin-top:0">شغل المحل بيتحفظ على الجهاز ده بس، ومش بينتقل لجهاز تاني لوحده.'+
     (storageOK?'':' <b style="color:var(--bad)">الحفظ مش شغّال هنا. التعديلات اللي تعملها هتضيع لو قفلت الصفحة.</b>')+'</div>'+
-    '<div class="note">البرنامج استخدم '+Math.round(storePct()*100)+'% من المساحة المتاحة ليه.'+
+    '<div class="note">'+(LANG==='en'?'The app has used ':'البرنامج استخدم ')+Math.round(storePct()*100)+'%'+(LANG==='en'?' of the space available to it.':' من المساحة المتاحة ليه.')+
     (storePct()>=STORE_WARN?' <b style="color:var(--warn)">المساحة قربت تخلص. نزّل نسخة من شغلك دلوقتي.</b>':'')+'</div>'+
     '<div style="display:grid;gap:8px;margin-top:12px">'+
     '<button class="btn danger" type="button" data-act="wipe">امسح سجلات المحل</button>'+
@@ -3018,8 +3030,9 @@ function exportJSON(){
 }
 function handleLogo(file){
   if(!file)return;
-  var fr=new FileReader();
+  var fr=new FileReader(); var _readOk=false;
   fr.onload=function(){
+    _readOk=true;
     var img=new Image();
     img.onload=function(){
       var mx=320,w=img.width,h=img.height,k=Math.min(1,mx/Math.max(w,h));
@@ -3030,7 +3043,7 @@ function handleLogo(file){
     img.onerror=function(){toast('مش قادر أقرا الصورة');};
     img.src=fr.result;
   };
-  fr.onerror=function(){toast('مش قادر أقرا الملف');};
+  fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); };
   fr.readAsDataURL(file);
 }
 function safetySnap(){
@@ -3042,8 +3055,9 @@ function safetySnap(){
   }catch(_){ return null; }
 }
 function importJSON(file){
-  var fr=new FileReader();
+  var fr=new FileReader(); var _readOk=false;
   fr.onload=async function(){
+    _readOk=true;
     var obj=null;
     try{ obj=JSON.parse(String(fr.result)); }catch(e){ obj=null; }
     if(!obj||!Array.isArray(obj.items)||!Array.isArray(obj.sales)){ toast('الملف مش نسخة احتياطية صحيحة'); return; }
@@ -3072,9 +3086,11 @@ function importJSON(file){
     if(!S.meta)S.meta={lastBackupAt:null};
     writeLock=false; bootBroken='';
     forceReplace=true;
-    save(); closeSheet(); render(); askDone('رجعت البيانات من الملف');
+    save(); closeSheet(); render();
+    try{ var _imp=document.getElementById('importFile'); if(_imp)_imp.value=''; }catch(_){}
+    askDone('رجعت البيانات من الملف');
   };
-  fr.onerror=function(){ toast('مش قادر أقرا الملف'); };
+  fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); };
   fr.readAsText(file);
 }
 
@@ -3313,7 +3329,7 @@ function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')
 function syncStoreSet(o){try{localStorage.setItem(SYNC_KEY,JSON.stringify(o));return true;}catch(_){return false;}}
 function syncViewer(){return false;}
 function syncEnabled(){var a=authGet();return !!(a&&a.u&&a.t);}
-function syncTime(s){try{var d=new Date(s);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes(),ap=(h<12?'ص':'م'),h12=h%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum((m<10?'0':'')+m)+' '+ap+' · '+arNum(d.getDate())+'/'+arNum(d.getMonth()+1);}catch(_){return '';}}
+function syncTime(s){try{var d=new Date(s);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes();if(LANG==='en'){var ap2=(h<12?'AM':'PM'),h2=h%12;if(h2===0)h2=12;return h2+':'+(m<10?'0':'')+m+' '+ap2+' · '+d.getDate()+'/'+(d.getMonth()+1);}var ap=(h<12?'ص':'م'),h12=h%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum((m<10?'0':'')+m)+' '+ap+' · '+arNum(d.getDate())+'/'+arNum(d.getMonth()+1);}catch(_){return '';}}
 function syncErrText(c){
   if(c==='offline'||c==='no_server')return ' (السيرفر مش بيرد)';
   if(c==='too_big')return ' (البيانات أكبر من المسموح على السيرفر)';
@@ -3321,19 +3337,25 @@ function syncErrText(c){
   if(c==='empty_guard')return ' (السيرفر رافض نسخة فاضية)';
   return '';
 }
+function driveLinkedNow(){
+  try{ var o=JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null'); if(o&&o.t)return true; }catch(_){}
+  try{ if(DRV&&DRV.tok)return true; }catch(_){}
+  return false;
+}
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
+  if(!driveLinkedNow()&&!syncStore().notice&&!syncStore().conflict)return '';
   var st=syncStore(), msg='', cls='', acts='';
   if(st.notice){msg=st.notice;cls='warn';}
   else if(st.conflict){msg='فيه نسخة أحدث على السيرفر. بنجيبها دلوقتي.';cls='warn';}
   else if(st.dirty){
     if((st.tries||0)>=2){
-      msg='مش قادرين نرفع التعديلات للسيرفر'+syncErrText(st.err)+'. التعديلات لسه محفوظة على الجهاز ده.';
+      msg=(LANG==='en'?'We could not upload the changes to the server'+syncErrText(st.err)+'. They are still saved on this device.':'مش قادرين نرفع التعديلات للسيرفر'+syncErrText(st.err)+'. التعديلات لسه محفوظة على الجهاز ده.');
       cls='bad';
       acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-retry">جرّب تاني</button><button type="button" class="btn sm ghost" data-act="sync-drop">شيل التعديل المعلّق</button></div>';
-    } else { msg='فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.'; cls='warn'; }
+    } else { msg=(LANG==='en'?'Changes are still uploading. They will be saved as soon as the network is back.':'فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.'); cls='warn'; }
   }
-  else if(st.at){msg='آخر نسخة على السيرفر: '+syncTime(st.at)+'.';}
+  else if(st.at){msg=(LANG==='en'?'Last copy on the server: ':'آخر نسخة على السيرفر: ')+syncTime(st.at)+'.';}
   if(!msg)return '';
   return '<div class="banner'+(cls?' '+cls:'')+'">'+msg+acts+'</div>';
 }
@@ -4848,7 +4870,12 @@ document.addEventListener('click',async function(e){
       var oldVal=hidden.value;
       hidden.value=segBtn.getAttribute('data-val');
       if(hidden.name==='lockType'&&oldVal!==hidden.value){
-        var lcInp=document.getElementById('lockCodeInp'); if(lcInp)lcInp.value='';
+        var lcInp=document.getElementById('lockCodeInp');
+        var wasPatt=oldVal==='pattern', isPatt=hidden.value==='pattern';
+        if(lcInp){
+          if(isPatt){ lcInp.setAttribute('data-keep',lcInp.value); lcInp.value=''; }
+          else if(wasPatt){ lcInp.value=lcInp.getAttribute('data-keep')||''; }
+        }
         pattSync();
       }
       if(hidden.name==='disckind'){setTimeout(updateSaleSum,0);}
