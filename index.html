@@ -789,7 +789,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-16.4';
+var BUILD_ID='2026-12-16.5';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3457,6 +3457,7 @@ DRV.name=function(){return 'stock-'+DRV.user()+'.json';};
 DRV.H=function(){return {Authorization:'Bearer '+(DRV.tok||'')};};
 DRV.paint=function(kind,txt){
   try{
+    if(LANG==='en'){var _em={linked:'Drive: linked',notlinked:'Drive: not linked',reauth:'Drive: needs reconnecting',missing:'Drive: file missing',conflict:'Drive: needs a decision',offline:'Drive: offline',slow:'Drive: slow'};txt=_em[kind]||txt;}
     var d=document.getElementById('drvdot'),t=document.getElementById('drvtxt'),b=document.getElementById('drvbtn');
     if(!d||!t)return;
     var sig=kind+'|'+txt;
@@ -3621,7 +3622,7 @@ DRV.sync=async function(p){
     if(DRV._netsig===sig)return;   /* نفس الحالة؟ مفيش لمس للصفحة */
     DRV._netsig=sig;
     d2.style.background=on?'#34d399':'#f87171';
-    t2.textContent=on?'متصل':'مفيش نت';
+    t2.textContent=on?(LANG==='en'?'Online':'متصل'):(LANG==='en'?'Offline':'مفيش نت');
   };
   try{ window.addEventListener('online',function(){DRV.net();}); window.addEventListener('offline',function(){DRV.net();}); }catch(e){}
   DRV.net();
