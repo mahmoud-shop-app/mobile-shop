@@ -789,7 +789,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-16.2';
+var BUILD_ID='2026-12-16.3';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1764,6 +1764,10 @@ async function doorSubmit(f){
     :'اسم المستخدم أو كلمة السر غلط';
   render();
 }
+
+var EN_PH={"ملخص شغل المحل": "Shop summary", "البضاعة: ": "Stock: ", " صنف | الفواتير: ": " items | Invoices: ", " | طلبات الصيانة: ": " | Repair jobs: ", " | خدمات الدفع: ": " | Payment services: ", "حالة الترخيص": "Licence status", "إدخال كود التفعيل": "Enter an activation code", "كود التفعيل": "Activation code", "رقم الجهاز": "Device number", "انسخ الرقم": "Copy", "بيانات المحل": "Shop details", "اسم المحل على الفاتورة": "Shop name on the invoice", "رقم تليفون تاني (اختياري)": "Second phone (optional)", "العنوان (اختياري)": "Address (optional)", "رقم التليفون": "Phone number", "صورة شعار المحل": "Shop logo", "اختار صورة": "Choose an image", "شيل الصورة": "Remove the image", "الصورة بتظهر على الفاتورة، وبتتحفظ على الجهاز ده بس.": "The image appears on the invoice and is saved on this device only.", "احفظ بيانات المحل": "Save shop details", "شكل البرنامج": "Appearance", "لون البرنامج": "App colour", "لون الشاشة": "Screen colour", "غامق": "Dark", "فاتح": "Light", "حجم الكتابة": "Text size", "ورق عادي (A4)": "A4 paper", "رول إيصالات (٨ سم)": "Receipt roll (80mm)", "نوع الورق": "Paper type", "عادي": "Normal", "كبير": "Large", "اللغة": "Language", "عربي": "Arabic", "خصوصية المبيعات": "Sales privacy", "مبالغ المبيعات": "Sales amounts", "اخفي المبالغ": "Hide amounts", "خليها ظاهرة": "Show them", "طباعة الفاتورة": "Invoice printing", "من شاشة الطباعة تقدر تطبع أو تحفظ الفاتورة كملف.": "From the print screen you can print or save the invoice as a file.", "تنبيه لما البضاعة تقل": "Low stock alert", "عدد قطع الإكسسوارات": "Accessories threshold", "عدد الأجهزة": "Devices threshold", "احفظ التنبيه": "Save the alert", "لما العدد يوصل للرقم ده أو يقل عنه، البرنامج ينبهك. الأجهزة اللي اتباعت تلاقيها في قسم المباع.": "When the count reaches or drops below this number the app alerts you. Sold devices are in the Sold section.", "نسخة من شغل المحل": "Shop backup", "آخر نسخة حفظتها": "Last backup you saved", "لسه ما حفظتش نسخة": "No backup yet", "نزّل نسخة من شغلك": "Download a copy of your work", "رجّع شغلك من نسخة": "Restore from a file", "رجّع نسخة الأمان (اللي قبل آخر استرجاع)": "Restore the safety copy (the one before the last restore)", "النسخة فيها البضاعة والفواتير والصيانة وخدمات الدفع وبيانات المحل. احتفظ بيها في مكان آمن، عشان ترجع شغلك لو غيّرت الجهاز أو الجهاز باظ.": "The backup has stock, invoices, repairs, payment services and shop details. Keep it somewhere safe so you can restore your work if you change device or it breaks.", "بيانات الجهاز": "Device data", "شغل المحل بيتحفظ على الجهاز ده بس، ومش بينتقل لجهاز تاني لوحده.": "Your shop data is saved on this device only and does not move to another device by itself.", "الحفظ مش شغّال هنا. التعديلات اللي تعملها هتضيع لو قفلت الصفحة.": "Saving is not working here. Changes you make will be lost if you close the page.", "المساحة قربت تخلص. نزّل نسخة من شغلك دلوقتي.": "Space is running out. Download a backup now.", "امسح سجلات المحل": "Clear shop records", "استبدل شغلك بأمثلة للتجربة": "Replace your data with sample data", "حسابك": "Your account", "الترخيص": "Licence"};
+var EN_PH_KEYS=null;
+function Thtml(s){ if(LANG!=='en'||!s)return s; if(!EN_PH_KEYS){EN_PH_KEYS=Object.keys(EN_PH).sort(function(a,b){return b.length-a.length;});} var o=s; for(var i=0;i<EN_PH_KEYS.length;i++){var k=EN_PH_KEYS[i]; if(o.indexOf(k)>-1)o=o.split(k).join(EN_PH[k]);} return o; }
 function render(){
   if(!doorOpen()){
     try{ applyPrefs(); applyAccent(curAccent()); }catch(e){}
@@ -1784,7 +1788,7 @@ function render(){
     '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
     '<main class="app">'+licBanner()+trialBanner()+'<div id="stockSyncState">'+syncBanner()+'</div>'+storeBanner()+screen(r)+'</main>';
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
-  document.getElementById('app').innerHTML=T(_h);
+  document.getElementById('app').innerHTML=Thtml(T(_h));
   var msSlot=document.querySelector('.ms-slot');
   if(msSlot&&ms)msSlot.appendChild(ms);
   if(msSlot&&msSheet)msSlot.appendChild(msSheet);
@@ -3038,12 +3042,14 @@ function handleLogo(file){
       var mx=320,w=img.width,h=img.height,k=Math.min(1,mx/Math.max(w,h));
       var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      S.meta.logo=c.toDataURL('image/jpeg',0.86);save();render();askDone('اتحفظ الشعار');
+      S.meta.logo=c.toDataURL('image/jpeg',0.86);save();render();
+      try{var _l3=document.getElementById('logoFile');if(_l3)_l3.value='';}catch(_){}
+      askDone('اتحفظ الشعار');
     };
-    img.onerror=function(){toast('مش قادر أقرا الصورة');};
+    img.onerror=function(){toast('مش قادر أقرا الصورة');try{var _l1=document.getElementById('logoFile');if(_l1)_l1.value='';}catch(_){}};
     img.src=fr.result;
   };
-  fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); };
+  fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); try{var _l2=document.getElementById('logoFile');if(_l2)_l2.value='';}catch(_){} };
   fr.readAsDataURL(file);
 }
 function safetySnap(){
@@ -3090,7 +3096,7 @@ function importJSON(file){
     try{ var _imp=document.getElementById('importFile'); if(_imp)_imp.value=''; }catch(_){}
     askDone('رجعت البيانات من الملف');
   };
-  fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); };
+  fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); try{var _i1=document.getElementById('importFile');if(_i1)_i1.value='';}catch(_){} };
   fr.readAsText(file);
 }
 
@@ -5119,8 +5125,8 @@ document.addEventListener('change',function(e){
     render(); return; }
   if(e.target.id==='saleItem')onSaleItem();
   if(syncViewer()&&(e.target.id==='logoFile'||e.target.id==='importFile'))return;
-  if(e.target.id==='logoFile'&&e.target.files&&e.target.files[0]){ handleLogo(e.target.files[0]); e.target.value=''; }
-  if(e.target.id==='importFile'&&e.target.files&&e.target.files[0]){ importJSON(e.target.files[0]); e.target.value=''; }
+  if(e.target.id==='logoFile'&&e.target.files&&e.target.files[0]){ handleLogo(e.target.files[0]); }
+  if(e.target.id==='importFile'&&e.target.files&&e.target.files[0]){ importJSON(e.target.files[0]); }
 });
 document.addEventListener('submit',async function(e){
   var f=e.target; e.preventDefault();
