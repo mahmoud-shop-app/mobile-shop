@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.28';
+var BUILD_ID='2026-12-17.29';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1957,6 +1957,7 @@ function invSmartClear(){var inp=document.getElementById('invSearch');if(!inp)re
 function screenInv(){
   var base=S.items.filter(function(i){return !i.archived;});
   var arch=S.items.filter(function(i){return i.archived;});
+  if(UI.filter==='arch'&&!arch.length)UI.filter='all';
   var items=(UI.filter==='arch')?arch.slice():base.slice();
   var _q=String(UI.invQ||'').trim();
   if(_q){
@@ -1999,7 +2000,7 @@ function screenInv(){
     '<button class="btn primary add" data-act="add-item">+ إضافة صنف</button></div><div id="invSuggest" class="inv-suggest" hidden></div>'+
     '<div class="filters" id="invFilters">'+filt+'</div>'+
     (items.length?'<div class="tbl-card"><table class="inv"><colgroup><col style="width:42%"><col style="width:15%"><col style="width:10%"><col style="width:16.5%"><col style="width:16.5%"></colgroup><thead><tr><th>الصنف</th><th class="c">النوع</th><th class="c">الكمية</th><th class="c">شراء</th><th class="c">بيع</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="srch-n" id="invCount"></div><div class="note">الأسعار بالجنيه المصري. الأحمر يعني الصنف خلص، والأصفر يعني الكمية قليلة. اضغط على أي صنف عشان تعدله.</div>'
-      :(UI.filter==='arch'?'<div class="empty"><b>مفيش أصناف مؤرشفة</b>أي صنف تأرشفه هيظهر هنا وترجّعه للبضاعة وقت ما تحب.</div>':'<div class="empty"><b>مفيش بضاعة لسه</b>اضغط "إضافة صنف" وابدأ تدخل الأجهزة والإكسسوارات.</div>'));
+      :((UI.invQ||UI.filter!=='all')?'<div class="empty"><b>'+(LANG==='en'?'No results':'مفيش نتائج')+'</b>'+(LANG==='en'?'Change the filter or clear the search to see all stock.':'غيّر الفلتر أو امسح البحث ترجع تشوف البضاعة كلها.')+'</div>':'<div class="empty"><b>مفيش بضاعة لسه</b>اضغط "إضافة صنف" وابدأ تدخل الأجهزة والإكسسوارات.</div>'));
 }
 function resetSearchFilters(){
   UI.invQ=''; UI.saleQ=''; UI.repQ=''; UI.svcQ=''; UI.filter='all'; UI.salesMonth=null; UI.salesDay=null;
