@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.19';
+var BUILD_ID='2026-12-17.20';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -4014,7 +4014,7 @@ function syncBoot(){
   syncBurst();syncTick();
 }
 var _saveRaw=save;
-save=function(){if(syncViewer())return false;var r=_saveRaw.apply(null,arguments);if(r)syncMarkDirty();return r;};
+save=function(){if(syncViewer())return false;try{syncStampItems();}catch(_sx){}var r=_saveRaw.apply(null,arguments);if(r)syncMarkDirty();return r;};
 window.addEventListener('online',function(){syncPaint();syncSchedule(100);});window.addEventListener('offline',syncPaint);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)syncSchedule(100);});
 
