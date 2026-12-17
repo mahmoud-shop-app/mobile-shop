@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.23';
+var BUILD_ID='2026-12-17.24';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3800,7 +3800,7 @@ async function syncTick(){
   if(!syncEnabled()||SYNC.busy||document.hidden){ syncSchedule(syncDelay()); return; }
   try{
     var _s0=syncStore();
-    if(!_s0.dirty&&_s0.base){
+    if(!_s0.dirty&&_s0.base&&!(SYNC.myRev!==null&&Number(_s0.rev||0)!==SYNC.myRev)){
       var _nowFp=syncCanon(syncSnapshot());
       var _bFp=syncCanon(_s0.base||{});
       if(_nowFp!==_bFp){ _s0.dirty=true; _s0.gen=(_s0.gen||0)+1; _s0.local=_nowFp; syncStoreSet(_s0); }
