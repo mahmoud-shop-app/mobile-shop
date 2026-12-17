@@ -789,7 +789,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.2';
+var BUILD_ID='2026-12-17.3';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -878,7 +878,7 @@ function mergeInto(local,stored){
       if(!other)continue;
       if(JSON.stringify(other)===JSON.stringify(r))continue;
       var lu=Number(r._upd)||0, tu=Number(other._upd)||0;
-      if(lu||tu){
+      if(lu&&tu&&lu!==tu){
         if(tu>lu){L[i]=other;out.changed=true;}
       } else {
         out.conflicts.push({coll:coll,id:r.id,name:r.name||r.id,mine:r,theirs:other});
@@ -951,7 +951,6 @@ function stampChangedItems(){
   }catch(_){}
 }
 function save(){
-  stampChangedItems();
   var raw=JSON.stringify(S);
   mem=raw;
   if(writeLock){ if(!document.querySelector('#sheetWrap .sheet'))brokenDataSheet(); return false; }
