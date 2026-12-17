@@ -789,7 +789,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-16.5';
+var BUILD_ID='2026-12-17.1';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -837,7 +837,11 @@ function bcInit(){
     BC=new BroadcastChannel('shop_tabs::'+KEY);
     BC.onmessage=function(ev){
       if(!ev||!ev.data||ev.data.from===TAB_ID)return;
-      if(document.querySelector('#sheetWrap .sheet')){pendingReload=true;watchPending();return;}
+      if(document.querySelector('#sheetWrap .sheet')){
+        pendingReload=true;watchPending();
+        if(!window.__tabNoticeAt||Date.now()-window.__tabNoticeAt>4000){window.__tabNoticeAt=Date.now();toast(LANG==='en'?'Another tab changed the data. It will refresh when you close this screen.':'فيه تعديل من تاب تاني. هيتحدّث بعد ما تقفل الشاشة دي.');}
+        return;
+      }
       reloadFromStore();
     };
   }catch(_){ }
@@ -931,7 +935,23 @@ function askVersion(c){
     });
   });
 }
+function stampChangedItems(){
+  try{
+    var sRaw=localStorage.getItem(KEY); if(!sRaw)return;
+    var st=JSON.parse(sRaw); if(!st||!st.items)return;
+    var map={};
+    for(var i=0;i<st.items.length;i++){var o=st.items[i]; if(o&&o.id){var c={};for(var k in o){if(k!=='_upd')c[k]=o[k];}map[o.id]=JSON.stringify(c);}}
+    var now=Date.now();
+    for(var j=0;j<S.items.length;j++){
+      var it=S.items[j]; if(!it||!it.id)continue;
+      var c2={};for(var k2 in it){if(k2!=='_upd')c2[k2]=it[k2];}
+      var js=JSON.stringify(c2);
+      if(map[it.id]&&map[it.id]!==js)it._upd=now;
+    }
+  }catch(_){}
+}
 function save(){
+  stampChangedItems();
   var raw=JSON.stringify(S);
   mem=raw;
   if(writeLock){ if(!document.querySelector('#sheetWrap .sheet'))brokenDataSheet(); return false; }
@@ -1789,6 +1809,14 @@ function render(){
     '<main class="app">'+licBanner()+trialBanner()+'<div id="stockSyncState">'+syncBanner()+'</div>'+storeBanner()+screen(r)+'</main>';
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
   document.getElementById('app').innerHTML=Thtml(T(_h));
+  if(LANG==='en'){
+    try{
+      var _nt=document.getElementById('nettxt');
+      if(_nt&&/[\u0600-\u06FF]/.test(_nt.textContent))_nt.textContent=(_nt.textContent.indexOf('مفيش')>=0?'Offline':'Online');
+      var _dt=document.getElementById('drvtxt');
+      if(_dt)_dt.textContent=Thtml(_dt.textContent);
+    }catch(_){}
+  }
   var msSlot=document.querySelector('.ms-slot');
   if(msSlot&&ms)msSlot.appendChild(ms);
   if(msSlot&&msSheet)msSlot.appendChild(msSheet);
@@ -1924,8 +1952,11 @@ function screenInv(){
     var _toks=_fq.split(' ').filter(Boolean);
     items=items.filter(function(i){
       var _hay=searchFold(String(itemLabel(i)||'')+' '+(i.brand||'')+' '+(i.storage||'')+' '+(i.color||'')+' '+(i.supplier||''),false).s;
-      if(_hay.indexOf(_fq)>=0)return true;
-      if(_toks.length>1&&_toks.every(function(tk){return _hay.indexOf(tk)>=0;}))return true;
+      var _tokHit=function(tk){
+        if(/^[0-9]+$/.test(tk))return new RegExp('(^|[^0-9])'+tk+'([^0-9]|$)').test(_hay);
+        return _hay.indexOf(tk)>=0;
+      };
+      if(_toks.length&&_toks.every(_tokHit))return true;
       if(_dq&&imeiDigits(i.imei||'').indexOf(_dq)>=0)return true;
       return false;
     });
@@ -5131,6 +5162,10 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('submit',async function(e){
   var f=e.target; e.preventDefault();
+  if(document.querySelector('.cfm-wrap'))return;
+  if(f.__busy)return;
+  f.__busy=1; setTimeout(function(){f.__busy=0;},1200);
+  try{var _sb=f.querySelector('button[type=submit]'); if(_sb){_sb.disabled=true; setTimeout(function(){try{_sb.disabled=false;}catch(_){}},2500);}}catch(_){}
   if(f.id==='doorForm'){await doorSubmit(f);return;}
   if(f.id==='codeForm'){
     var _d2=new FormData(f), cd=String(_d2.get('code')||'').trim(), _b=f.querySelector('[type=submit]');
@@ -5165,7 +5200,19 @@ document.addEventListener('submit',async function(e){
     if(type==='device'){
       var imRaw=String(d.get('imei')==null?'':d.get('imei')).trim();
       imDigits=imeiDigits(imRaw);
-      if(!imRaw){fieldErr(f,'imei','اكتب رقم تعريف الجهاز');return;}
+      if(!imRaw){
+        var _asAcc=await askConfirm(LANG==='en'?'This is saved as a device, so it needs the 15-digit IMEI. Save it as an accessory instead?':'ده متسجل «جهاز»، فلازم رقم تعريف ١٥ رقم. تحبه يتسجل إكسسوار بدل كده؟');
+        if(_asAcc){
+          var _h=f.querySelector('input[name=type]'); if(_h)_h.value='acc';
+          var _sg=f.querySelector('[data-seg="type"]');
+          if(_sg){var _bs=_sg.querySelectorAll('button');for(var _i=0;_i<_bs.length;_i++){_bs[_i].classList.toggle('on',_bs[_i].getAttribute('data-val')==='acc');}}
+          var _qf=document.getElementById('qtyField'); if(_qf)_qf.hidden=false;
+          f.__busy=0;
+          setTimeout(function(){f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));},60);
+          return;
+        }
+        fieldErr(f,'imei','اكتب رقم تعريف الجهاز');return;
+      }
       if(!imeiValid(imDigits)){fieldErr(f,'imei',imeiInvalidText());return;}
       var curId=String(f.getAttribute('data-id')||'');
       var dupIt=S.items.filter(function(x){
@@ -5260,6 +5307,7 @@ document.addEventListener('submit',async function(e){
     if(!rf){fieldErr(f,'fault','اكتب العطل');return;}
     if(!rp){fieldErr(f,'price','اكتب الإجمالي');return;}
     var r=id2?S.repairs.filter(function(x){return x.id===id2;})[0]:null;
+    if(!r&&!(await askConfirm(LANG==='en'?'Save this repair job?':'متأكد من حفظ طلب الصيانة؟')))return;
     var repairedImei=imeiDigits(d.get('imei'));
     if(repairedImei&&!imeiValid(repairedImei)&&(!r||imeiDigits(r.imei)!==repairedImei)){fieldErr(f,'imei',imeiInvalidText());return;}
     if(!r){r={id:uid()};S.repairs.push(r);}
