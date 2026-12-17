@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.12';
+var BUILD_ID='2026-12-17.13';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3516,6 +3516,7 @@ function syncMarkDirty(){
   if(!syncEnabled()||syncViewer())return;
   try{ syncStampItems(); }catch(e){}
   var s=syncStore(), cur=JSON.stringify(syncSnapshot());if(cur===syncBaseline)return;
+  if(s.snap&&cur===s.snap){ if(s.dirty){s.dirty=false;syncStoreSet(s);syncPaint();} syncBaseline=cur; return; }
   syncBaseline=cur;s.local=syncFingerprint(cur);s.snap=cur;s.dirty=true;s.gen=(s.gen||0)+1;if(!syncStoreSet(s))SYNC.error='storage';syncBurst();
   syncPaint();syncSchedule(150);
 }
@@ -3875,7 +3876,7 @@ async function syncTick(){
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
     var next=syncStore();
-    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;delete next.pending;syncStoreSet(next);if(next.dirty)syncSchedule(350);}
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=JSON.stringify(syncSnapshot());}catch(_eb){}if(next.dirty)syncSchedule(350);}
     else if(reply.code==='conflict'){
       var prc=await licCall('sync',{op:'pull',token:captured,baseRev:-1});
       if((authGet()||{}).t!==captured)return;
