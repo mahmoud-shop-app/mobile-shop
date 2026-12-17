@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-17.8">
+<html lang="ar" dir="rtl" data-build="2026-12-17.9">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.8';
+var BUILD_ID='2026-12-17.9';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -2225,6 +2225,18 @@ function saleItemPool(kind){
     return {id:i.id,label:(kind==='device'?(itemLabel(i)+(i.storage?' · '+i.storage:'')+((i.imei||'').slice(-6)?' · '+(i.imei||'').slice(-6):'')):(i.name+' (متاح '+(Number(i.qty)||0)+')')),
       price:i.sell,qty:Number(i.qty)||0,imei:i.imei||'',name:i.name||'',raw:i};
   });
+}
+function nextSerial(){
+  var mx=1000;
+  try{
+    (S.sales||[]).forEach(function(x){
+      var m=String(x&&x.serial||'').match(/(\d+)/);
+      if(m){ var n=Number(m[1]); if(n>mx)mx=n; }
+    });
+  }catch(_e){}
+  var n=Math.max(Number(S.seq)||1001,mx+1);
+  S.seq=n+1;
+  return 'INV-'+n;
 }
 function fillSaleItems(kind){
   var sel=document.getElementById('saleItem'); if(!sel)return;
@@ -5422,7 +5434,7 @@ document.addEventListener('submit',async function(e){
     if(cost>0&&net<cost&&!(await askConfirm(LANG==='en'
       ? 'The amount after discount ('+egp(net)+') is lower than the buy price ('+egp(cost)+'). Are you sure you want to continue?'
       : 'المطلوب بعد الخصم ('+egp(net)+') أقل من سعر الشراء ('+egp(cost)+'). متأكد إنك عايز تكمّل؟')))return;
-    var sale={id:uid(),serial:'INV-'+(S.seq++),date:new Date().toISOString(),kind:kind,itemId:item.id,
+    var sale={id:uid(),serial:nextSerial(),date:new Date().toISOString(),kind:kind,itemId:item.id,
       title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,unit:unit,price:price,
       disc:discAmt,discKind:discKind,discIn:discRaw,total:net,cost:cost,profit:net-cost,
       customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),costKnown:Number(item.buy)>0,
