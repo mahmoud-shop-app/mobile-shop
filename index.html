@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.24';
+var BUILD_ID='2026-12-17.25';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1132,7 +1132,7 @@ function restoreStock(s,qty){
   if(!it)return false;
   if(it.type==='device'){
     if(it.soldSerial&&s.serial&&it.soldSerial!==s.serial)return false; /* اتباع تاني بعد كده */
-    it.qty=Math.max(1,Number(it.qty)||0);
+    it.qty=(Number(it.qty)||0)+Math.max(1,Number(qty)||1);
     delete it.soldSerial; delete it.soldDate;
     return true;
   }
@@ -4021,8 +4021,38 @@ function syncBoot(){
   cleanLegacyKey();
   syncBurst();syncTick();
 }
+var _verBusy=0;
+function verCheck(){
+  if(_verBusy)return; _verBusy=1;
+  try{
+    var x=new XMLHttpRequest();
+    x.open('GET','./index.html?ts='+Date.now(),true);
+    x.onload=function(){
+      try{
+        var m=(x.responseText||'').match(/BUILD_ID='([^']+)'/);
+        var tgt=m?m[1]:'';
+        if(tgt&&tgt!==BUILD_ID&&!document.querySelector('#sheetWrap .sheet')){
+          var _s=syncStore();
+          if(!_s.dirty){
+            var _done=''; try{ _done=sessionStorage.getItem('ver_target')||''; }catch(e){}
+            if(_done!==tgt){
+              try{ sessionStorage.setItem('ver_target',tgt); }catch(e){}
+              var _u=location.pathname+'?v='+encodeURIComponent(tgt)+(location.hash||'');
+              location.replace(_u);
+              return;
+            }
+          }
+        }
+      }catch(e){}
+      _verBusy=0;
+    };
+    x.onerror=function(){ _verBusy=0; };
+    x.send();
+  }catch(e){ _verBusy=0; }
+}
 var _saveRaw=save;
 save=function(){if(syncViewer())return false;try{syncStampItems();}catch(_sx){}var r=_saveRaw.apply(null,arguments);if(r)syncMarkDirty();return r;};
+setTimeout(verCheck,25000);setInterval(verCheck,300000);
 window.addEventListener('online',function(){syncPaint();syncSchedule(100);});window.addEventListener('offline',syncPaint);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)syncSchedule(100);});
 
