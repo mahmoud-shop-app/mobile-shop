@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.22';
+var BUILD_ID='2026-12-17.23';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3557,7 +3557,7 @@ function syncLead(){
 function syncHold(){try{localStorage.setItem(SYNC_LOCK,JSON.stringify({id:SYNC_TAB,exp:Date.now()+9000}));}catch(e){}}
 function syncReleaseLead(){try{var cur=JSON.parse(localStorage.getItem(SYNC_LOCK)||'null');if(cur&&cur.id===SYNC_TAB)localStorage.removeItem(SYNC_LOCK);}catch(e){}}
 var SYNC_CH=null;try{SYNC_CH=new BroadcastChannel('stock_sync');}catch(e){SYNC_CH=null;}
-if(SYNC_CH){SYNC_CH.onmessage=function(ev){try{if(ev&&ev.data&&ev.data.t==='pushed'&&ev.data.id!==SYNC_TAB)syncSchedule(500);}catch(e){}};}
+if(SYNC_CH){SYNC_CH.onmessage=function(ev){try{if(ev&&ev.data&&ev.data.t==='pushed'&&ev.data.id!==SYNC_TAB){syncPaint();syncSchedule(500);}}catch(e){}};}
 
 function syncBurst(){ SYNC.burstUntil=Date.now()+SYNC_BURST_FOR; }
 function syncFlushNow(){
