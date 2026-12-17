@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.15';
+var BUILD_ID='2026-12-17.16';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3394,7 +3394,7 @@ function dataSize(){ try{ return JSON.stringify(S).length; }catch(e){ return 0; 
 
 /* ================= sync (round 4): single-writer lock ================= */
 /* Reuses licence transport and replaces the dormant expiring writer lock. */
-var SYNC={busy:false,timer:null,tooBig:false,error:'',last:'',started:false};
+var SYNC={busy:false,timer:null,tooBig:false,error:'',last:'',started:false,myRev:null};
 var SYNC_KEY='mobile_shop_sync_v3', VIEW_KEY='mobile_shop_view_v3';
 var syncT=null, syncBaseline=null;
 function syncStore(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');}catch(_){return {};}}
@@ -3826,7 +3826,7 @@ async function syncTick(){
     var st=syncStore();
     var _fp=!!st.conflict;
     if(st.dirty&&!_fp&&!document.hidden&&!syncLead()){ syncSchedule(1500); return; }
-    if(!st.dirty||_fp){
+    if(!st.dirty||_fp||(SYNC.myRev!==null&&Number(st.rev||0)!==SYNC.myRev)){
       var pr=await licCall('sync',{op:'pull',token:captured,baseRev:_fp?-1:(st.rev||0)});
       if((authGet()||{}).t!==captured)return;
       if(!pr.ok){if(pr.code==='no_auth'){syncNeedRelogin();return;}syncReplyError(pr);return;}
@@ -3848,7 +3848,7 @@ async function syncTick(){
           if(pr.data.seq)S.seq=pr.data.seq;
           n0.rev=pr.rev;n0.at=pr.at;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;
           n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(JSON.stringify(syncSnapshot()));n0.snap=JSON.stringify(syncSnapshot());
-          syncStoreSet(n0);
+          syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);
           try{ _saveRaw(); }catch(_e4){}
           syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(200);
           return;
@@ -3856,7 +3856,7 @@ async function syncTick(){
         if((st.rev||0)>0&&pr.rev&&pr.rev<=(st.rev||0)){ n0.at=pr.at||n0.at; syncStoreSet(n0); }
         else {
         var _preLocal=syncSnapshot(), _preBase=(n0.base||{});
-        n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);syncApplyView(pr.data,pr.at);
+        n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);syncApplyView(pr.data,pr.at);
         try{
           var _kept=0;
           ['items','sales','repairs','services'].forEach(function(k){
@@ -3892,7 +3892,7 @@ async function syncTick(){
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
     var next=syncStore();
-    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=JSON.stringify(syncSnapshot());}catch(_eb){}syncHold();try{if(SYNC_CH)SYNC_CH.postMessage({t:'pushed',id:SYNC_TAB,rev:reply.rev});}catch(_ec){}if(next.dirty)syncSchedule(350);}
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;SYNC.myRev=Number(next.rev||0);next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=JSON.stringify(syncSnapshot());}catch(_eb){}syncHold();try{if(SYNC_CH)SYNC_CH.postMessage({t:'pushed',id:SYNC_TAB,rev:reply.rev});}catch(_ec){}if(next.dirty)syncSchedule(350);}
     else if(reply.code==='conflict'){
       var prc=await licCall('sync',{op:'pull',token:captured,baseRev:-1});
       if((authGet()||{}).t!==captured)return;
@@ -3985,7 +3985,7 @@ function syncBoot(){
     var _ow=''; try{ _ow=localStorage.getItem('mobile_shop_owner')||''; }catch(e){}
     if(_ow&&_ow!==a.u){ resetForAccount(a.u,''); }
     else if(!_ow){ try{ localStorage.setItem('mobile_shop_owner',a.u); }catch(e){} }
-    var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;if(st.conflict)st.conflict=false;syncStoreSet(st);syncBaseline=JSON.stringify(syncSnapshot());
+    var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;if(st.conflict)st.conflict=false;syncStoreSet(st);syncBaseline=JSON.stringify(syncSnapshot());SYNC.myRev=Number(st.rev||0);
   }
   cleanLegacyKey();
   syncBurst();syncTick();
