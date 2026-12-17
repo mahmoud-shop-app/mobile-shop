@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.10';
+var BUILD_ID='2026-12-17.11';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3540,7 +3540,17 @@ function syncFlushNow(){
   }catch(_e){}
 }
 window.addEventListener('pagehide',syncFlushNow);
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden')syncFlushNow(); });
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){syncFlushNow();return;}
+  try{ var _sv=syncStore(); if(_sv&&_sv.dirty){ _sv.tries=0; delete _sv.err; syncStoreSet(_sv); } }catch(_e){}
+  syncSchedule(120);
+});
+window.addEventListener('focus',function(){
+  try{ var _sf=syncStore(); if(_sf&&_sf.dirty){ _sf.tries=0; delete _sf.err; syncStoreSet(_sf); syncSchedule(120); } }catch(_e){}
+});
+window.addEventListener('pageshow',function(){
+  try{ var _sp=syncStore(); if(_sp&&_sp.dirty)syncSchedule(150); }catch(_e){}
+});
 function syncDelay(){ return (Date.now()<(SYNC.burstUntil||0))?SYNC_BURST_MS:SYNC_IDLE_MS; }
 function syncSchedule(ms){clearTimeout(syncT);SYNC.sched=(SYNC.sched||0)+1;syncT=setTimeout(syncTick,ms||950);}
 function syncReplyError(r){
