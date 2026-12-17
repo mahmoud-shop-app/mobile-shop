@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.9';
+var BUILD_ID='2026-12-17.10';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3825,7 +3825,32 @@ async function syncTick(){
           syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(200);
           return;
         }
-        n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);syncApplyView(pr.data,pr.at);}
+        if((st.rev||0)>0&&pr.rev&&pr.rev<=(st.rev||0)){ n0.at=pr.at||n0.at; syncStoreSet(n0); }
+        else {
+        var _preLocal=syncSnapshot(), _preBase=(n0.base||{});
+        n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);syncApplyView(pr.data,pr.at);
+        try{
+          var _kept=0;
+          ['items','sales','repairs','services'].forEach(function(k){
+            var bm={};((_preBase[k])||[]).forEach(function(x){if(x&&x.id)bm[x.id]=JSON.stringify(x);});
+            var rm={};((pr.data[k])||[]).forEach(function(x){if(x&&x.id)rm[x.id]=JSON.stringify(x);});
+            ((_preLocal[k])||[]).forEach(function(x){
+              if(!x||!x.id)return;
+              var ls=JSON.stringify(x);
+              if(ls===bm[x.id]||ls===rm[x.id])return;
+              var arr=S[k]||[], i=-1;
+              for(var q=0;q<arr.length;q++){if(arr[q]&&arr[q].id===x.id){i=q;break;}}
+              if(i<0){arr.push(x);}else{arr[i]=x;}
+              S[k]=arr;_kept++;
+            });
+          });
+          if(_kept){
+            var nk=syncStore();nk.dirty=true;nk.gen=(nk.gen||0)+1;
+            nk.notice='فيه تعديل محلي كان لسه ماوصلش للسيرفر، رجعناه وبندرّفه تاني.';
+            syncStoreSet(nk);try{_saveRaw();}catch(_e5){}render();syncSchedule(300);
+          }
+        }catch(_e4){}
+        }}
       else if(pr.rev===0){if(S&&S.seeded){var _kn=(S.shop&&S.shop.name&&S.shop.name!=='موبايلات النور')?S.shop.name:'';S=emptyDB();if(_kn)S.shop.name=_kn;save();}var sn=syncSnapshot();var _hn=(sn.items&&sn.items.length)||(sn.sales&&sn.sales.length)||(sn.repairs&&sn.repairs.length)||(sn.services&&sn.services.length)||(sn.shop&&sn.shop.name&&sn.shop.name!=='محل موبيلات');if(_hn){var n1=syncStore();n1.dirty=true;n1.gen=(n1.gen||0)+1;syncStoreSet(n1);syncSchedule(200);}}
       return;
     }
@@ -5408,7 +5433,6 @@ document.addEventListener('submit',async function(e){
   if(f.id==='saleForm'){
     if(!needLic())return;
     if(badMoney(f,d,['price','qty','disc']))return;
-    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?'))))return;
     var kind=d.get('kind'), itemId=d.get('item');
     var item=S.items.filter(function(x){return x.id===itemId;})[0];
     var unit=Number(d.get('price'))||0;
@@ -5422,6 +5446,7 @@ document.addEventListener('submit',async function(e){
       if(!(qty>0)){fieldErr(f,'qty','الكمية لازم 1 على الأقل');return;}
       if(qty>item.qty){fieldErr(f,'qty','الكمية أكبر من المتاح');return;}
     }
+    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?'))))return;
     var price=Math.round(unit*qty*100)/100;
     var discKind=d.get('disckind')==='pct'?'pct':'egp';
     var discRaw=Number(String(d.get('disc')||'').replace(/[^\d.]/g,''))||0;
