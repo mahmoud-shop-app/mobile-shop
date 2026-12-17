@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.17';
+var BUILD_ID='2026-12-17.18';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3507,6 +3507,26 @@ function syncMerge(base, local, remote){
   });
   return out;
 }
+function mergeColl(local,remote,base){
+  var bm={};(base||[]).forEach(function(x){if(x&&x.id)bm[x.id]=JSON.stringify(x)});
+  var rm={};(remote||[]).forEach(function(x){if(x&&x.id)rm[x.id]=x});
+  var lm={};(local||[]).forEach(function(x){if(x&&x.id)lm[x.id]=x});
+  var ids={};Object.keys(lm).forEach(function(i){ids[i]=1});Object.keys(rm).forEach(function(i){ids[i]=1});
+  var out=[];
+  Object.keys(ids).forEach(function(id){
+    var l=lm[id],r=rm[id],b=bm[id];
+    var ls=l?JSON.stringify(l):'',rs=r?JSON.stringify(r):'';
+    var pick=null;
+    if(ls===rs)pick=l||r;
+    else if(!r)pick=l;
+    else if(!l)pick=(b?null:r);
+    else if(b&&ls===b)pick=r;
+    else if(b&&rs===b)pick=l;
+    else { var lt=(l._upd||0),rt=(r._upd||0); pick=(lt>=rt)?l:r; }
+    if(pick)out.push(pick);
+  });
+  return out;
+}
 function syncStampItems(){
   var st=syncStore(), base=st.base; if(!base||!base.items)return;
   var bmap={}; (base.items||[]).forEach(function(i){ bmap[i.id]=JSON.stringify(i); });
@@ -3779,8 +3799,8 @@ async function syncTick(){
   try{
     var _s0=syncStore();
     if(!_s0.dirty&&_s0.base){
-      var _nowFp=syncFingerprint(JSON.stringify(syncSnapshot()));
-      var _bFp=syncFingerprint(JSON.stringify(_s0.base||{}));
+      var _nowFp=syncCanon(syncSnapshot());
+      var _bFp=syncCanon(_s0.base||{});
       if(_nowFp!==_bFp){ _s0.dirty=true; _s0.gen=(_s0.gen||0)+1; _s0.local=_nowFp; syncStoreSet(_s0); }
     }
   }catch(_e0){}
@@ -3834,21 +3854,21 @@ async function syncTick(){
       SYNC.error='';
       if(pr.data){
         var n0=syncStore();
-        var _curFp=''; try{ _curFp=syncFingerprint(JSON.stringify(syncSnapshot())); }catch(_e2){}
-        var _baseFp=''; try{ _baseFp=syncFingerprint(JSON.stringify(n0.base||{})); }catch(_e3){}
+        var _curFp=''; try{ _curFp=syncCanon(syncSnapshot()); }catch(_e2){}
+        var _baseFp=''; try{ _baseFp=syncCanon(n0.base||{}); }catch(_e3){}
         var _unsent=!!(_curFp&&_baseFp&&_curFp!==_baseFp);
         if(_unsent){
           /* الجهاز عنده شغل السيرفر ما شافهوش: ندمج بدل ما نستبدل، وبعدها نرفع */
           var mineU=syncSnapshot();
           S.items=syncMerge(n0.base,mineU,pr.data);
-          if(pr.data.sales)S.sales=pr.data.sales;
-          if(pr.data.repairs)S.repairs=pr.data.repairs;
-          if(pr.data.services)S.services=pr.data.services;
+          if(pr.data.sales)S.sales=mergeColl(mineU.sales,pr.data.sales,n0.base?n0.base.sales:null);
+          if(pr.data.repairs)S.repairs=mergeColl(mineU.repairs,pr.data.repairs,n0.base?n0.base.repairs:null);
+          if(pr.data.services)S.services=mergeColl(mineU.services,pr.data.services,n0.base?n0.base.services:null);
           var _lm=JSON.stringify((mineU||{}).shop||{}), _bm=JSON.stringify((n0.base||{}).shop||{}), _rm=JSON.stringify((pr.data||{}).shop||{});
           if(_lm!==_bm && _rm===_bm){ S.shop=syncClone(mineU.shop); } else if(pr.data.shop){ S.shop=pr.data.shop; }
           if(pr.data.seq)S.seq=pr.data.seq;
           n0.rev=pr.rev;n0.at=pr.at;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;
-          n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(JSON.stringify(syncSnapshot()));n0.snap=JSON.stringify(syncSnapshot());
+          n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(syncCanon(syncSnapshot()));n0.snap=JSON.stringify(syncSnapshot());
           syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);
           try{ _saveRaw(); }catch(_e4){}
           syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(200);
