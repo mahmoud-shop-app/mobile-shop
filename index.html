@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.14';
+var BUILD_ID='2026-12-17.15';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -5223,7 +5223,7 @@ document.addEventListener('click',async function(e){
   else if(act==='broken-fresh'){
     if(!(await askConfirm('هتبدأ من الصفر وتضيع البيانات اللي على الجهاز؟')))return;
     writeLock=false; bootBroken=''; var keepB=S.shop; S=emptyDB(); S.shop=keepB||S.shop;
-    save(); closeSheet(); render(); await askDone('اتمسحت البيانات، ابدأ من الصفر');
+    forceReplace=true; save(); closeSheet(); render(); await askDone('اتمسحت البيانات، ابدأ من الصفر');
   }
   else if(act==='new-repair')repairSheet(null);
   else if(act==='repair-sheet')repairSheet(id);
@@ -5268,7 +5268,7 @@ document.addEventListener('click',async function(e){
       if(!(await askConfirm(LANG==='en'
         ? 'Delete "'+_nm+'" from stock for good? No invoice uses it.'
         : 'حذف "'+_nm+'" نهائي من قائمة البضاعة؟ مفيش فاتورة بتستخدمه.')))return;
-      S.items=S.items.filter(function(x){return x.id!==id;}); save(); closeSheet(); render(); toast('اتحذف');
+      S.items=S.items.filter(function(x){return x.id!==id;}); forceReplace=true; save(); closeSheet(); render(); toast('اتحذف');
     }
   }
   else if(act==='cancel-repair'){
@@ -5300,13 +5300,13 @@ document.addEventListener('click',async function(e){
   else if(act==='wipe'){
     if(!(await askConfirm('هتمسح البضاعة والفواتير وطلبات الصيانة وخدمات الدفع. اسم المحل ورقم التليفون وباقي بيانات المحل هتفضل. تكمّل؟')))return;
     var keep=S.shop, oldSeq=Number(S.seq)||1001; S=emptyDB(); S.shop=keep||S.shop; S.seq=oldSeq;
-    resetSearchFilters(); save(); render(); askDone('اتمسحت البيانات، ابدأ من الصفر');
+    resetSearchFilters(); forceReplace=true; save(); render(); askDone('اتمسحت البيانات، ابدأ من الصفر');
   }
   else if(act==='reseed'){
     if(!(await askConfirm('الأمثلة هتاخد مكان البضاعة والفواتير وطلبات الصيانة وخدمات الدفع اللي سجلتها. اسم المحل ورقم التليفون وباقي بيانات المحل هتفضل. تكمّل؟')))return;
     var keep2=S.shop, oldSeq2=Number(S.seq)||1001; S=seed(); S.shop=keep2||S.shop;
     S.seq=Math.max(oldSeq2, Number(S.seq)||1001);
-    resetSearchFilters(); save(); render(); askDone('رجعت البيانات التجريبية');
+    resetSearchFilters(); forceReplace=true; save(); render(); askDone('رجعت البيانات التجريبية');
   }
 });
 function fixDigits(el){
