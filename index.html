@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.16';
+var BUILD_ID='2026-12-17.17';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3498,7 +3498,8 @@ function syncMerge(base, local, remote){
     var bi=b[id], li=l[id], ri=r[id];
     var bs=bi?JSON.stringify(bi):'', ls=li?JSON.stringify(li):'', rs=ri?JSON.stringify(ri):'';
     var pick=null;
-    if(ls===rs){ pick=li||ri; }
+    if(!li&&bi){ pick=null; }
+    else if(ls===rs){ pick=li||ri; }
     else if(ls===bs){ pick=ri; }
     else if(rs===bs){ pick=li; }
     else { var lt=(li&&li._upd)||0, rt=(ri&&ri._upd)||0; pick=(lt>=rt)?li:ri; }
@@ -3911,7 +3912,7 @@ async function syncTick(){
             var pick=null;
             if(ls===rs)pick=l||r;
             else if(!r)pick=l;
-            else if(!l)pick=r;
+            else if(!l)pick=(b?null:r);
             else if(b&&ls===b)pick=r;
             else if(b&&rs===b)pick=l;
             else { var lt=(l._upd||0),rt=(r._upd||0); pick=(lt>=rt)?l:r; }
