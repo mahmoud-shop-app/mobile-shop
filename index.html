@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-17.6">
+<html lang="ar" dir="rtl" data-build="2026-12-17.7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.6';
+var BUILD_ID='2026-12-17.7';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -2179,7 +2179,7 @@ function saleSheet(){
       '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'" '+(devs.length?'':'disabled')+'>جهاز</button>'+
       '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
-    '<div class="field"><label>الصنف</label><select class="inp" name="item" id="saleItem"></select>'+boxLookButton()+'</div>'+
+    '<div class="field"><label>الصنف</label><input class="inp" id="saleItemQ" autocomplete="off" placeholder="دوّر بالاسم أو آخر أرقام الرقم التعريفي"><select class="inp" name="item" id="saleItem"></select><div class="note" id="saleItemCount"></div>'+boxLookButton()+'</div>'+
     (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" enterkeyhint="search" autocomplete="off" dir="ltr"><button type="button" class="mini imei-btn" data-act="imei-find">'+imeiMsg('دور بالرقم','Find by number')+'</button></div>':'')+
     '<div class="grid2"><div class="field"><label id="priceLab">سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
     '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
@@ -2220,23 +2220,34 @@ function updateSaleSum(){
     '<div class="sr tot"><span>'+T('المطلوب')+'</span><b>'+num(net)+'</b></div>'+
     (qOk?'':'<div class="sr" style="color:var(--bad);font-size:12px">'+T('الكمية لازم رقم صحيح من غير كسور')+'</div>');
 }
+function saleItemPool(kind){
+  return S.items.filter(function(i){return i.type===kind&&!i.archived;}).map(function(i){
+    return {id:i.id,label:(kind==='device'?(itemLabel(i)+(i.storage?' · '+i.storage:'')+((i.imei||'').slice(-6)?' · '+(i.imei||'').slice(-6):'')):(i.name+' (متاح '+(Number(i.qty)||0)+')')),
+      price:i.sell,qty:Number(i.qty)||0,imei:i.imei||'',name:i.name||'',raw:i};
+  });
+}
 function fillSaleItems(kind){
   var sel=document.getElementById('saleItem'); if(!sel)return;
   var qtyWrap=document.getElementById('qtyWrap');
-  if(kind==='device'){
-    var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived;});
-    sel.innerHTML=devs.length?devs.map(function(d){
-      var tail=(d.imei||'').slice(-6);
-      return '<option value="'+d.id+'" data-price="'+d.sell+'" data-cond="'+d.cond+'">'+esc(itemLabel(d))+(d.storage?' · '+esc(d.storage):'')+(tail?' · '+tail:'')+'</option>';
-    }).join(''):'<option value="">مفيش أجهزة</option>';
-    if(qtyWrap)qtyWrap.hidden=true;
-  } else {
-    var accs=S.items.filter(function(i){return i.type==='acc'&&i.qty>0&&!i.archived;});
-    sel.innerHTML=accs.length?accs.map(function(a){
-      return '<option value="'+a.id+'" data-price="'+a.sell+'" data-max="'+a.qty+'">'+esc(a.name)+' (متاح '+a.qty+')</option>';
-    }).join(''):'<option value="">مفيش إكسسوارات</option>';
-    if(qtyWrap)qtyWrap.hidden=false;
-  }
+  var q=((document.getElementById('saleItemQ')||{}).value||'').trim().toLowerCase();
+  var pool=saleItemPool(kind);
+  var shown=pool.filter(function(x){
+    if(!q)return true;
+    var hay=(x.label+' '+x.imei+' '+x.name).toLowerCase();
+    return hay.indexOf(q)>-1;
+  });
+  shown.sort(function(a,b){ if((a.qty>0)!==(b.qty>0))return a.qty>0?-1:1; return a.label.localeCompare(b.label); });
+  var cnt=document.getElementById('saleItemCount');
+  if(cnt)cnt.textContent=(q?('بيبان '+shown.length+' من '+pool.length):('كل الأصناف: '+pool.length+(shown.filter(function(x){return x.qty>0}).length<pool.length?(' · منها '+(pool.length-shown.filter(function(x){return x.qty>0}).length)+' خلص أو مؤرشف'):'')));
+  sel.innerHTML=shown.length?shown.map(function(x){
+    var dis=x.qty>0?'':' disabled';
+    var tag=x.qty>0?'':' · خلص';
+    return '<option value="'+x.id+'" data-price="'+x.price+'" data-max="'+x.qty+'"'+dis+'>'+esc(x.label+tag)+'</option>';
+  }).join(''):'<option value="">مفيش صنف بالاسم ده</option>';
+  var firstOk=null;
+  for(var i=0;i<sel.options.length;i++){ if(!sel.options[i].disabled){firstOk=sel.options[i];break} }
+  if(firstOk)sel.value=firstOk.value;
+  if(qtyWrap)qtyWrap.hidden=(kind==='device');
   var pl=document.getElementById('priceLab');
   if(pl)pl.textContent=T(kind==='device'?'سعر البيع النهائي':'سعر الوحدة');
   onSaleItem();
@@ -2714,7 +2725,7 @@ function screenRepair(){
   var now=new Date();
   var active=S.repairs.filter(function(r){return r.status==='received'||r.status==='in_progress';});
   var ready=S.repairs.filter(function(r){return r.status==='done';});
-  var monthIn=S.repairs.filter(function(r){return r.status==='delivered'&&!r.cancelled&&sameMonth(r.dateOut||r.dateIn,now);});
+  var monthIn=S.repairs.filter(function(r){return r.status==='delivered'&&!r.cancelled&&sameMonth(r.dateOut||r.dateIn||todayISO(),now);});
   var monthVoid=S.repairs.filter(function(r){return r.cancelled&&sameMonth(r.dateOut||r.dateIn,now);});
   var monthTotal=monthIn.reduce(function(a,r){return a+(Number(r.price)||0);},0);
   var monthProfit=monthIn.reduce(function(a,r){return a+repProfit(r);},0);
@@ -2736,8 +2747,8 @@ function screenRepair(){
   return moneyBar()+'<div class="stats2">'+
     '<div class="stat"><div class="k">في الورشة</div><div class="v" style="color:var(--warn)">'+active.length+'</div></div>'+
     '<div class="stat"><div class="k">جاهز للتسليم</div><div class="v teal">'+ready.length+'</div></div>'+
-    '<div class="stat"><div class="k">دخل الشهر</div><div class="v">'+mv(monthTotal)+'</div></div>'+
-    '<div class="stat"><div class="k">مكسب الشهر</div><div class="v" style="color:var(--ok)">'+mv(monthProfit)+'</div></div>'+
+    '<div class="stat"><div class="k">دخل صيانة الشهر</div><div class="v">'+mv(monthTotal)+'</div></div>'+
+    '<div class="stat"><div class="k">مكسب صيانة الشهر</div><div class="v" style="color:var(--ok)">'+mv(monthProfit)+'</div></div>'+
     '</div>'+
     (monthVoid.length?'<div class="rev-line"><div class="rl bad"><span>صيانات ملغية ('+monthVoid.length+')</span><b>('+mv(monthVoid.reduce(function(a,r){return a+(Number(r.price)||0);},0))+')</b></div></div>':'')+
     '<button class="btn primary" data-act="new-repair" style="margin-bottom:10px">+ صيانة جديدة</button>'+
@@ -3885,6 +3896,16 @@ function resetForAccount(user, shopName){
   try{ syncBaseline=JSON.stringify(syncSnapshot()); }catch(e){}
   return true;
 }
+function cleanLegacyKey(){
+  try{
+    if(!/^mobile_shop_v1::/.test(KEY))return;
+    var legacy=localStorage.getItem('mobile_shop_v1');
+    if(!legacy)return;
+    if(!(S&&S.items&&S.items.length))return;
+    localStorage.removeItem('mobile_shop_v1');
+    if(typeof toast==='function')toast('اتشالت نسخة قديمة كانت على الجهاز');
+  }catch(_e){}
+}
 function syncBoot(){
   if(SYNC.started)return;SYNC.started=true;
   var a=authGet();
@@ -3894,6 +3915,7 @@ function syncBoot(){
     else if(!_ow){ try{ localStorage.setItem('mobile_shop_owner',a.u); }catch(e){} }
     var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;if(st.conflict)st.conflict=false;syncStoreSet(st);syncBaseline=JSON.stringify(syncSnapshot());
   }
+  cleanLegacyKey();
   syncBurst();syncTick();
 }
 var _saveRaw=save;
@@ -5262,6 +5284,10 @@ document.addEventListener('change',function(e){
       UI.salesMonth=(_kk===_nn.getFullYear()+'-'+p2(_nn.getMonth()+1))?null:_kk; }
     render(); return; }
   if(e.target.id==='saleItem')onSaleItem();
+  if(e.target.id==='saleItemQ'){
+    var _k=(document.querySelector('#saleForm input[name=kind]')||{}).value||'device';
+    fillSaleItems(_k);
+  }
   if(syncViewer()&&(e.target.id==='logoFile'||e.target.id==='importFile'))return;
   if(e.target.id==='logoFile'&&e.target.files&&e.target.files[0]){ handleLogo(e.target.files[0]); }
   if(e.target.id==='importFile'&&e.target.files&&e.target.files[0]){ importJSON(e.target.files[0]); }
