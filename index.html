@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.20';
+var BUILD_ID='2026-12-17.21';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3910,7 +3910,12 @@ async function syncTick(){
     var _sn=syncSnapshot();
     var _has=(_sn.items&&_sn.items.length)||(_sn.sales&&_sn.sales.length)||(_sn.repairs&&_sn.repairs.length)||(_sn.services&&_sn.services.length)||(_sn.shop&&_sn.shop.name&&_sn.shop.name!=='محل موبيلات');
     if(!_has){var nE=syncStore();nE.dirty=false;delete nE.pending;nE.tries=0;delete nE.err;nE.notice='مفيش بيانات على الجهاز تترفع. النسخة المحفوظة على درايف هي المعتمدة.';syncStoreSet(nE);SYNC.error='';syncPaint();return;}
-    if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
+    if(st.pending&&st.pending.id){
+      var _pAt=Number(st.pending.at||0);
+      if(!_pAt){st.pending.at=Date.now();syncStoreSet(st);}
+      else if(Date.now()-_pAt>20000){delete st.pending;syncStoreSet(st);}
+    }
+    if(!st.pending){var req=crypto.getRandomValues(new Uint8Array(16));st.pending={id:Array.from(req,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''),gen:st.gen||0,at:Date.now()};if(!syncStoreSet(st)){SYNC.error='storage';return;}}
     var snapshot=syncSnapshot(),p2=st.pending;
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
