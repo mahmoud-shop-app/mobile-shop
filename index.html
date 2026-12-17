@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-17.4">
+<html lang="ar" dir="rtl" data-build="2026-12-17.5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.4';
+var BUILD_ID='2026-12-17.5';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1795,6 +1795,13 @@ var EN_PH_KEYS=null;
 function Thtml(s){ if(LANG!=='en'||!s)return s; if(!EN_PH_KEYS){EN_PH_KEYS=Object.keys(EN_PH).sort(function(a,b){return b.length-a.length;});} var o=s; for(var i=0;i<EN_PH_KEYS.length;i++){var k=EN_PH_KEYS[i]; if(o.indexOf(k)>-1)o=o.split(k).join(EN_PH[k]);} return o; }
 function render(){
   if(!doorOpen()){
+    try{
+      var _a0=authGet();
+      if(_a0&&_a0.u&&_a0.t&&!DOOR.err&&!DOOR.info){
+        DOOR.info=(LANG==='en'?'Your session on this device needs confirming. Sign in again with your password. Your work is safe.':'جلستك على الجهاز ده محتاجة تتأكد. اكتب كلمة السر تاني وكل شغلك زي ما هو.');
+        if(!DOOR.mode||DOOR.mode==='start')DOOR.mode='login';
+      }
+    }catch(_e){}
     try{ applyPrefs(); applyAccent(curAccent()); }catch(e){}
     var _app=document.getElementById('app'); if(_app)_app.innerHTML=T(doorHtml());
     var _m=document.getElementById('ms'); if(_m)_m.hidden=true;
