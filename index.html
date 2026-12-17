@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.11';
+var BUILD_ID='2026-12-17.12';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3452,6 +3452,7 @@ function syncDropPending(){
   });
 }
 function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
+function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++)b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));return '{'+b.join(',')+'}'; }
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
 function syncClone(x){return JSON.parse(JSON.stringify(x));}
 function syncSnapshot(){
@@ -3842,12 +3843,14 @@ async function syncTick(){
         try{
           var _kept=0;
           ['items','sales','repairs','services'].forEach(function(k){
-            var bm={};((_preBase[k])||[]).forEach(function(x){if(x&&x.id)bm[x.id]=JSON.stringify(x);});
-            var rm={};((pr.data[k])||[]).forEach(function(x){if(x&&x.id)rm[x.id]=JSON.stringify(x);});
+            var bm={};((_preBase[k])||[]).forEach(function(x){if(x&&x.id)bm[x.id]=syncCanon(x);});
+            var rm={};((pr.data[k])||[]).forEach(function(x){if(x&&x.id)rm[x.id]=syncCanon(x);});
             ((_preLocal[k])||[]).forEach(function(x){
               if(!x||!x.id)return;
-              var ls=JSON.stringify(x);
+              var ls=syncCanon(x);
               if(ls===bm[x.id]||ls===rm[x.id])return;
+              var cur=S[k]?S[k].filter(function(y){return y&&y.id===x.id})[0]:null;
+              if(cur&&syncCanon(cur)===ls)return;
               var arr=S[k]||[], i=-1;
               for(var q=0;q<arr.length;q++){if(arr[q]&&arr[q].id===x.id){i=q;break;}}
               if(i<0){arr.push(x);}else{arr[i]=x;}
