@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-17.7">
+<html lang="ar" dir="rtl" data-build="2026-12-17.8">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.7';
+var BUILD_ID='2026-12-17.8';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3863,7 +3863,12 @@ async function syncTick(){
         try{ _saveRaw(); }catch(e){}
         var n2=syncStore(); n2.rev=prc.rev; n2.at=prc.at||''; n2.base=prc.data; n2.conflict=false; n2.dirty=true;
         n2.gen=(n2.gen||0)+1; delete n2.pending;
-        var _real=(JSON.stringify(prc.data||{})!==JSON.stringify(next.base||null));
+        var _real=false;
+        try{
+          var _mergedStr=JSON.stringify(syncSnapshot());
+          var _mineStr=JSON.stringify(mine);
+          _real=(_mergedStr!==_mineStr);
+        }catch(_e9){ _real=false; }
         if(_real)n2.notice='فيه تعديل تاني من جهاز مختلف اتحفظ. الأحدث وقتًا في كل صنف هو اللي كسب.';
         else delete n2.notice;
         syncStoreSet(n2); syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(500);
@@ -5268,6 +5273,10 @@ document.addEventListener('input',function(e){
   clearFieldErr(e.target);
   if(e.target.id==='invSearch'){UI.invQ=e.target.value;e.target.dir=/^[0-9٠-٩۰-۹\s,٬-]+$/.test(UI.invQ)?'ltr':'auto';document.getElementById('invClear').hidden=!UI.invQ;clearTimeout(invSuggestTimer);if(!e.isComposing)invSuggestTimer=setTimeout(function(){invSmartRender();invTableRefresh();},95);}
   if(e.target.id==='saleSearch'){UI.saleQ=e.target.value;applySale();}
+  if(e.target.id==='saleItemQ'){
+    var _kq=(document.querySelector('#saleForm input[name=kind]')||{}).value||'device';
+    fillSaleItems(_kq);
+  }
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
   if(e.target.name==='price'||e.target.name==='parts'){updateRepProfit();}
   if(e.target.id==='salePrice'||e.target.id==='saleDisc'||e.target.id==='saleQty'){updateSaleSum();}
