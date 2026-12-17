@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.26';
+var BUILD_ID='2026-12-17.27';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -5195,7 +5195,7 @@ document.addEventListener('click',async function(e){
   var act=t.getAttribute('data-act'), id=t.getAttribute('data-id');
   if(act==='patt-clear'){ var clr=document.getElementById('lockCodeInp'); if(clr)clr.value=''; pattDraw(); return; }
   var guarded={ 'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'cancel-repair':1,'del-svc':1,'void-sale':1,'sale-return':1 };
-  var viewBlocked={'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'cancel-repair':1,'del-svc':1,'void-sale':1,'sale-return':1,'item-restock':1,'import':1,'wipe':1,'reseed':1,'broken-fresh':1,'logo-up':1,'logo-del':1,'drive-backup':1,'export':1,'lic-activate':1,'lic-login':1};
+  var viewBlocked={'add-item':1,'new-sale':1,'new-repair':1,'new-svc':1,'del-item':1,'cancel-repair':1,'del-svc':1,'void-sale':1,'sale-return':1,'item-restock':1,'item-restore':1,'import':1,'wipe':1,'reseed':1,'broken-fresh':1,'logo-up':1,'logo-del':1,'drive-backup':1,'export':1,'lic-activate':1,'lic-login':1};
   if(syncViewer()&&viewBlocked[act]){toast('الجهاز ده للقراءة.');return;}
   if(guarded[act]&&!needLic())return;
   if(act==='close-sheet')tryCloseSheet();
@@ -5316,6 +5316,13 @@ document.addEventListener('click',async function(e){
     _ir.qty=Math.max(1,Number(_ir.qty)||0); delete _ir.soldSerial; delete _ir.soldDate;
     if(!save()){ _ir.qty=_oq; _ir.soldSerial=_os; _ir.soldDate=_od; render(); return; }
     closeSheet(); render(); toast('الجهاز رجع للبضاعة');
+  }
+  else if(act==='item-restore'){
+    var _rst=S.items.filter(function(x){return x.id===id;})[0]; if(!_rst)return;
+    var _wasArch=!!_rst.archived;
+    delete _rst.archived; delete _rst.archivedAt;
+    if(!save()){ if(_wasArch)_rst.archived=true; render(); return; }
+    closeSheet(); render(); toast('الصنف رجع للبضاعة');
   }
   else if(act==='del-item'){
     var _it=S.items.filter(function(x){return x.id===id;})[0]; if(!_it)return;
