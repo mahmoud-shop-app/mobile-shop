@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.29';
+var BUILD_ID='2026-12-17.30';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3889,6 +3889,7 @@ async function syncTick(){
         else {
         var _preLocal=syncSnapshot(), _preBase=(n0.base||{});
         n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);syncApplyView(pr.data,pr.at);
+        try{ var _sn=JSON.stringify(syncSnapshot()); n0.snap=_sn; n0.local=syncFingerprint(syncCanon(syncSnapshot())); syncStoreSet(n0); syncBaseline=_sn; }catch(_e6){}
         try{
           var _kept=0;
           ['items','sales','repairs','services'].forEach(function(k){
