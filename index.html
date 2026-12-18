@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.35';
+var BUILD_ID='2026-12-17.36';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3436,10 +3436,32 @@ function syncBanner(){
   return '<div class="banner'+(cls?' '+cls:'')+'">'+msg+acts+'</div>';
 }
 function syncNeedRelogin(){
-  var st=syncStore(); st.notice=(LANG==='en'?'We could not confirm your account on the server. Your work is safe on this device.':'مش قادرين نأكد حسابك على السيرفر دلوقتي. شغلك محفوظ على الجهاز.'); st.authWarn=1; syncStoreSet(st);
+  var st=syncStore(); st.notice=(LANG==='en'?'We could not confirm your account on the server. Your work is safe on this device, and it will upload by itself once you sign in again.':'مش قادرين نأكد حسابك على السيرفر دلوقتي. شغلك محفوظ على الجهاز، وهيرفع لوحده أول ما تسجّل الدخول تاني.'); st.authWarn=1; syncStoreSet(st);
   SYNC.error='auth_warn'; syncPaint();
-  setTimeout(function(){ try{ licVerifyNow().then(function(r){ if(r&&r.ok){var s2=syncStore(); s2.notice=''; delete s2.authWarn; syncStoreSet(s2); syncPaint(); syncSchedule(120);} }); }catch(_e){} },2500);
+  /* keep trying to renew in the background: the moment the session comes back the queue goes up by itself */
+  var waits=[2500,60000,300000,900000,1800000], i=0;
+  function attempt(){
+    try{ licVerifyNow().then(function(r){
+      if(r&&r.ok){var s2=syncStore(); s2.notice=''; delete s2.authWarn; syncStoreSet(s2); syncPaint(); syncSchedule(120); return;}
+      i++; if(i<waits.length) setTimeout(attempt, waits[i]);
+    }); }catch(_e){ i++; if(i<waits.length) setTimeout(attempt, waits[i]); }
+  }
+  setTimeout(attempt, waits[0]);
 }
+/* a session that dies mid-day stops the shop uploading, so renew it quietly while the app is open */
+function licKeepAlive(){
+  try{
+    if(navigator.onLine===false)return;
+    if(document.hidden)return;
+    if(typeof syncViewer==='function'&&syncViewer())return;
+    if(!authOk())return;
+    var a=authGet(); if(!a||!a.t||a.t==='local-test')return;
+    licCall('verify',{token:a.t});
+  }catch(_){}
+}
+try{ setInterval(licKeepAlive, 1200000); }catch(_){}
+try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden)setTimeout(licKeepAlive,3000); }); }catch(_){}
+try{ window.addEventListener('online',function(){ setTimeout(licKeepAlive,2000); }); }catch(_){}
 function syncReloginNow(){
   var st=syncStore(); st.notice=''; delete st.authWarn; syncStoreSet(st);
   authSet(null); render(); toast('سجّل دخولك تاني');
