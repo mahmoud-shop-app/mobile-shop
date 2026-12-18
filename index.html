@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.34';
+var BUILD_ID='2026-12-17.35';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -944,19 +944,22 @@ function askVersion(c){
 function stampChangedItems(){
   try{
     var sRaw=localStorage.getItem(KEY); if(!sRaw)return;
-    var st=JSON.parse(sRaw); if(!st||!st.items)return;
-    var map={};
-    for(var i=0;i<st.items.length;i++){var o=st.items[i]; if(o&&o.id){var c={};for(var k in o){if(k!=='_upd')c[k]=o[k];}map[o.id]=JSON.stringify(c);}}
+    var st=JSON.parse(sRaw); if(!st)return;
     var now=Date.now();
-    for(var j=0;j<S.items.length;j++){
-      var it=S.items[j]; if(!it||!it.id)continue;
-      var c2={};for(var k2 in it){if(k2!=='_upd')c2[k2]=it[k2];}
-      var js=JSON.stringify(c2);
-      if(map[it.id]&&map[it.id]!==js)it._upd=now;
-    }
+    ['items','sales','repairs','services'].forEach(function(coll){
+      var prev={};
+      (st[coll]||[]).forEach(function(o){ if(o&&o.id){var c={};for(var k in o){if(k!=='_upd')c[k]=o[k];}prev[o.id]=JSON.stringify(c);} });
+      (S[coll]||[]).forEach(function(o){
+        if(!o||!o.id)return;
+        var c2={};for(var k2 in o){if(k2!=='_upd')c2[k2]=o[k2];}
+        var js=JSON.stringify(c2);
+        if(!prev[o.id]||prev[o.id]!==js)o._upd=now;
+      });
+    });
   }catch(_){}
 }
 function save(){
+  try{ stampChangedItems(); }catch(_sc){}   /* a record is stamped only by the tab that actually changed it */
   var raw=JSON.stringify(S);
   mem=raw;
   if(writeLock){ if(!document.querySelector('#sheetWrap .sheet'))brokenDataSheet(); return false; }
@@ -3530,11 +3533,10 @@ function mergeColl(local,remote,base){
   return out;
 }
 function syncStampItems(){
-  var st=syncStore(), base=st.base; if(!base)return;
+  /* never rewrite an existing stamp: only fill one in if a record has none at all */
   var now=Date.now();
   ['items','sales','repairs','services'].forEach(function(coll){
-    var bmap={}; (base[coll]||[]).forEach(function(i){ if(i&&i.id){var _c={};for(var _k in i){if(_k!=='_upd')_c[_k]=i[_k];}bmap[i.id]=JSON.stringify(_c);} });
-    (S[coll]||[]).forEach(function(i){ if(i&&i.id){var _c2={};for(var _k2 in i){if(_k2!=='_upd')_c2[_k2]=i[_k2];}if(bmap[i.id]!==JSON.stringify(_c2))i._upd=now;}});
+    (S[coll]||[]).forEach(function(i){ if(i&&i.id&&!i._upd)i._upd=now; });
   });
 }
 function syncMarkDirty(){
