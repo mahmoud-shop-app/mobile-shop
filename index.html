@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.36';
+var BUILD_ID='2026-12-17.37';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3442,7 +3442,7 @@ function syncNeedRelogin(){
   var waits=[2500,60000,300000,900000,1800000], i=0;
   function attempt(){
     try{ licVerifyNow().then(function(r){
-      if(r&&r.ok){var s2=syncStore(); s2.notice=''; delete s2.authWarn; syncStoreSet(s2); syncPaint(); syncSchedule(120); return;}
+      if(r&&r.ok){var s2=syncStore(); s2.notice=''; delete s2.authWarn; delete s2.pending; s2.tries=0; delete s2.err; syncStoreSet(s2); SYNC.error=''; syncPaint(); syncSchedule(150); return;}
       i++; if(i<waits.length) setTimeout(attempt, waits[i]);
     }); }catch(_e){ i++; if(i<waits.length) setTimeout(attempt, waits[i]); }
   }
@@ -3456,7 +3456,11 @@ function licKeepAlive(){
     if(typeof syncViewer==='function'&&syncViewer())return;
     if(!authOk())return;
     var a=authGet(); if(!a||!a.t||a.t==='local-test')return;
-    licCall('verify',{token:a.t});
+    licCall('verify',{token:a.t}).then(function(r){
+      if(!r||!r.ok)return;
+      var st=syncStore();
+      if(st.notice||st.authWarn||st.pending){ delete st.pending; st.tries=0; delete st.err; delete st.notice; delete st.authWarn; syncStoreSet(st); SYNC.error=''; syncPaint(); syncSchedule(200); }
+    });
   }catch(_){}
 }
 try{ setInterval(licKeepAlive, 1200000); }catch(_){}
