@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.30';
+var BUILD_ID='2026-12-17.31';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3532,8 +3532,8 @@ function syncStampItems(){
   var st=syncStore(), base=st.base; if(!base)return;
   var now=Date.now();
   ['items','sales','repairs','services'].forEach(function(coll){
-    var bmap={}; (base[coll]||[]).forEach(function(i){ if(i&&i.id)bmap[i.id]=JSON.stringify(i); });
-    (S[coll]||[]).forEach(function(i){ if(i&&i.id&&bmap[i.id]!==JSON.stringify(i)) i._upd=now; });
+    var bmap={}; (base[coll]||[]).forEach(function(i){ if(i&&i.id){var _c={};for(var _k in i){if(_k!=='_upd')_c[_k]=i[_k];}bmap[i.id]=JSON.stringify(_c);} });
+    (S[coll]||[]).forEach(function(i){ if(i&&i.id){var _c2={};for(var _k2 in i){if(_k2!=='_upd')_c2[_k2]=i[_k2];}if(bmap[i.id]!==JSON.stringify(_c2))i._upd=now;}});
   });
 }
 function syncMarkDirty(){
