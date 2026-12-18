@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.37';
+var BUILD_ID='2026-12-17.38';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3463,9 +3463,22 @@ function licKeepAlive(){
     });
   }catch(_){}
 }
+/* the Drive access token lives ~55 minutes, so renew it quietly before it dies mid-day */
+function drvKeepAlive(){
+  try{
+    if(navigator.onLine===false)return;
+    if(document.hidden)return;
+    if(!authOk())return;
+    if(typeof DRV==='undefined'||!DRV||!DRV.renew||!DRV.needsRenew)return;
+    if(!DRV.tok)return;
+    if(!DRV.needsRenew())return;
+    DRV.renew().catch(function(){});
+  }catch(_){}
+}
 try{ setInterval(licKeepAlive, 1200000); }catch(_){}
-try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden)setTimeout(licKeepAlive,3000); }); }catch(_){}
-try{ window.addEventListener('online',function(){ setTimeout(licKeepAlive,2000); }); }catch(_){}
+try{ setInterval(drvKeepAlive, 600000); }catch(_){}
+try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden){ setTimeout(licKeepAlive,3000); setTimeout(drvKeepAlive,4000); } }); }catch(_){}
+try{ window.addEventListener('online',function(){ setTimeout(licKeepAlive,2000); setTimeout(drvKeepAlive,2500); }); }catch(_){}
 function syncReloginNow(){
   var st=syncStore(); st.notice=''; delete st.authWarn; syncStoreSet(st);
   authSet(null); render(); toast('سجّل دخولك تاني');
