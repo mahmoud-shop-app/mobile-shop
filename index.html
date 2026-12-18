@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.33';
+var BUILD_ID='2026-12-17.34';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3453,7 +3453,7 @@ function syncDropPending(){
   });
 }
 function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();}
-function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++)b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));return '{'+b.join(',')+'}'; }
+function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++){if(k[j]==='_upd')continue;b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));}return '{'+b.join(',')+'}'; }
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
 function syncClone(x){return JSON.parse(JSON.stringify(x));}
 function syncSnapshot(){
@@ -3463,6 +3463,7 @@ function syncSnapshot(){
   o.repairs=S.repairs.map(function(r){var o={};['id','customer','phone','device','imei','fault','price','parts','status','dateIn','dateOut','cancelled','cancelledAt','lockType','lockCode','_upd'].forEach(function(k){if(r[k]!=null)o[k]=r[k];});return o;});
   return syncClone(o);
 }
+function syncSnapStr(){ return syncCanon(syncSnapshot()); }
 function syncCacheRead(a){try{var v=JSON.parse(localStorage.getItem(VIEW_KEY)||'null');return v&&a&&v.user===a.u?v:null;}catch(_){return null;}}
 function syncApplyView(data,at){
   if(!data||!data.items)return;
@@ -3478,7 +3479,7 @@ function syncApplyView(data,at){
   S.repairs.forEach(function(r){
     if(!r.lockType||r.lockType==='none'){ var _p=_locks[r.id]; if(_p&&_p.c){ r.lockType=_p.t; r.lockCode=_p.c; } }
     if(!r.lockType)r.lockType='none';
-  });SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}try{syncBaseline=JSON.stringify(syncSnapshot());}catch(e){}render();
+  });SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}try{syncBaseline=syncSnapStr();}catch(e){}render();
 }
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
@@ -3539,7 +3540,7 @@ function syncStampItems(){
 function syncMarkDirty(){
   if(!syncEnabled()||syncViewer())return;
   try{ syncStampItems(); }catch(e){}
-  var s=syncStore(), cur=JSON.stringify(syncSnapshot());if(cur===syncBaseline)return;
+  var s=syncStore(), cur=syncSnapStr();if(cur===syncBaseline)return;
   if(s.snap&&cur===s.snap){ if(s.dirty){s.dirty=false;syncStoreSet(s);syncPaint();} syncBaseline=cur; return; }
   syncBaseline=cur;s.local=syncFingerprint(cur);s.snap=cur;s.dirty=true;s.gen=(s.gen||0)+1;if(!syncStoreSet(s))SYNC.error='storage';syncBurst();
   syncPaint();syncSchedule(150);
@@ -3879,17 +3880,17 @@ async function syncTick(){
           if(_lm!==_bm && _rm===_bm){ S.shop=syncClone(mineU.shop); } else if(pr.data.shop){ S.shop=pr.data.shop; }
           if(pr.data.seq)S.seq=pr.data.seq;
           n0.rev=pr.rev;n0.at=pr.at;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;
-          n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(syncCanon(syncSnapshot()));n0.snap=JSON.stringify(syncSnapshot());
+          n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(syncCanon(syncSnapshot()));n0.snap=syncSnapStr();
           syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);
           try{ _saveRaw(); }catch(_e4){}
-          syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(200);
+          syncBaseline=syncSnapStr(); render(); syncSchedule(200);
           return;
         }
         if((st.rev||0)>0&&pr.rev&&pr.rev<=(st.rev||0)){ n0.at=pr.at||n0.at; syncStoreSet(n0); }
         else {
         var _preLocal=syncSnapshot(), _preBase=(n0.base||{});
         n0.rev=pr.rev;n0.at=pr.at;n0.dirty=false;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);syncApplyView(pr.data,pr.at);
-        try{ var _sn=JSON.stringify(syncSnapshot()); n0.snap=_sn; n0.local=syncFingerprint(syncCanon(syncSnapshot())); syncStoreSet(n0); syncBaseline=_sn; }catch(_e6){}
+        try{ var _sn=syncSnapStr(); n0.snap=_sn; n0.local=syncFingerprint(syncCanon(syncSnapshot())); syncStoreSet(n0); syncBaseline=_sn; }catch(_e6){}
         try{
           var _kept=0;
           ['items','sales','repairs','services'].forEach(function(k){
@@ -3925,7 +3926,7 @@ async function syncTick(){
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
     var next=syncStore();
-    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;SYNC.myRev=Number(next.rev||0);next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=JSON.stringify(syncSnapshot());}catch(_eb){}syncHold();try{if(SYNC_CH)SYNC_CH.postMessage({t:'pushed',id:SYNC_TAB,rev:reply.rev});}catch(_ec){}if(next.dirty)syncSchedule(350);}
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;SYNC.myRev=Number(next.rev||0);next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=syncSnapStr();}catch(_eb){}syncHold();try{if(SYNC_CH)SYNC_CH.postMessage({t:'pushed',id:SYNC_TAB,rev:reply.rev});}catch(_ec){}if(next.dirty)syncSchedule(350);}
     else if(reply.code==='conflict'){
       var prc=await licCall('sync',{op:'pull',token:captured,baseRev:-1});
       if((authGet()||{}).t!==captured)return;
@@ -3965,13 +3966,13 @@ async function syncTick(){
         n2.gen=(n2.gen||0)+1; delete n2.pending;
         var _real=false;
         try{
-          var _mergedStr=JSON.stringify(syncSnapshot());
+          var _mergedStr=syncSnapStr();
           var _mineStr=JSON.stringify(mine);
           _real=(_mergedStr!==_mineStr);
         }catch(_e9){ _real=false; }
         if(_real)n2.notice='فيه تعديل تاني من جهاز مختلف اتحفظ. الأحدث وقتًا في كل صنف هو اللي كسب.';
         else delete n2.notice;
-        syncStoreSet(n2); syncBaseline=JSON.stringify(syncSnapshot()); render(); syncSchedule(500);
+        syncStoreSet(n2); syncBaseline=syncSnapStr(); render(); syncSchedule(500);
       } else { next.conflict=true; syncStoreSet(next); try{DRV.state('conflict');}catch(e){} render(); }
     }
     else if(reply.code==='no_auth'){syncNeedRelogin();}
@@ -3982,7 +3983,7 @@ async function syncTick(){
 async function syncEnableHere(){
   var a=authGet(); if(!a||!a.u||!a.t){toast('ادخل بحسابك الأول');return;}
   var st=syncStore(); st.enabled=true; st.user=a.u; if(typeof st.rev!=='number') st.rev=0; st.dirty=true; st.gen=(st.gen||0)+1;
-  syncStoreSet(st); syncBaseline=JSON.stringify(syncSnapshot()); syncPaint(); syncSchedule(100);
+  syncStoreSet(st); syncBaseline=syncSnapStr(); syncPaint(); syncSchedule(100);
 }
 function resetForAccount(user, shopName){
   var prev='';
@@ -3998,7 +3999,7 @@ function resetForAccount(user, shopName){
   else { S=emptyDB(); if(shopName){S.shop=S.shop||{};S.shop.name=shopName;} }
   try{ if(typeof _saveRaw==='function')_saveRaw(); else save(); }catch(e){}
   try{ syncStoreSet({enabled:true,user:user,rev:0,dirty:false,gen:1}); }catch(e){}
-  try{ syncBaseline=JSON.stringify(syncSnapshot()); }catch(e){}
+  try{ syncBaseline=syncSnapStr(); }catch(e){}
   return true;
 }
 function cleanLegacyKey(){
@@ -4018,7 +4019,7 @@ function syncBoot(){
     var _ow=''; try{ _ow=localStorage.getItem('mobile_shop_owner')||''; }catch(e){}
     if(_ow&&_ow!==a.u){ resetForAccount(a.u,''); }
     else if(!_ow){ try{ localStorage.setItem('mobile_shop_owner',a.u); }catch(e){} }
-    var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;if(st.conflict)st.conflict=false;syncStoreSet(st);syncBaseline=JSON.stringify(syncSnapshot());SYNC.myRev=Number(st.rev||0);
+    var st=syncStore();st.enabled=true;st.user=a.u;if(typeof st.rev!=='number')st.rev=0;if(st.conflict)st.conflict=false;syncStoreSet(st);syncBaseline=syncSnapStr();SYNC.myRev=Number(st.rev||0);
   }
   cleanLegacyKey();
   syncBurst();syncTick();
