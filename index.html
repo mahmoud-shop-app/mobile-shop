@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.38';
+var BUILD_ID='2026-12-17.39';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -3420,6 +3420,7 @@ function driveLinkedNow(){
 }
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
+  try{ var _bs=syncStore(); if(_bs.notice&&_bs.authWarn&&!_bs.dirty){ _bs.notice=''; _bs.authWarn=false; syncStoreSet(_bs); } }catch(_){}
   if(!driveLinkedNow()&&!syncStore().notice&&!syncStore().conflict)return '';
   var st=syncStore(), msg='', cls='', acts='';
   if(st.notice){msg=st.notice;cls='warn'; if(st.authWarn){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="relogin-now">سجّل الدخول من جديد</button></div>';}}
