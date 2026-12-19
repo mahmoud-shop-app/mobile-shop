@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.55';
+var BUILD_ID='2026-12-17.56';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -860,6 +860,7 @@ function reloadFromStore(){
     var a=JSON.stringify(r.data),b=JSON.stringify(S);
     if(a===b)return false;
     S=r.data; mem=a;
+    try{ stampBaseReset(); }catch(_){ }
     try{ render(); }catch(_){ }
     return true;
   }catch(_){ return false; }
@@ -884,7 +885,7 @@ function mergeInto(local,stored){
       if(!other)continue;
       if(JSON.stringify(other)===JSON.stringify(r))continue;
       var lu=Number(r._upd)||0, tu=Number(other._upd)||0;
-      if(lu&&tu&&lu!==tu){
+      if(lu!==tu){
         if(tu>lu){L[i]=other;out.changed=true;}
       } else {
         out.conflicts.push({coll:coll,id:r.id,name:r.name||r.id,mine:r,theirs:other});
@@ -942,19 +943,29 @@ function askVersion(c){
     });
   });
 }
+/* الطابع بيتحط لحظة التعديل نفسه، ومقارنة بالسجل اللي التاب ده عارفه آخر مرة —
+   مش بالسجل اللي على التخزين (ممكن تاب تاني يكون عدّله) ومش وقت الرفع.
+   كده نسخة قديمة في تاب مفتوح عمرها ما تاخد طابع أحدث من تعديل حصل فعلًا. */
+var _STAMP_BASE=null;
+function _noUpd(o){ var c={}; for(var k in o){ if(k!=='_upd')c[k]=o[k]; } return c; }
+function stampBaseReset(){
+  try{
+    _STAMP_BASE={items:{},sales:{},repairs:{},services:{}};
+    ['items','sales','repairs','services'].forEach(function(coll){
+      (S[coll]||[]).forEach(function(o){ if(o&&o.id)_STAMP_BASE[coll][o.id]=JSON.stringify(_noUpd(o)); });
+    });
+  }catch(_){_STAMP_BASE=null;}
+}
 function stampChangedItems(){
   try{
-    var sRaw=localStorage.getItem(KEY); if(!sRaw)return;
-    var st=JSON.parse(sRaw); if(!st)return;
+    if(!_STAMP_BASE){ stampBaseReset(); return; }
     var now=Date.now();
     ['items','sales','repairs','services'].forEach(function(coll){
-      var prev={};
-      (st[coll]||[]).forEach(function(o){ if(o&&o.id){var c={};for(var k in o){if(k!=='_upd')c[k]=o[k];}prev[o.id]=JSON.stringify(c);} });
       (S[coll]||[]).forEach(function(o){
         if(!o||!o.id)return;
-        var c2={};for(var k2 in o){if(k2!=='_upd')c2[k2]=o[k2];}
-        var js=JSON.stringify(c2);
-        if(!prev[o.id]||prev[o.id]!==js)o._upd=now;
+        var js=JSON.stringify(_noUpd(o));
+        var b=_STAMP_BASE[coll][o.id];
+        if(b===undefined||b!==js)o._upd=now;
       });
     });
   }catch(_){}
@@ -981,6 +992,7 @@ function save(opts){
     if(clearNotSaved())raw=JSON.stringify(S);
     mem=raw;
     localStorage.setItem(KEY,raw);
+    try{ stampBaseReset(); }catch(_){}
   }
   catch(e){ storageOK=false; saveFail=true; showSaveFail(); return false; }
   saveFail=false;
@@ -3927,7 +3939,7 @@ function syncApplyView(data,at){
   S.repairs.forEach(function(r){
     if(!r.lockType||r.lockType==='none'){ var _p=_locks[r.id]; if(_p&&_p.c){ r.lockType=_p.t; r.lockCode=_p.c; } }
     if(!r.lockType)r.lockType='none';
-  });SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}try{syncBaseline=syncSnapStr();}catch(e){}render();
+  });SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}try{syncBaseline=syncSnapStr();}catch(e){}try{stampBaseReset();}catch(e){}render();
 }
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
@@ -3978,11 +3990,7 @@ function mergeColl(local,remote,base){
   return out;
 }
 function syncStampItems(){
-  /* never rewrite an existing stamp: only fill one in if a record has none at all */
-  var now=Date.now();
-  ['items','sales','repairs','services'].forEach(function(coll){
-    (S[coll]||[]).forEach(function(i){ if(i&&i.id&&!i._upd)i._upd=now; });
-  });
+  /* الرفع مابيختمش حاجة: الطابع بيتحط وقت التعديل في stampChangedItems بس */
 }
 function syncMarkDirty(){
   if(!syncEnabled()||syncViewer())return;
