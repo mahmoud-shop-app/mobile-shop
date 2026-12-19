@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.44';
+var BUILD_ID='2026-12-17.45';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1661,6 +1661,10 @@ EN["نوع الورق"]="Paper type";
 EN["خليها ظاهرة"]="Always show";
 EN["مدة من غير نت"]="Time offline";
 EN["المدة من غير نت"]="Time offline";
+EN['تابع بضاعة المحل من أجهزة وإكسسوارات. بياناتك محفوظة على جهازك وعلى درايف بتاعك.']='Track your shop stock: devices and accessories. Your data is saved on your device and on your Drive.';
+EN['+ صيانة جديدة']='+ New repair';
+EN['بعد الخصم']='after discount';
+EN['الكمية أكبر من المتبقي']='Quantity is more than the remaining';
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
 function _arw(ch){return !!ch && /[\u0621-\u064A]/.test(ch);}
 function _rep(o,k,v){
@@ -2520,7 +2524,7 @@ function invoiceSheet(id){
           (ln.imei?'<span class="inv-it-sub mono">رقم تعريف الجهاز '+esc(ln.imei)+'</span>':'')+
           (rq>0?'<span class="inv-it-sub" style="color:var(--bad)">اترجّع '+num(rq)+'</span>':'')+
           '</div>'+
-          '<div class="inv-it-r"><span class="inv-it-amt">'+num(lnNet)+'</span>'+(lq>1?'<span class="inv-it-qty">'+num(lq)+' × '+num(ln.unit)+'</span>':'')+'</div></div>';
+          '<div class="inv-it-r"><span class="inv-it-amt">'+num(lnNet)+'</span>'+(lq>1?'<span class="inv-it-qty">'+num(lq)+' × '+num(ln.unit)+'</span>':'')+(saleDisc(s)>0?'<span class="inv-it-qty">'+T('بعد الخصم')+'</span>':'')+'</div></div>';
       }).join('')+
     '</div>'+
     (saleDisc(s)>0?'<div class="inv-sec">'+
@@ -2988,7 +2992,7 @@ function screenRepair(){
       '<div class="t-sub">'+esc(r.fault||'')+'</div>'+
       (relLine(r)?'<div class="t-ago">'+relLine(r)+'</div>':'')+
       lockRow(r)+
-      '<div class="row-b" style="margin-top:8px"><span class="t-meta">'+esc(r.customer)+(r.phone?' · '+esc(r.phone):'')+' · دخل '+fd(r.dateIn)+'</span>'+
+      '<div class="row-b" style="margin-top:8px"><span class="t-meta" style="min-width:0;flex:1">'+esc(r.customer)+(r.phone?' · '+esc(r.phone):'')+(LANG==='en'?' · ':' · دخل ')+fd(r.dateIn)+'</span>'+
       '<span class="rep-money'+(r.cancelled?' strike':'')+'"><span class="rm"><i>الإجمالي</i><b>'+mv(r.price)+'</b></span>'+
       '<span class="rm"><i>المكسب</i><b class="'+(repProfit(r)<0?'bad':'ok')+'">'+mv(repProfit(r))+'</b></span></span></div></div>';
   }).join(''):'<div class="empty"><b>مفيش طلبات صيانة هنا</b>اختار حالة تانية أو سجّل صيانة جديدة.</div>';
@@ -3001,7 +3005,7 @@ function screenRepair(){
     '<div class="stat"><div class="k">مكسب صيانة الشهر</div><div class="v" style="color:var(--ok)">'+mv(monthProfit)+'</div></div>'+
     '</div>'+
     (monthVoid.length?'<div class="rev-line"><div class="rl bad"><span>صيانات ملغية ('+monthVoid.length+')</span><b>('+mv(monthVoid.reduce(function(a,r){return a+(Number(r.price)||0);},0))+')</b></div></div>':'')+
-    '<button class="btn primary" data-act="new-repair" style="margin-bottom:10px">+ صيانة جديدة</button>'+
+    '<button class="btn primary" data-act="new-repair" style="margin-bottom:10px">'+T('+ صيانة جديدة')+'</button>'+
     '<input id="repSearch" class="inp" placeholder="اسم، تليفون، جهاز أو كلمة سر" value="'+esc(UI.repQ)+'" autocomplete="off" style="margin-bottom:10px">'+
     '<div class="filters">'+chips+'</div><div id="repList">'+rows+'</div>'+
     '<div class="empty" id="repNoMatch" hidden><b>مفيش نتائج مطابقة</b>جرّب اسم تاني أو امسح البحث.</div>';
@@ -3141,12 +3145,12 @@ function updateRetSum(){
   var box=document.getElementById('retSum'); if(!box)return;
   var f=document.getElementById('returnForm'); if(!f)return;
   var s=S.sales.filter(function(x){return x.id===f.getAttribute('data-id');})[0]; if(!s)return;
-  var amt=0, drop=0, any=false;
+  var amt=0, drop=0, any=false, over=0;
   [].slice.call(f.querySelectorAll('input[data-li]')).forEach(function(inp){
     var li=Number(inp.getAttribute('data-li'));
     var q=Math.floor(Number(inp.value)||0);
     var left=saleLineReturnable(s,li);
-    if(q>left)q=left; if(q<0)q=0;
+    if(q>left){ if(!over)over=left; q=left; } if(q<0)q=0;
     if(q>0)any=true;
     var a=retAmount(s,q,li);
     var ln=saleLines(s)[li]||{};
@@ -3155,9 +3159,11 @@ function updateRetSum(){
     drop+=saleCostKnown(s)?(a-cu*q):a;
   });
   amt=Math.round(amt*100)/100; drop=Math.round(drop*100)/100;
+  if(over>0){amt=0;drop=0;}
   box.innerHTML='<span class="rp-l">يرجع للعميل</span><b class="rp-v">'+egp(amt)+'</b>'+
     '<span class="rp-l" style="margin-right:14px">المكسب يقل</span><b class="rp-v neg">'+egp(drop)+'</b>'+
-    (any?'':'<div class="t-meta" style="margin-top:6px">اكتب كمية في صنف واحد على الأقل</div>');
+    (over>0?'<div class="t-meta" style="margin-top:6px;color:var(--bad);font-weight:800">الكمية أكبر من المتبقي ('+num(over)+')</div>'
+      :(any?'':'<div class="t-meta" style="margin-top:6px">اكتب كمية في صنف واحد على الأقل</div>'));
 }
 function svcCancelled(x){return !!x.cancelled;}
 function screenFawry(){
