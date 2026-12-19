@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.80';
+var BUILD_ID='2026-12-17.81';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -6551,7 +6551,7 @@ document.addEventListener('submit',async function(e){
       customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),
       costKnown:linesOut.every(function(L){return L.cost>0;}),payment:d.get('payment')||'cash',lines:linesOut};
     S.sales.push(sale);
-    UI.salesDay=null; UI.salesMonth=null;
+    UI.salesDay=todayKey(); UI.salesMonth=null;   /* البيعة الجديدة النهارده: الشاشة تفضل على النهارده */
     var saved=save({sale:sale,stock:_stockLines});
     if(_LAST_STOCK_SHORT&&_LAST_STOCK_SHORT.length){
       render();
@@ -6609,6 +6609,14 @@ document.addEventListener('submit',async function(e){
     var vs=S.sales.filter(function(x){return x.id===vid;})[0];
     if(!vs){toast('الفاتورة مش موجودة');return;}
     if(saleCancelled(vs)){toast('الفاتورة دي ملغية أصلاً');return;}
+    var _vDisk=null;
+    try{ var _vr=localStorage.getItem(KEY); if(_vr){ var _vd=JSON.parse(_vr); if(_vd&&Array.isArray(_vd.sales))_vDisk=_vd.sales.filter(function(x){return x&&x.id===vs.id;})[0]||null; } }catch(_ve){ _vDisk=null; }
+    if(_vDisk&&saleCancelled(_vDisk)){
+      vs.cancelled=true; vs.cancelledAt=_vDisk.cancelledAt||new Date().toISOString(); vs.cancelNote=_vDisk.cancelNote||'';
+      render();
+      await askStop('الفاتورة دي اتلغت من تاب أو جهاز تاني. الشاشة اتحدّثت، مفيش حاجة اتعملت هنا.');
+      return;
+    }
     var vwhy=String(d.get('why')||'').trim();
     if(!vwhy){fieldErr(f,'why','اكتب سبب الإلغاء');return;}
     var vAmt=Math.max(0,Math.round((saleTotal(vs)-saleRefund(vs))*100)/100);
@@ -6631,6 +6639,20 @@ document.addEventListener('submit',async function(e){
     var rs2=S.sales.filter(function(x){return x.id===rid2;})[0];
     if(!rs2){toast('الفاتورة مش موجودة');return;}
     if(saleCancelled(rs2)){toast('الفاتورة دي ملغية');return;}
+    /* المرتجع بيتحقق من نسخة الجهاز (بعد دمج التابات) مش من ذاكرة التاب */
+    var _rsDisk=null;
+    try{ var _sr2=localStorage.getItem(KEY); if(_sr2){ var _sd=JSON.parse(_sr2); if(_sd&&Array.isArray(_sd.sales))_rsDisk=_sd.sales.filter(function(x){return x&&x.id===rs2.id;})[0]||null; } }catch(_e2){ _rsDisk=null; }
+    if(_rsDisk&&saleCancelled(_rsDisk)){ rs2.cancelled=true; rs2.cancelledAt=_rsDisk.cancelledAt||new Date().toISOString(); rs2.cancelNote=_rsDisk.cancelNote||''; render(); await askStop('الفاتورة دي اتلغت من تاب أو جهاز تاني. الشاشة اتحدّثت، اقفل الشاشة دي وافتحها من جديد لو محتاج.'); return; }
+    if(_rsDisk){
+      var _dIds=((_rsDisk.returns)||[]).map(function(x){return x&&x.id;}).filter(Boolean).sort().join(',');
+      var _mIds=((rs2.returns)||[]).map(function(x){return x&&x.id;}).filter(Boolean).sort().join(',');
+      if(_dIds!==_mIds){
+        rs2.returns=(_rsDisk.returns||[]).slice();
+        render();
+        await askStop('الفاتورة اتغيّرت من تاب أو جهاز تاني — في مرتجع اتسجل عليها بعد ما فتحت الشاشة. الكميات اتحدّثت من النسخة الأحدث، راجعها وجرّب تاني.');
+        return;
+      }
+    }
     var picks=[];
     var badList=[];
     [].slice.call(f.querySelectorAll('input[data-li]')).forEach(function(inp){
@@ -6640,7 +6662,7 @@ document.addEventListener('submit',async function(e){
       if(!/^[0-9]+$/.test(raw)){badList.push({li:li,kind:'num'});return;}
       var q=Number(raw);
       if(q<=0)return;
-      var left=saleLineReturnable(rs2,li);
+      var left=saleLineReturnable(_rsDisk||rs2,li);
       if(q>left){badList.push({li:li,kind:'over',q:q,left:left});return;}
       picks.push({li:li,qty:q,amount:retAmount(rs2,q,li)});
     });
