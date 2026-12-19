@@ -345,7 +345,18 @@ html[data-font="large"] body{zoom:1.12}
   .sheet-body{overflow:visible;padding:12mm 12mm}
   .inv,.inv *{color:#0f172a!important}
   .inv .inv-total-v{color:#0d9488!important}
+  .inv{display:none!important}
+  .inv-print{display:block!important}
+  .inv-pt{width:100%;border-collapse:collapse;table-layout:fixed}
+  .inv-pt thead{display:table-header-group}
+  .inv-pt tbody{display:table-row-group}
+  .inv-pt th{text-align:start;font-weight:400;padding:0 0 7px;border-bottom:1px dashed #9aa7b4;page-break-after:avoid}
+  .inv-pt td{padding:0;vertical-align:top}
+  .inv-pt .inv-pt-meta{font-size:11.5px;font-weight:700;margin-top:4px}
+  .inv-row,.inv-it,.inv-sec,.inv-total,.inv-void,.inv-ret{page-break-inside:avoid;break-inside:avoid}
+  .inv-sec{page-break-inside:auto}
 }
+.inv-print{display:none}
 #sheetWrap .sheet:has(.inv) .sheet-body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 #sheetWrap .sheet:has(.inv) .sheet-foot{box-shadow:0 -10px 24px -18px #0b1220}
 .imei-btn{margin-top:7px;min-height:36px}.imei-overlay{position:fixed;z-index:1000;inset:0;background:#020611ce;display:grid;place-items:center;padding:12px;overscroll-behavior:contain}.imei-panel{width:min(100%,460px);max-height:94vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px}.imei-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.imei-head h2{font-size:19px;margin:0}.imei-head .x{flex:0 0 auto}.imei-help,.imei-msg{font-size:13px;line-height:1.65;margin:8px 0;color:var(--ink2)}.imei-msg{min-height:24px}.imei-view{background:#030810;position:relative;height:min(42vh,300px);border-radius:14px;overflow:hidden}.imei-view video{width:100%;height:100%;object-fit:contain;display:block}.imei-frame{position:absolute;inset:15% 9%;border:2px solid #40e7cc;border-radius:16px;box-shadow:0 0 0 100vmax #0002;pointer-events:none}.imei-panel .btn{margin-top:7px}.imei-manual label{font-size:13px}.imei-manual input{margin-top:6px}.imei-panel [hidden]{display:none!important}
@@ -799,7 +810,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.64';
+var BUILD_ID='2026-12-17.65';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2817,11 +2828,7 @@ function invoiceSheet(id){
   var hdr='<div class="inv-shop">'+esc(S.shop.name||'اسم المحل')+'</div>'+
     (S.shop.address?'<div class="inv-shop-a">'+esc(S.shop.address)+'</div>':'')+
     (phs.length?'<div class="inv-shop-p">ت: '+phs.map(esc).join(' · ')+'</div>':'');
-  openSheet('<div class="sheet-head no-print"><div class="sheet-title">الفاتورة</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
-    '<div class="sheet-body"><div class="inv">'+
-    logo+
-    hdr+
-    '<div class="inv-sec" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--dash)">'+
+  var invRest = '<div class="inv-sec" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--dash)">'+
       '<div class="inv-row"><span>فاتورة رقم</span><b>'+esc(s.serial)+'</b></div>'+
       '<div class="inv-row sub"><span>التاريخ</span><b>'+fdt(s.date)+'</b></div>'+
       '<div class="inv-row sub"><span>الدفع</span><b>'+(s.payment==='cash'?'نقدي':'تقسيط')+'</b></div>'+
@@ -2850,8 +2857,15 @@ function invoiceSheet(id){
       return '<div class="inv-row sub"><span>مرتجع'+(Number(r.qty)>1?' '+num(r.qty):'')+(r.date?' · '+fdt(r.date):'')+'</span><b>('+num(r.amount)+')</b></div>';
     }).join('')+'</div>':'')+
     '<div class="inv-total"><span class="inv-total-l">'+((dead||rets.length)?'الصافي':(saleDisc(s)>0?'المطلوب':'الإجمالي'))+'</span><span class="inv-total-v">'+egp(saleNet(s))+'</span></div>'+
-    ((dead||rets.length)?'<div class="inv-row sub" style="margin-top:8px"><span>'+(dead?'قبل الإلغاء':'قبل رجوع البضاعة')+'</span><b class="strike">'+egp(saleTotal(s))+'</b></div>':'')+
-    '</div></div>'+
+    ((dead||rets.length)?'<div class="inv-row sub" style="margin-top:8px"><span>'+(dead?'قبل الإلغاء':'قبل رجوع البضاعة')+'</span><b class="strike">'+egp(saleTotal(s))+'</b></div>':'');
+  openSheet('<div class="sheet-head no-print"><div class="sheet-title">الفاتورة</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
+    '<div class="sheet-body"><div class="inv">'+
+    logo+
+    hdr+
+    invRest+
+    '</div>'+
+    '<div class="inv-print"><table class="inv-pt"><thead><tr><th>'+logo+hdr+
+      '<div class="inv-pt-meta">فاتورة رقم '+esc(s.serial)+' · '+fdt(s.date)+'</div></th></tr></thead><tbody><tr><td>'+invRest+'</td></tr></tbody></table></div>'+
     '<div class="sheet-foot no-print"><button class="btn primary" data-act="print">طباعة</button>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+
     '<button class="btn ghost" data-act="pdf" data-id="'+esc(s.id)+'">نزّل الفاتورة</button>'+
