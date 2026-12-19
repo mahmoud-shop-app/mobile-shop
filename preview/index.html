@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.47';
+var BUILD_ID='2026-12-17.48';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1680,6 +1680,13 @@ EN['قبل رجوع البضاعة']='Before inventory return';
 EN['قبل الإلغاء']='Before cancelling';
 EN['الصافي']='Net';
 EN['جدّد']='Reconnect';
+EN['درايف: مربوط']='Drive: linked';
+EN['درايف: مش مربوط']='Drive: not linked';
+EN['درايف: محتاج تجديد']='Drive: needs reconnecting';
+EN['درايف: الملف مش موجود']='Drive: file missing';
+EN['درايف: محتاج قرار']='Drive: needs a decision';
+EN['درايف: مفيش نت']='Drive: offline';
+EN['درايف: بطيء']='Drive: slow';
 EN['اربط']='Link';
 EN['إصلاح']='Fix';
 EN['سجّل الدخول من جديد']='Sign in again';
@@ -3953,7 +3960,7 @@ DRV.paint=function(kind,txt){
     d.style.background=col;
     t.textContent=txt||'';
     if(b){
-      var lbl={linked:'',notlinked:'اربط',reauth:'جدّد',missing:'إصلاح',conflict:'راجع',offline:'',slow:''}[kind]||'';
+      var lbl=(LANG==='en'?{linked:'',notlinked:'Link',reauth:'Reconnect',missing:'Fix',conflict:'Review',offline:'',slow:''}:{linked:'',notlinked:'اربط',reauth:'جدّد',missing:'إصلاح',conflict:'راجع',offline:'',slow:''})[kind]||'';
       if(lbl){ b.textContent=lbl; b.style.display='inline-block'; } else { b.style.display='none'; }
     }
   }catch(e){}
