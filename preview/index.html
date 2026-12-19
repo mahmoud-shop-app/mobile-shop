@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.77';
+var BUILD_ID='2026-12-17.78';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1417,6 +1417,7 @@ function doReturn(s,qty,amt,note,li){
 }
 function doReturns(s,list,note){
   if(!s||saleCancelled(s))return false;      /* فاتورة ملغية مفيش عليها مرتجع */
+  for(var _g=0;_g<list.length;_g++){ if(lineItemMissing(s,list[_g].li))return false; }   /* مفيش فلوس تخرج والبضاعة مش موجودة */
   var snap=snapStock(s);
   if(!Array.isArray(s.returns))s.returns=[];
   var added=[], dl=[];
@@ -2320,7 +2321,25 @@ function licBanner(){
 
 /* ============ inventory ============ */
 function itemUsed(it){
-  return S.sales.some(function(s){return s.itemId===it.id || (it.imei && s.imei && s.imei===it.imei);});
+  if(!it)return false;
+  var _id=it.id, _im=String(it.imei||'');
+  return (S.sales||[]).some(function(s){
+    if(!s)return false;
+    if(s.itemId===_id)return true;
+    if(_im&&s.imei&&String(s.imei)===_im)return true;
+    var lns=saleLines(s);                     /* الفواتير متعددة السطور بتشيل الصنف في lines[] مش في s.itemId */
+    for(var i=0;i<lns.length;i++){
+      var l=lns[i]; if(!l)continue;
+      if(l.itemId===_id)return true;
+      if(_im&&l.imei&&String(l.imei)===_im)return true;
+    }
+    return false;
+  });
+}
+/* الصنف اللي السطر بيرجع منه مش موجود في البضاعة خالص؟ */
+function lineItemMissing(s,li){
+  var l=saleLines(s)[Number(li==null?0:li)]; if(!l)return true;
+  return !(S.items||[]).filter(function(x){return x.id===l.itemId;})[0];
 }
 function itemLabel(it){ return it.type==='device' ? ((it.brand?it.brand+' ':'')+it.name) : it.name; }
 function itemSub(it){
@@ -6401,6 +6420,8 @@ document.addEventListener('submit',async function(e){
       }
       if(!imeiValid(imDigits)){fieldErr(f,'imei',imeiInvalidText());return;}
       var curId=String(f.getAttribute('data-id')||'');
+      var _prevIt=curId?S.items.filter(function(x){return x.id===curId;})[0]:null;
+      var _imeiChanged=(imDigits!==String((_prevIt&&_prevIt.imei)||''));   /* تعديل جهاز متباع من غير ما يغيّر الرقم مسموح */
       var dupIt=S.items.filter(function(x){
         return x.id!==curId&&x.type==='device'&&imeiDigits(x.imei)===imDigits;
       })[0];
@@ -6411,8 +6432,10 @@ document.addEventListener('submit',async function(e){
         fieldErr(f,'imei',_ser?('رقم التعريف ده متباع على فاتورة '+_ser):(dupIt.archived?'رقم التعريف ده لمخزون مؤرشف':'رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة'));
         return;
       }
-      var soldHit=soldOnInvoice(imDigits);
-      if(soldHit){fieldErr(f,'imei','رقم التعريف ده متباع على فاتورة '+soldHit.serial);return;}
+      if(_imeiChanged){
+        var soldHit=soldOnInvoice(imDigits);
+        if(soldHit){fieldErr(f,'imei','رقم التعريف ده متباع على فاتورة '+soldHit.serial);return;}
+      }
     }
     var id=f.getAttribute('data-id');
     var it=id?S.items.filter(function(x){return x.id===id;})[0]:null;
@@ -6616,6 +6639,12 @@ document.addEventListener('submit',async function(e){
       return;
     }
     if(!picks.length){toast('اكتب كمية في صنف واحد على الأقل');return;}
+    var _ml=saleLines(rs2), _miss=[];
+    picks.forEach(function(p){ if(lineItemMissing(rs2,p.li)){ var l=_ml[p.li]; _miss.push(l?(l.title||l.name||('سطر '+(p.li+1))):('سطر '+(p.li+1))); } });
+    if(_miss.length){
+      await askStop('المرتجع ماتسجلش — الصنف مش موجود في البضاعة:\n'+_miss.map(function(n){return '«'+n+'»';}).join(' · ')+'\nرجّع الصنف للبضاعة الأول، وبعدين سجّل المرتجع. مفيش فلوس اتردت ولا سطر اتغيّر.');
+      return;
+    }
     var why=String(d.get('why')||'').trim();
     if(!doReturns(rs2,picks,why)){render();return;}
     var totAmt=picks.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
