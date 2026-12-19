@@ -978,16 +978,14 @@ function save(opts){
   try{
     var sRaw=forceReplace?null:localStorage.getItem(KEY);
     forceReplace=false;
-    if(sRaw&&sRaw!==raw){
-      var st=null;
-      try{ st=JSON.parse(sRaw); }catch(_){ st=null; }
-      if(st){
-        var res=mergeInto(S,st);
-        if(res.changed){ raw=JSON.stringify(S); mem=raw; }
-        if(res.conflicts&&res.conflicts.length)queueConflicts(res.conflicts);
-      }
+    var st=null;
+    if(sRaw){ try{ st=JSON.parse(sRaw); }catch(_){ st=null; } }
+    if(st&&sRaw!==raw){
+      var res=mergeInto(S,st);
+      if(res.changed){ raw=JSON.stringify(S); mem=raw; }
+      if(res.conflicts&&res.conflicts.length)queueConflicts(res.conflicts);
     }
-    var post=savePostMerge(opts);
+    var post=savePostMerge(opts,st);
     if(post)raw=JSON.stringify(S);
     if(clearNotSaved())raw=JSON.stringify(S);
     mem=raw;
@@ -1245,9 +1243,12 @@ function restoreStock(s,qty,li){
 function doVoid(s,why){
   var snap=snapStock(s);
   s.cancelled=true; s.cancelledAt=new Date().toISOString(); s.cancelNote=why;
-  var lines=saleLines(s);
-  for(var i=0;i<lines.length;i++){ var lq=saleLineReturnable(s,i); if(lq>0)restoreStock(s,lq,i); }
-  if(!save()){ unstock(s,snap); delete s.cancelled; delete s.cancelledAt; delete s.cancelNote; return false; }
+  var lines=saleLines(s), dl=[];
+  for(var i=0;i<lines.length;i++){
+    var lq=saleLineReturnable(s,i);
+    if(lq>0&&restoreStock(s,lq,i))dl.push({itemId:lines[i].itemId,dqty:lq,clearSold:true});
+  }
+  if(!save({stock:dl})){ unstock(s,snap); delete s.cancelled; delete s.cancelledAt; delete s.cancelNote; return false; }
   return true;
 }
 function doReturn(s,qty,amt,note,li){
@@ -1256,20 +1257,27 @@ function doReturn(s,qty,amt,note,li){
   var rec={id:uid(),date:new Date().toISOString(),qty:qty,amount:amt,note:note||''};
   if(li!=null)rec.li=Number(li);
   s.returns.push(rec);
-  restoreStock(s,qty,li);
-  if(!save()){ unstock(s,snap); s.returns.pop(); return false; }
+  var _dl=[];
+  if(restoreStock(s,qty,li)){
+    var _ln=saleLines(s)[(li==null?0:Number(li))];
+    if(_ln)_dl.push({itemId:_ln.itemId,dqty:Number(qty)||1,clearSold:true});
+  }
+  if(!save({stock:_dl})){ unstock(s,snap); s.returns.pop(); return false; }
   return true;
 }
 function doReturns(s,list,note){
   var snap=snapStock(s);
   if(!Array.isArray(s.returns))s.returns=[];
-  var added=[];
+  var added=[], dl=[];
   list.forEach(function(r){
     var rec={id:uid(),date:new Date().toISOString(),qty:r.qty,amount:r.amount,note:note||'',li:Number(r.li)};
     s.returns.push(rec); added.push(rec);
-    restoreStock(s,r.qty,r.li);
+    if(restoreStock(s,r.qty,r.li)){
+      var _ln2=saleLines(s)[Number(r.li)];
+      if(_ln2)dl.push({itemId:_ln2.itemId,dqty:Number(r.qty)||1,clearSold:true});
+    }
   });
-  if(!save()){
+  if(!save({stock:dl})){
     unstock(s,snap);
     s.returns=s.returns.filter(function(x){return added.indexOf(x)<0;});
     return false;
@@ -2578,20 +2586,28 @@ function fixSaleSerial(sale){
   return true;
 }
 /* الكمية بتتخصم بعد الدمج، من القيمة اللي على الجهاز فعلًا مش من نسخة قديمة */
-function applyStock(lines,sale){
+function applyStock(lines,sale,st){
   if(!lines||!lines.length)return;
   lines.forEach(function(L){
     var it=(S.items||[]).filter(function(x){return x&&x.id===L.itemId;})[0]; if(!it)return;
-    var q=Number(L.qty)||1;
-    it.qty=Math.max(0,(Number(it.qty)||0)-q);
-    if(it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
+    var d=Number(L.dqty);
+    if(!isFinite(d)||!d)return;
+    var base=null;
+    if(st&&Array.isArray(st.items)){
+      var si=st.items.filter(function(x){return x&&x.id===L.itemId;})[0];
+      if(si&&isFinite(Number(si.qty)))base=Number(si.qty);
+    }
+    var cur=(base==null)?(Number(it.qty)||0):base;
+    it.qty=Math.max(0,cur+d);
+    if(L.clearSold){ delete it.soldSerial; delete it.soldDate; }
+    if(d<0&&it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
   });
 }
-function savePostMerge(opts){
+function savePostMerge(opts,st){
   if(!opts)return false;
   var ch=false;
   if(opts.sale&&fixSaleSerial(opts.sale))ch=true;
-  if(opts.stock&&opts.stock.length){ applyStock(opts.stock,opts.sale); ch=true; }
+  if(opts.stock&&opts.stock.length){ applyStock(opts.stock,opts.sale,st); ch=true; }
   if(ch){ try{ stampChangedItems(); }catch(_){} }
   return ch;
 }
@@ -6076,9 +6092,9 @@ document.addEventListener('submit',async function(e){
       costKnown:linesOut.every(function(L){return L.cost>0;}),payment:d.get('payment')||'cash',lines:linesOut};
     S.sales.push(sale);
     UI.salesDay=null; UI.salesMonth=null;
-    var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,qty:L.qty};});
+    var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,dqty:-(Number(L.qty)||1)};});
     var saved=save({sale:sale,stock:_stockLines});
-    if(!saved){ sale._notSaved=true; applyStock(_stockLines,sale); closeSheet(); render(); return; }
+    if(!saved){ sale._notSaved=true; applyStock(_stockLines,sale,null); closeSheet(); render(); return; }
     closeSheet(); render();
     await askDone('اتضافت البيعة');
     invoiceSheet(sale.id);
