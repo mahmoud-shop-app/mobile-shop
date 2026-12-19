@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.58';
+var BUILD_ID='2026-12-17.59';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2695,8 +2695,10 @@ function fixSaleSerial(sale){
   return true;
 }
 /* الكمية بتتخصم بعد الدمج، من القيمة اللي على الجهاز فعلًا مش من نسخة قديمة */
+var _LAST_STOCK_SHORT=[];
 function applyStock(lines,sale,st){
-  if(!lines||!lines.length)return;
+  var short=[];
+  if(!lines||!lines.length)return short;
   lines.forEach(function(L){
     var it=(S.items||[]).filter(function(x){return x&&x.id===L.itemId;})[0]; if(!it)return;
     var d=Number(L.dqty);
@@ -2707,16 +2709,30 @@ function applyStock(lines,sale,st){
       if(si&&isFinite(Number(si.qty)))base=Number(si.qty);
     }
     var cur=(base==null)?(Number(it.qty)||0):base;
-    it.qty=Math.max(0,cur+d);
+    if(d<0&&cur+d<0){
+      /* مش بنقصّ لحد الصفر ونسكت: البيع كله بيترفض والكاشير بيشوف المتاح */
+      short.push({itemId:L.itemId,name:itemLabel(it),want:-d,available:cur});
+      return;
+    }
+    it.qty=cur+d;
     if(L.clearSold){ delete it.soldSerial; delete it.soldDate; }
     if(d<0&&it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
   });
+  return short;
 }
 function savePostMerge(opts,st){
+  _LAST_STOCK_SHORT=[];
   if(!opts)return false;
   var ch=false;
   if(opts.sale&&fixSaleSerial(opts.sale))ch=true;
-  if(opts.stock&&opts.stock.length){ applyStock(opts.stock,opts.sale,st); ch=true; }
+  if(opts.stock&&opts.stock.length){
+    var sh=applyStock(opts.stock,opts.sale,st);
+    if(sh&&sh.length){
+      _LAST_STOCK_SHORT=sh;
+      if(opts.sale)S.sales=S.sales.filter(function(x){return x!==opts.sale;});
+    }
+    ch=true;
+  }
   if(ch){ try{ stampChangedItems(); }catch(_){} }
   return ch;
 }
@@ -6209,6 +6225,12 @@ document.addEventListener('submit',async function(e){
     UI.salesDay=null; UI.salesMonth=null;
     var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,dqty:-(Number(L.qty)||1)};});
     var saved=save({sale:sale,stock:_stockLines});
+    if(_LAST_STOCK_SHORT&&_LAST_STOCK_SHORT.length){
+      closeSheet(); render();
+      var _shMsg=_LAST_STOCK_SHORT.map(function(x){return '«'+x.name+'» المتاح منه '+num(x.available)+' بس، والبيعة طلبت '+num(x.want);}).join('\n');
+      await askDone('البيعة ماتسجلتش — الكمية اتغيرت قبل الحفظ.\n'+_shMsg+'\nشيل السطر أو قلّل الكمية وجرّب تاني.');
+      return;
+    }
     if(!saved){ sale._notSaved=true; applyStock(_stockLines,sale,null); closeSheet(); render(); return; }
     closeSheet(); render();
     await askDone('اتضافت البيعة');
