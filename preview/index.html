@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.56';
+var BUILD_ID='2026-12-17.57';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -871,6 +871,41 @@ function watchPending(){
   pendingReload=false;
   reloadFromStore();
 }
+/* رقم الفاتورة هو الهوية الحقيقية: لو نسختين بنفس الرقم (reset، استرجاع، تاب قديم)
+   بنسيب واحدة بس — الأحدث تعديل، ولو متساويين اللي فيه بيانات أكتر. */
+function saleDedupeKey(s){ return String((s&&s.serial)||'').trim(); }
+function dedupeSalesSerials(list){
+  if(!Array.isArray(list)||list.length<2)return false;
+  var groups={}, order=[], out=[], changed=false;
+  list.forEach(function(r){
+    if(!r)return;
+    var k=saleDedupeKey(r);
+    if(!k){ order.push({key:null,items:[r]}); return; }
+    if(!groups[k]){ groups[k]={key:k,items:[]}; order.push(groups[k]); }
+    groups[k].items.push(r);
+  });
+  order.forEach(function(g){
+    if(!g.items.length)return;
+    if(g.items.length===1){ out.push(g.items[0]); return; }
+    changed=true;
+    var best=g.items[0];
+    for(var i=1;i<g.items.length;i++){
+      var r=g.items[i];
+      var a=Number(best._upd)||0, b=Number(r._upd)||0;
+      if(b>a){ best=r; }
+      else if(b===a){
+        var la=JSON.stringify(best).length, lb=JSON.stringify(r).length;
+        if(lb>la)best=r;
+      }
+    }
+    out.push(best);
+    g.items.forEach(function(r){
+      if(r!==best){ try{ console.warn('[stock] duplicate invoice number '+g.key+': dropped '+r.id+', kept '+best.id); }catch(_){} }
+    });
+  });
+  if(changed){ list.length=0; for(var j=0;j<out.length;j++)list.push(out[j]); }
+  return changed;
+}
 function mergeInto(local,stored){
   var out={changed:false,conflicts:[]};
   SYNC_COLLS.forEach(function(coll){
@@ -895,6 +930,7 @@ function mergeInto(local,stored){
       r=T[i];
       if(r&&r.id&&!seen[r.id]){L.push(r);out.changed=true;}
     }
+    if(coll==='sales'&&dedupeSalesSerials(L))out.changed=true;
     local[coll]=L;
   });
   if(stored&&typeof stored.seq==='number'&&stored.seq>(Number(local.seq)||0))local.seq=stored.seq;
@@ -988,6 +1024,7 @@ function save(opts){
     var post=savePostMerge(opts,st);
     if(post)raw=JSON.stringify(S);
     if(clearNotSaved())raw=JSON.stringify(S);
+    if(dedupeSalesSerials(S.sales)){ raw=JSON.stringify(S); try{ stampBaseReset(); }catch(_){} }
     mem=raw;
     localStorage.setItem(KEY,raw);
     try{ stampBaseReset(); }catch(_){}
@@ -6032,8 +6069,10 @@ document.addEventListener('submit',async function(e){
         return x.id!==curId&&x.type==='device'&&imeiDigits(x.imei)===imDigits;
       })[0];
       if(dupIt){
-        var _dv=saleOfItemLive(dupIt);
-        fieldErr(f,'imei',(_dv&&_dv.sale)?('رقم التعريف ده متباع على فاتورة '+_dv.sale.serial):(dupIt.archived?'رقم التعريف ده لمخزون مؤرشف':'رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة'));
+        var _svd=soldOnInvoice(imDigits);
+        var _dv=_svd?null:saleOfItemLive(dupIt);
+        var _ser=_svd?_svd.serial:((_dv&&_dv.sale)?_dv.sale.serial:'');
+        fieldErr(f,'imei',_ser?('رقم التعريف ده متباع على فاتورة '+_ser):(dupIt.archived?'رقم التعريف ده لمخزون مؤرشف':'رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة'));
         return;
       }
       var soldHit=soldOnInvoice(imDigits);
