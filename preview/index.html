@@ -799,7 +799,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.60';
+var BUILD_ID='2026-12-17.61';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2700,11 +2700,10 @@ function fixSaleSerial(sale){
 }
 /* الكمية بتتخصم بعد الدمج، من القيمة اللي على الجهاز فعلًا مش من نسخة قديمة */
 var _LAST_STOCK_SHORT=[];
-function applyStock(lines,sale,st){
-  var short=[];
-  if(!lines||!lines.length)return short;
+/* خطة الخصم: بتتحسب الأول كلها من غير أي تعديل، عشان لو سطر ناقص مفيش صنف يتغيّر */
+function stockPlan(lines,st){
   var start={}, run={}, items={}, order=[], want={}, clear={};
-  lines.forEach(function(L){
+  (lines||[]).forEach(function(L){
     var it=(S.items||[]).filter(function(x){return x&&x.id===L.itemId;})[0]; if(!it)return;
     var d=Number(L.dqty); if(!isFinite(d)||!d)return;
     if(run[L.itemId]===undefined){
@@ -2721,16 +2720,25 @@ function applyStock(lines,sale,st){
     if(d<0)want[L.itemId]+=-d;
     if(L.clearSold)clear[L.itemId]=true;
   });
-  /* الأول بنراجع الفاتورة كلها: لو سطر واحد ناقص، ولا صنف بيتغيّر خالص */
-  order.forEach(function(id){
-    if(run[id]<0)short.push({itemId:id,name:itemLabel(items[id]),want:want[id],available:start[id]});
+  return {start:start,run:run,items:items,order:order,want:want,clear:clear};
+}
+function stockShortOf(plan){
+  var short=[];
+  plan.order.forEach(function(id){
+    if(plan.run[id]<0)short.push({itemId:id,name:itemLabel(plan.items[id]),want:plan.want[id],available:plan.start[id]});
   });
+  return short;
+}
+function stockShort(lines,st){ return stockShortOf(stockPlan(lines,st)); }
+function applyStock(lines,sale,st){
+  var plan=stockPlan(lines,st);
+  var short=stockShortOf(plan);
   if(short.length)return short;
-  order.forEach(function(id){
-    var it=items[id];
-    it.qty=run[id];
-    if(clear[id]){ delete it.soldSerial; delete it.soldDate; }
-    if(want[id]>0&&it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
+  plan.order.forEach(function(id){
+    var it=plan.items[id];
+    it.qty=plan.run[id];
+    if(plan.clear[id]){ delete it.soldSerial; delete it.soldDate; }
+    if(plan.want[id]>0&&it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
   });
   return short;
 }
@@ -6237,7 +6245,6 @@ document.addEventListener('submit',async function(e){
     }
     if(_soldLine){ await askDone('مش هينفع نحفظ: رقم التعريف '+(_li2.imei)+' متباع على فاتورة '+_soldLine.serial+'. شيل السطر أو غيّر الرقم.'); return; }
     var _desc=SALE_LINES.map(function(L){return L.title+(L.imei?' ('+L.imei+')':'')+(Number(L.qty)>1?' × '+num(L.qty):'');}).join('\n');
-    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?')+'\n'+_desc)))return;
     var linesOut=SALE_LINES.map(function(L){
       var it=S.items.filter(function(x){return x.id===L.itemId;})[0];
       var q=Number(L.qty)||1, u=Number(L.unit)||0;
@@ -6245,7 +6252,25 @@ document.addEventListener('submit',async function(e){
         price:Math.round(q*u*100)/100,cost:Math.round((Number(it.buy)||0)*q*100)/100};
     });
     var qtyAll=linesOut.reduce(function(a,L){return a+L.qty;},0);
-    var _seqBefore=S.seq;
+    var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,dqty:-(Number(L.qty)||1)};});
+    /* الكمية بتتراجع على اللي مكتوب على الجهاز (بعد دمج التابات) قبل ما نطلب تأكيد وقبل ما ندّي رقم فاتورة */
+    var _stDisk=null;
+    try{ var _sr=localStorage.getItem(KEY); if(_sr)_stDisk=JSON.parse(_sr); }catch(_){ _stDisk=null; }
+    if(_stDisk){
+      try{
+        var _mx=Number(_stDisk.seq)||0;
+        (_stDisk.sales||[]).forEach(function(x){ var m=String((x&&x.serial)||'').match(/(\d+)/); if(m&&Number(m[1])>_mx)_mx=Number(m[1]); });
+        if(_mx>=(Number(S.seq)||0))S.seq=_mx+1;
+      }catch(_){}
+    }
+    var _preShort=stockShort(_stockLines,_stDisk);
+    if(_preShort.length){
+      try{ fieldErr(f,'qty',_preShort.map(function(x){return 'المتاح من «'+x.name+'» هو '+num(x.available);}).join(' · ')); }catch(_){}
+      var _preMsg=_preShort.map(function(x){return '«'+x.name+'» المتاح منه '+num(x.available)+' بس، والبيعة طلبت '+num(x.want);}).join('\n');
+      await askStop('البيعة ماتسجلتش — الكمية اتغيرت قبل الحفظ.\n'+_preMsg+'\nشيل السطر أو قلّل الكمية وجرّب تاني.');
+      return;
+    }
+    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?')+'\n'+_desc)))return;
     var sale={id:uid(),serial:nextSerial(),date:new Date().toISOString(),kind:linesOut[0].kind,itemId:linesOut[0].itemId,
       title:linesOut[0].title,sub:linesOut[0].sub,imei:linesOut[0].imei,qty:qtyAll,unit:linesOut[0].unit,price:subAll,
       disc:discAmt,discKind:discKind,discIn:discRaw,total:netAll,cost:costAll,profit:Math.round((netAll-costAll)*100)/100,
@@ -6253,12 +6278,8 @@ document.addEventListener('submit',async function(e){
       costKnown:linesOut.every(function(L){return L.cost>0;}),payment:d.get('payment')||'cash',lines:linesOut};
     S.sales.push(sale);
     UI.salesDay=null; UI.salesMonth=null;
-    var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,dqty:-(Number(L.qty)||1)};});
     var saved=save({sale:sale,stock:_stockLines});
     if(_LAST_STOCK_SHORT&&_LAST_STOCK_SHORT.length){
-      /* مفيش بيع اتسجل ومفيش رقم فاتورة اتاكل: بنرجّع رقم الفاتورة زي ما كان */
-      try{ S.seq=_seqBefore; }catch(_){}
-      try{ save(); }catch(_){}
       render();
       var _shMsg=_LAST_STOCK_SHORT.map(function(x){return '«'+x.name+'» المتاح منه '+num(x.available)+' بس، والبيعة طلبت '+num(x.want);}).join('\n');
       try{ fieldErr(f,'qty',_LAST_STOCK_SHORT.map(function(x){return 'المتاح من «'+x.name+'» هو '+num(x.available);}).join(' · ')); }catch(_){}
