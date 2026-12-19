@@ -161,17 +161,8 @@ body.locked{overflow:hidden}
 .rp{background:#fff;color:#0f172a;border-radius:12px;padding:16px 14px}
 .rp .inv-print{display:block!important}
 .rp .inv-shop,.rp .inv-shop-a,.rp .inv-shop-p{color:#0f172a!important}
-.rp-ttl{font-size:16.5px;font-weight:800;text-align:center;margin:16px 0 12px;padding-bottom:10px;border-bottom:1.4px solid #111}
-.rp-t{width:100%;border-collapse:collapse;table-layout:fixed}
-.rp-t td{padding:8px 0;border-bottom:1px dashed #9aa7b4;font-size:13.5px;color:#111;vertical-align:top}
-.rp-t td:first-child{text-align:right}
-.rp-t td:last-child{text-align:left;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rp-t tr.sum td{font-size:15.5px;font-weight:800;border-bottom:1.5px solid #111;padding-top:10px}
-.rp-t tr.mut td{color:#475569}
-.rp-note{display:block;font-size:10.5px;color:#64748b;margin-top:2px}
-.rp-foot{font-size:11px;color:#1f2937;text-align:center;margin-top:26px;padding-top:10px;border-top:1px solid #dbe3ec}
-@media print{.rp{padding:0;border-radius:0}.rp-t td{font-size:12.5px;padding:6px 0}.rp-ttl{font-size:15px;margin:12px 0 10px}}
-.cfm.guard{max-width:390px}
+.rp-note{display:block;font-size:10.5px;font-weight:600;color:#64748b;margin-top:1px}
+@media print{.rp{padding:0;border-radius:0}.cfm.guard{max-width:390px}
 .guard-ttl{font-size:15.5px;font-weight:800;text-align:center;margin-bottom:5px}
 .guard-sub{font-size:12.5px;color:var(--ink2);text-align:center;line-height:1.65;margin-bottom:12px}
 .guard input.inp{width:100%;margin-bottom:8px;text-align:center}
@@ -874,7 +865,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-18.01';
+var BUILD_ID='2026-12-18.02';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1840,12 +1831,25 @@ function thermalHeight(){
   var mm=inv?Math.round(inv.getBoundingClientRect().height*25.4/96*0.85)+32:200;
   return Math.min(400,Math.max(90,mm));
 }
+function thermal80CSS(mm){
+  return '@media print{@page{size:80mm '+mm+'mm;margin:3mm}.sheet-body{padding:3mm!important}.inv-shop{font-size:16px!important}.inv-shop-p{font-size:10.5px!important}.inv-row{font-size:11px!important;padding:2px 0!important}.inv-row>span{font-size:10px!important}.inv-row.sub>b{font-size:10.5px!important}.inv-it-name{font-size:12px!important}.inv-it-sub{font-size:10px!important}.inv-it-amt{font-size:12px!important}.inv-it-qty{font-size:9.5px!important}.inv-total-v{font-size:19px!important}.inv-total-l{font-size:10.5px!important}.inv-f{font-size:9.5px!important}.inv-sec+.inv-sec{margin-top:9px!important;padding-top:9px!important}.inv-total{margin-top:9px!important;padding-top:9px!important}}';
+}
+function reportHeightMM(el){
+  var h=el?el.getBoundingClientRect().height:0;
+  var mm=Math.round(h*25.4/96*0.85)+32;
+  return Math.min(400,Math.max(90,mm));
+}
 function applyPrintSize(sz){
+  var _rp=document.querySelector('.rp');
+  if(_rp){
+    var _pel=document.getElementById('printSize');
+    if(!_pel){_pel=document.createElement('style');_pel.id='printSize';document.head.appendChild(_pel);}
+    _pel.textContent=thermal80CSS(reportHeightMM(_rp));
+    return;
+  }
   var el=document.getElementById('printSize');
   if(!el){el=document.createElement('style');el.id='printSize';document.head.appendChild(el);}
-  el.textContent = sz==='80'
-    ? '@media print{@page{size:80mm '+thermalHeight()+'mm;margin:3mm}.sheet-body{padding:3mm!important}.inv-shop{font-size:16px!important}.inv-shop-p{font-size:10.5px!important}.inv-row{font-size:11px!important;padding:2px 0!important}.inv-row>span{font-size:10px!important}.inv-row.sub>b{font-size:10.5px!important}.inv-it-name{font-size:12px!important}.inv-it-sub{font-size:10px!important}.inv-it-amt{font-size:12px!important}.inv-it-qty{font-size:9.5px!important}.inv-total-v{font-size:19px!important}.inv-total-l{font-size:10.5px!important}.inv-f{font-size:9.5px!important}.inv-sec+.inv-sec{margin-top:9px!important;padding-top:9px!important}.inv-total{margin-top:9px!important;padding-top:9px!important}}'
-    : '@media print{@page{size:A4;margin:12mm}}';
+  el.textContent = sz==='80' ? thermal80CSS(thermalHeight()) : '@media print{@page{size:A4;margin:12mm}}';
 }
 window.addEventListener('beforeprint',function(){applyPrintSize(prefs().invoice);});
 function applyPrefs(){
@@ -4330,7 +4334,7 @@ function guardLogCard(){
   }).join('');
   return h+'</div>';
 }
-/* ===== التقرير المطبوع: يومي / شهري — A4 بنفس هيدر المحل ===== */
+/* ===== التقرير المطبوع: يومي / شهري — نفس شكل ريسيت الفاتورة على رول 80 مم ===== */
 function repR2(v){ return Math.round((Number(v)||0)*100)/100; }
 function repPeriod(){
   var mk=UI.salesMonth||String(todayKey()).slice(0,7);
@@ -4364,27 +4368,27 @@ function reportData(){
 function reportHTML(){
   var p=repPeriod(), d=reportData();
   var phs=[S.shop.phone,S.shop.phone2].filter(function(v){return !!(v||'').trim();});
+  function R(lb,v,sub){ return '<div class="inv-row'+(sub?' sub':'')+'"><span>'+lb+'</span><b>'+v+'</b></div>'; }
   var rows=[];
-  var _totN=d.n+d.canc;
-  rows.push('<tr><td>عدد الفواتير</td><td>'+num(_totN)+(d.canc?(' ('+num(d.n)+' بدون الملغية)'):'')+'</td></tr>');
-  rows.push('<tr><td>إجمالي البيع</td><td>'+egp(d.gross)+'</td></tr>');
-  if(d.retCnt||d.refunds)rows.push('<tr class="mut"><td>مرتجعات ('+num(d.retCnt)+')</td><td>('+egp(d.refunds)+')</td></tr>');
-  if(d.canc)rows.push('<tr class="mut"><td>فواتير ملغية ('+num(d.canc)+')<span class="rp-note">مش محسوبة في الإجمالي</span></td><td>'+egp(d.cancAmt)+'</td></tr>');
-  rows.push('<tr class="sum"><td>صافي المبيعات</td><td>'+egp(d.net)+'</td></tr>');
-  rows.push('<tr><td>مكسب البيع</td><td>'+egp(d.devProfit)+'</td></tr>');
-  if(d.svcN)rows.push('<tr><td>خدمات الدفع ('+num(d.svcN)+')</td><td>'+egp(d.coll)+'</td></tr>');
-  if(d.svcN)rows.push('<tr class="mut"><td>رسوم الخدمات (مكسب)</td><td>'+egp(d.fees)+'</td></tr>');
-  if(d.repN)rows.push('<tr><td>دخل الصيانة ('+num(d.repN)+')</td><td>'+egp(d.repIn)+'</td></tr>');
-  if(d.repN&&d.parts)rows.push('<tr class="mut"><td>شراء قطع غيار (صيانة)</td><td>('+egp(d.parts)+')</td></tr>');
-  if(d.repN)rows.push('<tr class="mut"><td>مكسب الصيانة</td><td>'+egp(d.repProfit)+'</td></tr>');
-  rows.push('<tr class="sum"><td>إجمالي المكسب</td><td>'+egp(d.profit)+'</td></tr>');
+  rows.push(R('التقرير',p.ttl.replace('تقرير ',''),false));
+  rows.push(R('عدد الفواتير',num(d.n+d.canc)+(d.canc?(' <small style="font-weight:600">('+num(d.n)+' بدون الملغية)</small>'):''),true));
+  rows.push(R('إجمالي البيع',egp(d.gross),true));
+  if(d.retCnt||d.refunds)rows.push(R('مرتجعات ('+num(d.retCnt)+')','('+egp(d.refunds)+')',true));
+  if(d.canc)rows.push('<div class="inv-row sub"><span>فواتير ملغية ('+num(d.canc)+')<span class="rp-note">مش محسوبة في الإجمالي</span></span><b>'+egp(d.cancAmt)+'</b></div>');
+  rows.push(R('صافي المبيعات',egp(d.net),true));
+  rows.push(R('مكسب البيع',egp(d.devProfit),true));
+  if(d.svcN)rows.push(R('خدمات الدفع ('+num(d.svcN)+')',egp(d.coll),true));
+  if(d.svcN)rows.push(R('رسوم الخدمات (مكسب)',egp(d.fees),true));
+  if(d.repN)rows.push(R('دخل الصيانة ('+num(d.repN)+')',egp(d.repIn),true));
+  if(d.repN&&d.parts)rows.push(R('شراء قطع غيار (صيانة)','('+egp(d.parts)+')',true));
+  if(d.repN)rows.push(R('مكسب الصيانة',egp(d.repProfit),true));
   return '<div class="rp"><div class="inv-print">'+
     '<div class="inv-shop">'+esc(S.shop.name||'اسم المحل')+'</div>'+
     (S.shop.address?'<div class="inv-shop-a">'+esc(S.shop.address)+'</div>':'')+
     (phs.length?'<div class="inv-shop-p">ت: '+phs.map(esc).join(' · ')+'</div>':'')+
-    '<div class="rp-ttl">'+esc(p.ttl)+'</div>'+
-    '<table class="rp-t">'+rows.join('')+'</table>'+
-    '<div class="rp-foot">اطبع في '+fdt(new Date().toISOString())+'</div>'+
+    '<div class="inv-sec" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--dash)">'+rows.join('')+'</div>'+
+    '<div class="inv-total"><span class="inv-total-l">إجمالي المكسب</span><b class="inv-total-v">'+egp(d.profit)+'</b></div>'+
+    '<div class="inv-f">اطبع في '+fdt(new Date().toISOString())+'</div>'+
     '</div></div>';
 }
 function reportSheet(){
