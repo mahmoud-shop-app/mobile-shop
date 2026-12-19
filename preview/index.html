@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.87';
+var BUILD_ID='2026-12-17.88';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1179,13 +1179,7 @@ function localUnpushed(){
   }catch(_){ return false; }
 }
 function storeBanner(){
-  if(SYNC.staleBuild){
-    var _pend=localUnpushed();
-    return '<div class="banner warn"><b>فيه نسخة أحدث من البرنامج</b>الجهاز ده شغال على نسخة قديمة ('+esc(BUILD_ID)+')، والنسخة اللي على السحابة أحدث ('+esc(SYNC.staleBuild)+'). مابنرفعش ولا بنسحب حاجة من الجهاز ده لحد ما تحدّث الصفحة، عشان ماترجّعش بيانات قديمة. <b>الحفظ على الجهاز شغال عادي</b> — كمّل شغلك، بس ماتقفلش الصفحة قبل ما تحدّث.'+
-    (_pend?'<div style="margin-top:6px">فيه تعديلات على الجهاز ده لسه ماترفعتش — نزّل نسخة منها الأول.</div>':'')+
-    (_pend?'<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button>':'')+
-    '<button type="button" data-act="reload-page" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">حدّث الصفحة</button></div>';
-  }
+  var _auditHtml='';
   try{
     var _au=stockAudit();
     if(_au.dup.length||_au.neg.length||(_au.liveAvail&&_au.liveAvail.length)){
@@ -1193,16 +1187,23 @@ function storeBanner(){
       _au.dup.slice(0,3).forEach(function(d){ _am.push('جهاز «'+d.name+'» متسجل على أكتر من فاتورة: '+d.serials.join(' · ')); });
       (_au.liveAvail||[]).slice(0,3).forEach(function(d){ _am.push('جهاز «'+d.name+'» باين متاح (كمية '+num(d.qty)+') وله فاتورة حية '+d.serial); });
       _au.neg.slice(0,3).forEach(function(d){ _am.push('«'+d.name+'» كميته '+num(d.qty)); });
-      return '<div class="banner bad"><b>مخزون محتاج مراجعة</b>'+_am.join('<br>')+'<br><span style="font-size:11px;opacity:.85">ده بيحصل لو جهازين سجّلوا نفس الجهاز في نفس الوقت. راجع الفواتير دي وسجّل مرتجع على الواحدة الغلط.</span></div>';
+      _auditHtml='<div class="banner bad"><b>مخزون محتاج مراجعة</b>'+_am.join('<br>')+'<br><span style="font-size:11px;opacity:.85">ده بيحصل لو جهازين سجّلوا نفس الجهاز في نفس الوقت. راجع الفواتير دي وسجّل مرتجع على الواحدة الغلط.</span></div>';
     }
   }catch(_auE){}
+  if(SYNC.staleBuild){
+    var _pend=localUnpushed();
+    return '<div class="banner warn"><b>فيه نسخة أحدث من البرنامج</b>الجهاز ده شغال على نسخة قديمة ('+esc(BUILD_ID)+')، والنسخة اللي على السحابة أحدث ('+esc(SYNC.staleBuild)+'). مابنرفعش ولا بنسحب حاجة من الجهاز ده لحد ما تحدّث الصفحة، عشان ماترجّعش بيانات قديمة. <b>الحفظ على الجهاز شغال عادي</b> — كمّل شغلك، بس ماتقفلش الصفحة قبل ما تحدّث.'+
+    (_pend?'<div style="margin-top:6px">فيه تعديلات على الجهاز ده لسه ماترفعتش — نزّل نسخة منها الأول.</div>':'')+
+    (_pend?'<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button>':'')+
+    '<button type="button" data-act="reload-page" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">حدّث الصفحة</button></div>'+_auditHtml;
+  }
   if(saveFail)return '<div class="banner bad"><b>الحفظ مش شغال دلوقتي</b>المساحة المتاحة للبرنامج خلصت، فالتعديلات الجديدة مش بتتحفظ.'+
-    '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>';
-  if(SYNC.tooBig) return '<div class="banner bad"><b>حجم بيانات المحل أكبر من المساحة المتاحة على الإنترنت</b>نزّل نسخة من شغلك واحتفظ بيها، وشيل صور أو أصناف مش محتاجها.</div>';
+    '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>'+_auditHtml;
+  if(SYNC.tooBig) return '<div class="banner bad"><b>حجم بيانات المحل أكبر من المساحة المتاحة على الإنترنت</b>نزّل نسخة من شغلك واحتفظ بيها، وشيل صور أو أصناف مش محتاجها.</div>'+_auditHtml;
   var pct=storePct();
   if(pct>=STORE_WARN)return '<div class="banner warn"><b>مساحة المتصفح قرّبت تمتلي</b>اعمل نسخة احتياطية دلوقتي، وشيل صور أو أصناف مش محتاجها.'+
-    '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>';
-  return '';
+    '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>'+_auditHtml;
+  return _auditHtml;
 }
 function downloadBroken(){
   try{
