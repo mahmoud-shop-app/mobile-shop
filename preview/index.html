@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.81';
+var BUILD_ID='2026-12-17.82';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -3875,9 +3875,81 @@ function screenSettings(){
     (storePct()>=STORE_WARN?' <b style="color:var(--warn)">المساحة قربت تخلص. نزّل نسخة من شغلك دلوقتي.</b>':'')+'</div>'+
     '<div style="display:grid;gap:8px;margin-top:12px">'+
     '<button class="btn danger" type="button" data-act="wipe">امسح سجلات المحل</button>'+
-    '<button class="btn ghost" type="button" data-act="reseed">استبدل شغلك بأمثلة للتجربة</button></div></div>'+
+    '<button class="btn ghost" type="button" data-act="reseed">استبدل شغلك بأمثلة للتجربة</button>'+
+    '<button class="btn ghost" type="button" data-act="bigtest">داتا تجربة كبيرة (200 فاتورة · 100 صنف)</button></div></div>'+
     '<div class="card">'+secHead(ico('chart'),'ملخص شغل المحل')+
     '<div class="note" style="margin-top:0">البضاعة: '+S.items.filter(function(i){return !i.archived;}).length+' صنف | الفواتير: '+S.sales.length+' | طلبات الصيانة: '+S.repairs.length+' | خدمات الدفع: '+S.services.length+'</div></div>';
+}
+function bigTestDB(){
+  var db={items:[],sales:[],repairs:[],services:[],shop:{name:'محل تجربة كبيرة',phone:'01000000000',phone2:'',address:'شارع التجربة 1، القاهرة'},meta:{prefs:{},lastBackupAt:null},seq:3400};
+  var brands=['سامسونج','آيفون','شاومي','أوبو','ريلمي','هواوي'], stor=['64','128','256'], i;
+  for(i=0;i<40;i++){
+    db.items.push({id:uid(),type:'device',name:brands[i%6]+' موديل '+(100+i),brand:brands[i%6],storage:stor[i%3]+' جيجا',color:'أسود',cond:(i%2?'used':'new'),
+      imei:'3567890'+String(10000000+i*137).slice(-8),qty:1,buy:3000+i*120,sell:3600+i*150,
+      dateIn:new Date(Date.now()-(70-i%70)*86400000).toISOString(),supplier:'مورد '+(1+i%5)});
+  }
+  var accNames=['كابل شحن Type-C','شاحن 25 وات','جراب سيليكون','شاشة حماية','سماعة بلوتوث','باور بانك 10000','وصلة AUX','حامل موبايل','كفر شفاف','شريحة بيانات'];
+  for(i=0;i<60;i++){
+    db.items.push({id:uid(),type:'acc',name:accNames[i%10]+' '+(i+1),qty:40+(i%60),buy:40+i*3,sell:80+i*5,
+      dateIn:new Date(Date.now()-(60-i%60)*86400000).toISOString(),supplier:'مورد '+(1+i%5)});
+  }
+  var devPool=db.items.filter(function(x){return x.type==='device';});
+  var accPool=db.items.filter(function(x){return x.type==='acc';});
+  var di=0;
+  for(i=0;i<200;i++){
+    var when=new Date(Date.now()-(i%60)*86400000-(i%12)*3600000).toISOString();
+    var lines=[], useDev=(i%3===0&&di<devPool.length);
+    if(useDev){
+      var d=devPool[di++];
+      lines.push({itemId:d.id,kind:'device',title:itemLabel(d),sub:itemSub(d),imei:d.imei,qty:1,unit:d.sell,price:d.sell,cost:d.buy});
+      d.qty=0; d.soldDate=when;
+    }
+    var nl=1+(i%2);
+    for(var j=0;j<nl;j++){
+      var a=accPool[(i*7+j*13)%accPool.length]; if(!a||a.qty<1)continue;
+      var q=1+(i+j)%3; if(q>a.qty)q=a.qty; if(q<1)continue;
+      a.qty-=q;
+      lines.push({itemId:a.id,kind:'acc',title:a.name,sub:'إكسسوار',imei:'',qty:q,unit:a.sell,price:Math.round(q*a.sell*100)/100,cost:Math.round(q*a.buy*100)/100});
+    }
+    if(!lines.length){
+      var _a0=accPool[i%accPool.length];
+      if(_a0&&_a0.qty>0){ _a0.qty-=1; lines.push({itemId:_a0.id,kind:'acc',title:_a0.name,sub:'إكسسوار',imei:'',qty:1,unit:_a0.sell,price:_a0.sell,cost:_a0.buy}); }
+    }
+    if(!lines.length)continue;
+    var gross=lines.reduce(function(x,L){return x+L.price;},0);
+    var disc=(i%9===0)?Math.round(gross*0.05*100)/100:0;
+    var cost=lines.reduce(function(x,L){return x+L.cost;},0);
+    var net=Math.round((gross-disc)*100)/100;
+    var sale={id:uid(),serial:'INV-'+(3001+i),date:when,kind:lines[0].kind,itemId:lines[0].itemId,title:lines[0].title,sub:lines[0].sub,imei:lines[0].imei,
+      qty:lines.reduce(function(x,L){return x+L.qty;},0),unit:lines[0].unit,price:gross,disc:disc,discKind:'egp',discIn:(disc||''),total:net,cost:cost,
+      profit:Math.round((net-cost)*100)/100,customer:'عميل '+(1+i%40),phone:'010'+String(10000000+i*37).slice(-8),
+      costKnown:lines.every(function(L){return L.cost>0;}),payment:(i%4===0?'installment':'cash'),lines:lines};
+    if(useDev){ var _d=db.items.filter(function(x){return x.id===lines[0].itemId;})[0]; if(_d)_d.soldSerial=sale.serial; }
+    db.sales.push(sale);
+  }
+  db.sales.forEach(function(sl,k){
+    if(k%17!==5||!sl.lines.length)return;
+    var li=sl.lines.length-1, L=sl.lines[li];
+    if(!L||L.qty<1)return;
+    var amt=saleLineNet(sl,li);
+    sl.returns=[{id:uid(),date:sl.date,qty:1,amount:amt,note:'مرتجع تجربة',li:li}];
+    var it=db.items.filter(function(x){return x.id===L.itemId;})[0];
+    if(it)it.qty=(Number(it.qty)||0)+1;
+  });
+  db.sales.forEach(function(sl,k){
+    if(k%31!==7)return;
+    sl.cancelled=true; sl.cancelledAt=sl.date; sl.cancelNote='إلغاء تجربة'; sl._upd=Date.now();
+    sl.lines.forEach(function(L,li){
+      var back=(Number(L.qty)||0)-saleLineReturnedQty(sl,li);
+      if(back<=0)return;
+      var it=db.items.filter(function(x){return x.id===L.itemId;})[0];
+      if(!it)return;
+      it.qty=(Number(it.qty)||0)+back;
+      if(it.type==='device'&&it.soldSerial===sl.serial){ delete it.soldSerial; delete it.soldDate; }
+    });
+  });
+  if(db.items[95]){ db.items[95].archived=true; db.items[95].archivedAt=new Date().toISOString(); }
+  return db;
 }
 function exportJSON(){
   S.meta=S.meta||{}; S.meta.lastBackupAt=new Date().toISOString(); save();
@@ -3952,10 +4024,12 @@ function importJSON(file){
     if(!S.shop)S.shop={name:'محل موبيلات',phone:''};
     if(!S.seq)S.seq=1001;
     if(!S.meta)S.meta={lastBackupAt:null};
+    S.meta.resetSeq=(Number(S.meta.resetSeq)||0)+1; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* الاسترجاع أحدث من أي نسخة قديمة على السيرفر */
     writeLock=false; bootBroken='';
     forceReplace=true;
-    save(); closeSheet(); render();
+    save(); try{ syncForcePush(); }catch(_if){}
     try{ var _imp=document.getElementById('importFile'); if(_imp)_imp.value=''; }catch(_){}
+    closeSheet(); render();
     askDone('رجعت البيانات من الملف');
   };
   fr.onerror=function(){ if(!_readOk)toast('مش قادر أقرا الملف'); try{var _i1=document.getElementById('importFile');if(_i1)_i1.value='';}catch(_){} };
@@ -6196,9 +6270,10 @@ document.addEventListener('click',async function(e){
     if(!S.shop)S.shop={name:'محل موبيلات',phone:''};
     if(!S.seq)S.seq=1001;
     if(!S.meta)S.meta={lastBackupAt:null};
+    S.meta.resetSeq=(Number(S.meta.resetSeq)||0)+1; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* نسخة الأمان أحدث من أي نسخة قديمة */
     writeLock=false; bootBroken='';
     forceReplace=true;
-    save(); closeSheet(); render(); askDone('رجعت نسخة الأمان');
+    save(); try{ syncForcePush(); }catch(_sf){} closeSheet(); render(); askDone('رجعت نسخة الأمان');
   }
   else if(act==='broken-dl')downloadBroken();
   else if(act==='broken-fresh'){
@@ -6298,6 +6373,25 @@ document.addEventListener('click',async function(e){
     var keep=S.shop, oldSeq=Number(S.seq)||1001; S=emptyDB(); S.shop=keep||S.shop; S.seq=oldSeq;
     S.meta=S.meta||{}; S.meta.resetSeq=(Number(S.meta.resetSeq)||0)+1; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* المسح أحدث من أي نسخة قديمة */
     resetSearchFilters(); forceReplace=true; save(); syncForcePush(); render(); askDone('اتمسحت البيانات. خدنا نسخة أمان قبل المسح، وتلاقيها في الإعدادات.');
+  }
+  else if(act==='bigtest'){
+    var _bn=String((S.shop&&S.shop.name)||'');
+    var _bTest=/تجرب|test|demo/i.test(_bn)||!(S.sales||[]).length;
+    if(!_bTest){
+      await askStop('الزرار ده للمحل التجريبي بس.\nالمحل الحالي «'+_bn+'» فيه '+S.sales.length+' فاتورة و'+S.items.length+' صنف، فمش هلمسه.\nاستخدمه على محل اسمه فيه كلمة «تجربة» أو محل لسه من غير فواتير.');
+      return;
+    }
+    if(!(await askConfirm('هيتم استبدال بيانات المحل ده ببيانات تجربة كبيرة: 200 فاتورة و100 صنف (فيهم فواتير ملغية ومرتجعات وصنف مؤرشف).\nهتتعمل نسخة أمان الأول وتلاقيها في الإعدادات تحت «رجّع نسخة الأمان».\nتكمّل؟')))return;
+    try{ localStorage.setItem('mobile_shop_safety_v1',JSON.stringify({at:new Date().toISOString(),data:JSON.parse(JSON.stringify(S))})); }catch(_){}
+    var _bKeep=S.shop, _bSeq=Number(S.seq)||1001;
+    S=bigTestDB();
+    S.shop=Object.assign({},_bKeep||{});
+    S.shop.name=(_bKeep&&_bKeep.name)?(_bKeep.name+' · تجربة كبيرة'):'محل تجربة كبيرة';
+    S.seq=Math.max(_bSeq,Number(S.seq)||1001);
+    S.meta=S.meta||{}; S.meta.resetSeq=(Number(S.meta.resetSeq)||0)+1; S.meta.resetAt=Date.now(); S.meta.resetId=uid();
+    resetSearchFilters(); forceReplace=true; save(); syncForcePush(); render();
+    await askDone('اتعملت بيانات التجربة: '+S.sales.length+' فاتورة و'+S.items.length+' صنف');
+    return;
   }
   else if(act==='reseed'){
     var _rI=S.items.filter(function(i){return !i.archived;}).length, _rS=S.sales.length, _rR=S.repairs.length, _rV=S.services.length;
