@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.50';
+var BUILD_ID='2026-12-17.51';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1709,6 +1709,19 @@ EN['اكتب كمية في صنف واحد على الأقل']='Type a quantity 
 EN['الكمية أكبر من المتبقي']='Quantity is more than the remaining';
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
 function _arw(ch){return !!ch && /[\u0621-\u064A]/.test(ch);}
+/* آخر خطوة بعد الرندر: أي نص عربي اتكتب بعد الترجمة العامة (شرايب الحالة، شريط الدرايف، أزرار الحوار) بيتترجم هنا */
+function translateDom(root){
+  if(LANG!=='en'||!root||!document.createTreeWalker)return;
+  try{
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;
+    while((n=w.nextNode())){
+      var v=n.nodeValue;
+      if(!v||v.indexOf('\u0600')<0&&!/[\u0600-\u06FF]/.test(v))continue;
+      var t=T(v);
+      if(t!==v)n.nodeValue=t;
+    }
+  }catch(e){}
+}
 function _rep(o,k,v){
   if(o.indexOf(k)===-1)return o;
   var out='', idx=0, pos;
@@ -2036,6 +2049,7 @@ function render(){
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
   var _sh=shieldStored(_h);
   document.getElementById('app').innerHTML=unshield(Thtml(T(_sh.html)),_sh.list);
+  translateDom(document.getElementById('app'));
   if(LANG==='en'){
     try{
       var _nt=document.getElementById('nettxt');
