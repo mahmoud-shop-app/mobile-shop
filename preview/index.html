@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.78';
+var BUILD_ID='2026-12-17.79';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1366,11 +1366,13 @@ function restoreStock(s,qty,li){
     if(it.soldSerial&&s.serial&&it.soldSerial!==s.serial)return false; /* اتباع تاني بعد كده */
     it.qty=(Number(it.qty)||0)+Math.max(1,Number(qty)||1);
     delete it.soldSerial; delete it.soldDate;
-    return true;
+  } else {
+    var q=Number(qty);
+    if(!(q>0))return false;
+    it.qty=(Number(it.qty)||0)+q;
   }
-  var q=Number(qty);
-  if(!(q>0))return false;
-  it.qty=(Number(it.qty)||0)+q;
+  /* بضاعة رجعت للمخزون: الصنف لازم يبان في قائمة البضاعة تاني، مش يفضل مؤرشف ومخفي */
+  if(it.archived){ delete it.archived; delete it.archivedAt; }
   return true;
 }
 function doVoid(s,why){
@@ -1380,7 +1382,10 @@ function doVoid(s,why){
   /* الكمية اللي هترجع بتتحسب قبل ما الفاتورة تتعلم ملغية — بعدها saleLineReturnable بترجع صفر */
   for(var i=0;i<lines.length;i++){
     var lq=saleLineReturnable(s,i);
-    if(lq>0)rest.push({i:i,lq:lq});
+    if(lq>0){
+      if(lineItemMissing(s,i))return false;   /* مفيش فلوس ترجع والبضاعة مش موجودة */
+      rest.push({i:i,lq:lq});
+    }
   }
   s.cancelled=true; s.cancelledAt=new Date().toISOString(); s.cancelNote=why;
   /* الإلغاء مايترجعش: بنختم الطابع هنا عشان النسخة الملغية تكسب أي دمج قدام نسخة قديمة */
@@ -6606,6 +6611,14 @@ document.addEventListener('submit',async function(e){
     var vwhy=String(d.get('why')||'').trim();
     if(!vwhy){fieldErr(f,'why','اكتب سبب الإلغاء');return;}
     var vAmt=Math.max(0,Math.round((saleTotal(vs)-saleRefund(vs))*100)/100);
+    var _vls=saleLines(vs), _vmiss=[];
+    for(var _vi=0;_vi<_vls.length;_vi++){
+      if(saleLineReturnable(vs,_vi)>0 && lineItemMissing(vs,_vi)){ var _vl=_vls[_vi]; _vmiss.push(_vl?(_vl.title||_vl.name||('سطر '+(_vi+1))):('سطر '+(_vi+1))); }
+    }
+    if(_vmiss.length){
+      await askStop('الإلغاء ماتنفّذش — الصنف مش موجود في البضاعة:\n'+_vmiss.map(function(n){return '«'+n+'»';}).join(' · ')+'\nرجّع الصنف للبضاعة الأول، وبعدين الغِ الفاتورة. مفيش فلوس اتردت ولا حاجة اتغيّرت.');
+      return;
+    }
     if(!doVoid(vs,vwhy)){render();return;}
     render(); invoiceSheet(vs.id); toast('الفاتورة اتلغت '+mvt(vAmt));
     return;
