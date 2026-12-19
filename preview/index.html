@@ -343,9 +343,9 @@ html[data-font="large"] body{zoom:1.12}
   #sheetWrap .sheet{box-shadow:none;border:0;border-radius:0;max-width:none;max-height:none;width:auto;background:#fff;color:#0f172a}
   .sheet-head,.sheet-foot,.no-print{display:none!important}
   .sheet-body{overflow:visible;padding:12mm 12mm}
-  .inv,.inv *{color:#000!important}
-  .inv .inv-total-v{color:#000!important}
-  .inv .inv-total-l,.inv-row>span,.inv-shop-a,.inv-shop-p,.inv-f,.inv-it-sub,.inv-it-qty{color:#1f2937!important}
+  .inv,.inv *,.inv-print,.inv-print *,.inv-pt th,.inv-pt td,.inv-pt .inv-pt-meta{color:#000!important}
+  .inv .inv-total-v,.inv-print .inv-total-v{color:#000!important}
+  .inv .inv-total-l,.inv-print .inv-total-l,.inv-print .inv-it-qty,.inv-row>span,.inv-shop-a,.inv-shop-p,.inv-f,.inv-it-sub{color:#1f2937!important}
   .inv-sec+.inv-sec,.inv-total{border-top:1.3px solid #111!important}
   .inv-it,.inv-row{border-bottom-color:#111!important}
   .inv-pt th{border-bottom:1.3px dashed #111!important}
@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.74';
+var BUILD_ID='2026-12-17.75';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -3191,6 +3191,7 @@ function buildInvoiceCanvas(s,SC){
     var x=c.getContext('2d'); x.scale(SC,SC);
     x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
     drawInv(x,s,W,img);
+    try{ c.__cuts=(INV_CUTS||[]).slice(); }catch(_cc){}   /* حدود الرسمة دي بالذات — مش الحدود العامة */
     return c;
   });
 }
@@ -3278,7 +3279,7 @@ function invPages(cv,L,SC,s){
   var pageH=Math.floor(L.ah/(L.aw/cw));
   var hb=Math.round(30*SC);
   var out=[], y=0, first=true;
-  var cuts=[]; try{ cuts=(INV_CUTS||[]).map(function(v){return Math.round(v*SC);}).sort(function(a,b){return a-b;}); }catch(_ic3){ cuts=[]; }
+  var cuts=[]; try{ cuts=(((cv&&cv.__cuts)||INV_CUTS)||[]).map(function(v){return Math.round(v*SC);}).sort(function(a,b){return a-b;}); }catch(_ic3){ cuts=[]; }
   while(y<ch){
     var top=first?0:hb;
     var avail=pageH-top;
