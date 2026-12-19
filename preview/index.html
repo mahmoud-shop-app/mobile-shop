@@ -158,6 +158,11 @@ body.locked{overflow:hidden}
 .cfm-wrap.donew .btn{padding:6px 12px;font-size:13px}
 .cfm-msg{font-size:14.5px;font-weight:700;line-height:1.75;text-align:center;margin-bottom:14px}
 .cfm-btns{display:grid;gap:8px}
+.cfm.guard{max-width:390px}
+.guard-ttl{font-size:15.5px;font-weight:800;text-align:center;margin-bottom:5px}
+.guard-sub{font-size:12.5px;color:var(--ink2);text-align:center;line-height:1.65;margin-bottom:12px}
+.guard input.inp{width:100%;margin-bottom:8px;text-align:center}
+.guard .errline{min-height:15px;margin-bottom:6px;text-align:center;color:var(--bad);font-size:12.5px;font-weight:700}
 .cfm.done{padding:22px 18px 18px;text-align:center}
 .done-ic{width:66px;height:66px;border-radius:50%;background:var(--ok-soft);border:2px solid var(--ok);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:var(--ok)}
 .done-ic svg{width:34px;height:34px;display:block}
@@ -856,7 +861,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-17.94';
+var BUILD_ID='2026-12-17.95';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -4036,7 +4041,7 @@ function screenSettings(){
     '</div>'+
     '<div class="note">النسخة فيها البضاعة والفواتير والصيانة وخدمات الدفع وبيانات المحل. احتفظ بيها في مكان آمن، عشان ترجع شغلك لو غيّرت الجهاز أو الجهاز باظ.</div>'+
     '</div>'+
-    '<div class="card">'+secHead(ico('data'),'بيانات الجهاز')+
+    guardCard()+guardLogCard()+'<div class="card">'+secHead(ico('data'),'بيانات الجهاز')+
     '<div class="note" style="margin-top:0">'+(driveLinkedNow()
       ? 'شغل المحل بيتحفظ على الجهاز ده وعلى درايف بتاعك، وتقدر تفتحه من أي جهاز تاني بنفس الحساب.'
       : 'شغل المحل بيتحفظ على الجهاز ده. اربط درايف عشان يتحفظ كمان على حسابك وتقدر تفتحه من جهاز تاني.')+
@@ -4182,6 +4187,7 @@ function importJSON(file){
       ' • اللي هيتشال: '+cItems+' صنف و'+cSales+' فاتورة'+
       ' • اللي هيرجع: '+bItems+' صنف و'+bSales+' فاتورة'+(bDate?' (آخر فاتورة فيها بتاريخ '+bDate+')':'')+
       ' • مش هينفع ترجّع اللي اتشال. هتتعمل نسخة أمان الأول وتلاقيها في الإعدادات. متأكد؟';
+    if(!(await askGuard('استرجاع نسخة')))return;
     if(!(await askConfirm(msg)))return;
     try{
       localStorage.setItem('mobile_shop_safety_v1',JSON.stringify({at:new Date().toISOString(),data:S}));
@@ -4198,6 +4204,7 @@ function importJSON(file){
     writeLock=false; bootBroken='';
     forceReplace=true;
     save(); try{ syncForcePush(); }catch(_if){}
+    guardLog('restore','نسخة فيها '+bItems+' صنف و'+bSales+' فاتورة');
     try{ var _imp=document.getElementById('importFile'); if(_imp)_imp.value=''; }catch(_){}
     closeSheet(); render();
     askDone('رجعت البيانات من الملف');
@@ -4207,6 +4214,104 @@ function importJSON(file){
 }
 
 
+/* ===== باسورد الأوامر الخطيرة: مسح المحل · استرجاع نسخة · إلغاء فاتورة · مرتجع ===== */
+var GUARD_KEY='mobile_shop_guard_v1';
+var GUARD_LOG_KEY='mobile_shop_guardlog_v1';
+var GUARD_LB={wipe:'مسح المحل',restore:'استرجاع نسخة',void:'إلغاء فاتورة',return:'مرتجع'};
+function guardStore(){ try{ var r=localStorage.getItem(GUARD_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
+function guardSet(o){ try{ if(o)localStorage.setItem(GUARD_KEY,JSON.stringify(o)); else localStorage.removeItem(GUARD_KEY); }catch(e){} }
+function guardOn(){ var g=guardStore(); return !!(g&&g.h&&g.s); }
+function guardHash(pw,salt){ try{ return sha256(String(salt)+'::'+String(pw)+'::stock-guard-v1'); }catch(e){ return ''; } }
+function guardWho(){ try{ var a=authGet(); if(a&&a.u)return a.u; var u=localStorage.getItem('mobile_shop_lastuser'); if(u)return u; }catch(e){} return 'الجهاز'; }
+function guardLogList(){ try{ var r=localStorage.getItem(GUARD_LOG_KEY); var a=r?JSON.parse(r):[]; return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function guardLog(k,n){
+  try{
+    var a=guardLogList();
+    a.push({at:new Date().toISOString(),k:k,u:guardWho(),n:String(n||'').slice(0,140)});
+    if(a.length>200)a=a.slice(-200);
+    localStorage.setItem(GUARD_LOG_KEY,JSON.stringify(a));
+  }catch(e){}
+}
+function askGuard(what){
+  if(!guardOn())return Promise.resolve(true);
+  var g=guardStore();
+  return new Promise(function(res){
+    var w=document.createElement('div'); w.className='cfm-wrap';
+    w.innerHTML='<div class="cfm guard" role="dialog" aria-modal="true">'+
+      '<div class="guard-ttl">'+esc(what)+'</div>'+
+      '<div class="guard-sub">الأمر ده محتاج باسورد الحماية (مش باسورد الدخول).</div>'+
+      '<input class="inp" type="password" id="guardPw" autocomplete="current-password" placeholder="باسورد الحماية">'+
+      '<div class="errline" id="guardErr"></div>'+
+      '<div class="cfm-btns"><button type="button" class="btn primary" data-g="1">تأكيد</button>'+
+      '<button type="button" class="btn ghost" data-g="0">إلغاء</button></div></div>';
+    document.body.appendChild(w);
+    var inp=w.querySelector('#guardPw'), err=w.querySelector('#guardErr'), tries=0, closed=false;
+    function close(v){ if(closed)return; closed=true; try{w.remove();}catch(e){} res(v); }
+    function go(){
+      var pw=String(inp.value||'');
+      if(!pw){ err.textContent='اكتب باسورد الحماية'; try{inp.focus();}catch(e){} return; }
+      if(guardHash(pw,g.s)===g.h){ close(true); return; }
+      tries++; inp.value=''; err.textContent='الباسورد غلط'+(tries>=3?' · لو مش فاكره، الأوامر دي هتفضل مقفولة':'');
+      if(tries>=5){ close(false); return; }
+      try{inp.focus();}catch(e){}
+    }
+    w.addEventListener('click',function(e){ var b=e.target.closest('[data-g]'); if(!b){ if(e.target===w)close(false); return; } if(b.getAttribute('data-g')==='1')go(); else close(false); });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();go();} });
+    setTimeout(function(){ try{inp.focus();}catch(e){} },60);
+  });
+}
+function guardEdit(){
+  return new Promise(function(res){
+    var w=document.createElement('div'); w.className='cfm-wrap';
+    w.innerHTML='<div class="cfm guard" role="dialog" aria-modal="true">'+
+      '<div class="guard-ttl">باسورد الأوامر الخطيرة</div>'+
+      '<div class="guard-sub">باسورد تاني غير باسورد الدخول. هيتطلب قبل: مسح المحل · استرجاع نسخة · إلغاء فاتورة · مرتجع. البيع العادي مش محتاج باسورد.</div>'+
+      '<input class="inp" type="password" id="gPw1" autocomplete="new-password" placeholder="الباسورد الجديد (٤ حروف أو أرقام على الأقل)">'+
+      '<input class="inp" type="password" id="gPw2" autocomplete="new-password" placeholder="اكتبه تاني">'+
+      '<div class="errline" id="gErr"></div>'+
+      '<div class="cfm-btns"><button type="button" class="btn primary" data-g="1">احفظ الباسورد</button>'+
+      '<button type="button" class="btn ghost" data-g="0">إلغاء</button></div></div>';
+    document.body.appendChild(w);
+    var p1=w.querySelector('#gPw1'), p2=w.querySelector('#gPw2'), err=w.querySelector('#gErr'), closed=false;
+    function close(v){ if(closed)return; closed=true; try{w.remove();}catch(e){} res(v); }
+    function go(){
+      var a=String(p1.value||''), b=String(p2.value||'');
+      if(a.length<4){ err.textContent='الباسورد قصير · ٤ حروف أو أرقام على الأقل'; try{p1.focus();}catch(e){} return; }
+      if(a!==b){ err.textContent='الباسوردين مش زي بعض'; try{p2.focus();}catch(e){} return; }
+      var salt=String(Date.now())+'-'+Math.random().toString(36).slice(2,10);
+      guardSet({s:salt,h:guardHash(a,salt),at:new Date().toISOString(),u:guardWho()});
+      close(true);
+    }
+    w.addEventListener('click',function(e){ var b=e.target.closest('[data-g]'); if(!b){ if(e.target===w)close(false); return; } if(b.getAttribute('data-g')==='1')go(); else close(false); });
+    p2.addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();go();} });
+    setTimeout(function(){ try{p1.focus();}catch(e){} },60);
+  });
+}
+function guardCard(){
+  var on=guardOn(), g=on?guardStore():null;
+  var h='<div class="card">'+secHead(ico('key'),'حماية الأوامر الخطيرة');
+  if(!on){
+    h+='<div class="banner bad" style="margin:0"><b>الحماية مش مفعّلة</b>أي حد معاه باسورد المحل يقدر يمسح المحل كله، يسترجع نسخة، يلغي فاتورة، ويعمل مرتجع من غير أي باسورد زيادة.</div>'+
+       '<div style="display:grid;gap:8px;margin-top:10px"><button class="btn primary" type="button" data-act="guard-set">ظبّط باسورد الأوامر الخطيرة</button></div>';
+  }else{
+    h+='<div class="note" style="margin-top:0">الحماية مفعّلة. الأوامر دي بتطلب باسورد الحماية: مسح المحل · استرجاع نسخة · إلغاء فاتورة · مرتجع.'+
+       (g&&g.at?'<br>آخر تحديث للباسورد: '+esc(fdt(g.at)):'')+'</div>'+
+       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
+       '<button class="btn ghost" type="button" data-act="guard-set">غيّر الباسورد</button>'+
+       '<button class="btn ghost" type="button" data-act="guard-off">شيل الحماية</button></div>';
+  }
+  return h+'</div>';
+}
+function guardLogCard(){
+  var log=guardLogList().slice(-20).reverse();
+  var h='<div class="card">'+secHead(ico('data'),'سجل الأوامر الخطيرة');
+  if(!log.length)return h+'<div class="note" style="margin-top:0">مفيش أوامر خطيرة اتسجلت لحد الآن.</div></div>';
+  h+=log.map(function(e){
+    return '<div class="licrow"><span>'+(GUARD_LB[e.k]||esc(e.k))+' · '+esc(fdt(e.at))+'</span><b style="font-size:12.5px">'+esc(e.u||'')+'</b></div>'+
+      (e.n?'<div class="t-meta" style="margin:-4px 0 6px">'+esc(e.n)+'</div>':'');
+  }).join('');
+  return h+'</div>';
+}
 /* ============ license ============ */
 var TRIAL_DAYS=10, TRIAL_DAYS_LEGACY=14;
 var SHA_K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -6499,6 +6604,18 @@ document.addEventListener('click',async function(e){
   }
   else if(act==='svc-filter'){UI.svcFilter=t.getAttribute('data-f');render();}
   else if(act==='import'){var fi=document.getElementById('importFile'); if(fi)fi.click();}
+  else if(act==='guard-set'){
+    if(!needLic())return;
+    if(guardOn()){ if(!(await askGuard('تغيير باسورد الحماية')))return; }
+    if(await guardEdit()){ render(); toast('اتحفظ باسورد الأوامر الخطيرة'); }
+  }
+  else if(act==='guard-off'){
+    if(!needLic())return;
+    if(!guardOn()){toast('الحماية مش مفعّلة');return;}
+    if(!(await askGuard('شيل حماية الأوامر')))return;
+    if(!(await askConfirm('هتشيل باسورد الحماية؟ مسح المحل واسترجاع النسخ وإلغاء الفواتير والمرتجعات هتشتغل تاني من غير أي باسورد.')))return;
+    guardSet(null); render(); toast('اتشالت حماية الأوامر');
+  }
   else if(act==='restore-safety'){
     var sn=safetySnap();
     if(!sn){toast('مفيش نسخة أمان محفوظة');return;}
@@ -6607,11 +6724,14 @@ document.addEventListener('click',async function(e){
     var _wMsg='هتمسح شغل المحل كله: '+_wS+' فاتورة و'+_wI+' صنف و'+_wR+' صيانة و'+_wV+' خدمة دفع. اسم المحل ورقم التليفون هيفضلوا.'+
       ' • هتتعمل نسخة أمان الأول، وتلاقيها في الإعدادات تحت «رجّع نسخة الأمان».'+
       ' • اللي هيتشال مش هيرجع غير من النسخة دي. تكمّل؟';
+    if(!(await askGuard('مسح شغل المحل')))return;
     if(!(await askConfirm(_wMsg)))return;
     try{ localStorage.setItem('mobile_shop_safety_v1',JSON.stringify({at:new Date().toISOString(),data:JSON.parse(JSON.stringify(S))})); }catch(_){}
     var keep=S.shop, oldSeq=Number(S.seq)||1001; S=emptyDB(); S.shop=keep||S.shop; S.seq=oldSeq;
     S.meta=S.meta||{}; S.meta.resetSeq=(Number(S.meta.resetSeq)||0)+1; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* المسح أحدث من أي نسخة قديمة */
-    resetSearchFilters(); forceReplace=true; save(); syncForcePush(); render(); askDone('اتمسحت البيانات. خدنا نسخة أمان قبل المسح، وتلاقيها في الإعدادات.');
+    resetSearchFilters(); forceReplace=true;
+    save(); syncForcePush();
+    guardLog('wipe',_wS+' فاتورة · '+_wI+' صنف · '+_wR+' صيانة · '+_wV+' خدمة'); render(); askDone('اتمسحت البيانات. خدنا نسخة أمان قبل المسح، وتلاقيها في الإعدادات.');
   }
   else if(act==='reload-page'){
     if(localUnpushed()){
@@ -6968,7 +7088,9 @@ document.addEventListener('submit',async function(e){
       await askStop('الإلغاء ماتنفّذش — الصنف مش موجود في البضاعة:\n'+_vmiss.map(function(n){return '«'+n+'»';}).join(' · ')+'\nرجّع الصنف للبضاعة الأول، وبعدين الغِ الفاتورة. مفيش فلوس اتردت ولا حاجة اتغيّرت.');
       return;
     }
+    if(!(await askGuard('إلغاء فاتورة')))return;
     if(!doVoid(vs,vwhy)){render();return;}
+    guardLog('void','فاتورة '+vs.serial+' · '+egp(vAmt)+(vwhy?' · '+vwhy:''));
     render(); invoiceSheet(vs.id); toast('الفاتورة اتلغت '+mvt(vAmt));
     return;
   }
@@ -7022,8 +7144,10 @@ document.addEventListener('submit',async function(e){
       return;
     }
     var why=String(d.get('why')||'').trim();
+    if(!(await askGuard('مرتجع')))return;
     if(!doReturns(rs2,picks,why)){render();return;}
     var totAmt=picks.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
+    guardLog('return','فاتورة '+rs2.serial+' · '+egp(Math.round(totAmt*100)/100)+(why?' · '+why:''));
     render(); invoiceSheet(rs2.id); toast('المرتجع اتسجل · '+mvt(Math.round(totAmt*100)/100)+' اتردت للعميل');
     return;
   }
