@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.75';
+var BUILD_ID='2026-12-17.76';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1279,7 +1279,20 @@ function saleLineNet(s,i){
   var lines=saleLines(s), ln=lines[i]; if(!ln)return 0;
   var gross=Number(ln.price)||0, all=Number(s&&s.price)||0, disc=saleDisc(s);
   if(!(all>0)||!(disc>0))return Math.round(gross*100)/100;
-  var share=Math.round(disc*(gross/all)*100)/100;
+  var share;
+  if(Number(i)===lines.length-1){
+    /* آخر سطر بياخد باقي الخصم: مجموع أنصبة السطور = الخصم بالظبط (مفيش قرش ضايع ولا مكسب سالب) */
+    var used=0;
+    for(var k=0;k<lines.length-1;k++){
+      var g=Number(lines[k].price)||0;
+      used+=Math.round(disc*(g/all)*100)/100;
+    }
+    share=Math.round((disc-used)*100)/100;
+    if(share<0)share=0;
+    if(share>gross)share=gross;
+  } else {
+    share=Math.round(disc*(gross/all)*100)/100;
+  }
   return Math.max(0,Math.round((gross-share)*100)/100);
 }
 function saleLineReturnedQty(s,i){
@@ -3117,8 +3130,8 @@ function drawInv(ctx,s,W,img){
   if(s.phone)row(T('الموبايل'),String(s.phone),false,14.5);
   hr();
   var _dl=saleLines(s), _dm=_dl.length>1;
+  try{ INV_CUTS.push(Math.round(y)); }catch(_ic){}   /* حد قبل أول سطر في الفاتورة */
   for(var li3=0; li3<_dl.length; li3++){
-    try{ INV_CUTS.push(Math.round(y)); }catch(_ic){}
     var ln=_dl[li3], lq=Number(ln.qty)||1, lnNet=saleLineNet(s,li3);
     var iy=y+4+Math.round(16.5*0.8);
     ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
@@ -3137,7 +3150,8 @@ function drawInv(ctx,s,W,img){
     var rq3=saleLineReturnedQty(s,li3);
     if(rq3>0){ ctx.fillStyle=BAD; ctx.font=invF('700',12.5); y+=Math.round(12.5*1.55); ctx.fillText('اترجّع '+num(rq3),R,y); }
     if(_dm&&li3<_dl.length-1)hr();
-    try{ INV_CUTS.push(Math.round(y)); }catch(_ic2){}
+    /* الحد لازم يقع تحت آخر حرف مرسوم مش على خط كتابته: hr بيبعد 28px، وآخر سطر مالوش hr فبنسيبه 10px */
+    try{ INV_CUTS.push(Math.round(y+((_dm&&li3<_dl.length-1)?0:10))); }catch(_ic2){}
   }
   if(saleDisc(s)>0){
     row(T('الإجمالي'),num(s.price),false,14.5);
@@ -3164,7 +3178,7 @@ function drawInv(ctx,s,W,img){
     ctx.fillText(((s.cancelledAt?fd(s.cancelledAt)+' · ':'')+'القطعة رجعت للبضاعة'),W/2,y+47);
     y+=bh+8;
   }
-  try{ INV_CUTS.push(Math.round(y)); }catch(_ic6){}
+  try{ INV_CUTS.push(Math.round(y+12)); }catch(_ic6){}
   y+=16;
   ctx.save(); ctx.strokeStyle=ACC; ctx.lineWidth=2;
   ctx.beginPath(); ctx.moveTo(L,y+1); ctx.lineTo(R,y+1); ctx.stroke(); ctx.restore(); y+=14;
