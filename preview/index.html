@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.85';
+var BUILD_ID='2026-12-17.86';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1162,7 +1162,22 @@ function stockAudit(){
   (S.items||[]).forEach(function(i){ if(i&&Number(i.qty)<0)neg.push({name:itemLabel(i),qty:Number(i.qty)}); });
   return {dup:dup,neg:neg};
 }
+function localUnpushed(){
+  try{
+    var st=syncStore();
+    if(st&&st.dirty)return true;
+    var cur=syncCanon(syncSnapshot()), base=syncCanon((st&&st.base)||{});
+    return !!base&&cur!==base;
+  }catch(_){ return false; }
+}
 function storeBanner(){
+  if(SYNC.staleBuild){
+    var _pend=localUnpushed();
+    return '<div class="banner warn"><b>فيه نسخة أحدث من البرنامج</b>الجهاز ده شغال على نسخة قديمة ('+esc(BUILD_ID)+')، والنسخة اللي على السحابة أحدث ('+esc(SYNC.staleBuild)+'). مابنرفعش ولا بنسحب حاجة من الجهاز ده لحد ما تحدّث الصفحة، عشان ماترجّعش بيانات قديمة. <b>الحفظ على الجهاز شغال عادي</b> — كمّل شغلك، بس ماتقفلش الصفحة قبل ما تحدّث.'+
+    (_pend?'<div style="margin-top:6px">فيه تعديلات على الجهاز ده لسه ماترفعتش — نزّل نسخة منها الأول.</div>':'')+
+    (_pend?'<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button>':'')+
+    '<button type="button" data-act="reload-page" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">حدّث الصفحة</button></div>';
+  }
   try{
     var _au=stockAudit();
     if(_au.dup.length||_au.neg.length){
@@ -4426,13 +4441,24 @@ function syncSnapshot(){
   var o={shop:{},items:S.items,sales:S.sales,repairs:[],services:S.services,meta:{},seq:S.seq};
   ['name','phone','phone2','address'].forEach(function(k){if(S.shop&&typeof S.shop[k]==='string')o.shop[k]=S.shop[k];});
   ['lowAcc','lowDev','logo','resetSeq','resetAt','resetId','del'].forEach(function(k){if(S.meta&&S.meta[k]!=null)o.meta[k]=S.meta[k];});
+  o.meta.build=BUILD_ID;   /* عشان أي جهاز يعرف إن اللي على السحابة من نسخة أحدث منه */
   o.repairs=S.repairs.map(function(r){var o={};['id','customer','phone','device','imei','fault','price','parts','status','dateIn','dateOut','cancelled','cancelledAt','lockType','lockCode','_upd'].forEach(function(k){if(r[k]!=null)o[k]=r[k];});return o;});
   return syncClone(o);
 }
 function syncSnapStr(){ return syncCanon(syncSnapshot()); }
 function syncCacheRead(a){try{var v=JSON.parse(localStorage.getItem(VIEW_KEY)||'null');return v&&a&&v.user===a.u?v:null;}catch(_){return null;}}
+function buildNum(b){ var m=String(b||'').match(/(\d+)\.(\d+)\s*$/); return m?(Number(m[1])+Number(m[2])/100):0; }
+function syncCheckBuild(meta){
+  try{
+    var rb=meta&&meta.build;
+    if(!rb)return;
+    if(buildNum(rb)>buildNum(BUILD_ID)+0.0001)SYNC.staleBuild=String(rb);
+  }catch(_){}
+}
 function syncApplyView(data,at){
   if(!data||!data.items)return;
+  syncCheckBuild(data.meta);
+  if(SYNC.staleBuild)return;                 /* نسخة قديمة: مابنلمسش حاجة ولا بنسحب */
   /* مسح/استبدال على الجهاز أحدث من النسخة اللي بنسحبها: منسحبهاش ولا نلمس اللي عندنا */
   if(resetNewer(S.meta,(data||{}).meta))return;
   if(!Array.isArray(data.repairs))data.repairs=[];
@@ -4850,6 +4876,12 @@ async function syncTick(){
     }
   }catch(_w1){}
   try{
+    if(SYNC.staleBuild){
+      /* تاب/جهاز بنسخة قديمة: ممنوع يدفع أو يسحب — حدّث الصفحة الأول */
+      try{ syncPaint(); }catch(_){}
+      syncSchedule(5000);
+      return;
+    }
     var st=syncStore();
     var _fp=!!st.conflict;
     if(st.dirty&&!_fp&&!document.hidden&&!syncLead()){ syncSchedule(1500); return; }
@@ -4859,6 +4891,7 @@ async function syncTick(){
     if(!_rp&&(!st.dirty||_fp||(SYNC.myRev!==null&&Number(st.rev||0)!==SYNC.myRev))){
       var pr=await licCall('sync',{op:'pull',token:captured,baseRev:_fp?-1:(st.rev||0)});
       if((authGet()||{}).t!==captured)return;
+      if(pr&&pr.ok&&pr.data)syncCheckBuild(pr.data.meta);
       if(!pr.ok){if(pr.code==='no_auth'){syncNeedRelogin();return;}syncReplyError(pr);return;}
       SYNC.error='';
       if(pr.data){
@@ -6444,6 +6477,13 @@ document.addEventListener('click',async function(e){
     var keep=S.shop, oldSeq=Number(S.seq)||1001; S=emptyDB(); S.shop=keep||S.shop; S.seq=oldSeq;
     S.meta=S.meta||{}; S.meta.resetSeq=(Number(S.meta.resetSeq)||0)+1; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* المسح أحدث من أي نسخة قديمة */
     resetSearchFilters(); forceReplace=true; save(); syncForcePush(); render(); askDone('اتمسحت البيانات. خدنا نسخة أمان قبل المسح، وتلاقيها في الإعدادات.');
+  }
+  else if(act==='reload-page'){
+    if(localUnpushed()){
+      if(!(await askConfirm('فيه تعديلات على الجهاز لسه ماترفعتش للسحابة. لو حدّثت الصفحة دلوقتي ممكن تضيع.'+(S.sales&&S.sales.length?'':'')+'\nنزّل نسخة احتياطية الأول لو محتاجها. تكمّل؟')))return;
+    }
+    try{ location.reload(); }catch(_){ }
+    return;
   }
   else if(act==='bigtest'){
     var _bn=String((S.shop&&S.shop.name)||'');
