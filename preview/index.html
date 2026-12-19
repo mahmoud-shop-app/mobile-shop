@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.45';
+var BUILD_ID='2026-12-17.46';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1578,7 +1578,7 @@ EN["مفيش نتائج مطابقة"]="No matching results";
 EN["جرّب اسم تاني أو امسح البحث."]="Try another name or clear the search.";
 EN["إجمالي الأصناف"]="Items total";
 EN["الخصم على الفاتورة"]="Invoice discount";
-EN["ضيف الصنف للفاتورة"]="+ Add this item to the invoice";
+EN["ضيف الصنف للفاتورة"]="Add this item to the invoice";
 EN["أصناف الفاتورة"]="Invoice items";
 EN["ضيف صنف واحد على الأقل للفاتورة"]="Add at least one item to the invoice";
 EN["اكتب الكمية الراجعة جنب كل صنف. سيب الباقي صفر."]="Type the quantity coming back next to each item. Leave the rest at zero.";
@@ -1665,6 +1665,11 @@ EN["المدة من غير نت"]="Time offline";
 EN['تابع بضاعة المحل من أجهزة وإكسسوارات. بياناتك محفوظة على جهازك وعلى درايف بتاعك.']='Track your shop stock: devices and accessories. Your data is saved on your device and on your Drive.';
 EN['+ صيانة جديدة']='+ New repair';
 EN['بعد الخصم']='after discount';
+EN['الخصم على الفاتورة كلها']='Discount on the whole invoice';
+EN['تسجيل مرتجع']='Record a return';
+EN['يرجع للعميل']='Refund to the customer';
+EN['المكسب يقل']='Profit drops by';
+EN['اكتب كمية في صنف واحد على الأقل']='Type a quantity in at least one item';
 EN['الكمية أكبر من المتبقي']='Quantity is more than the remaining';
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
 function _arw(ch){return !!ch && /[\u0621-\u064A]/.test(ch);}
@@ -2708,7 +2713,8 @@ function drawInv(ctx,s,W,img){
     ctx.textAlign='left'; ctx.fillStyle=INK; ctx.font=invF('900',16.5);
     ctx.fillText(num(lnNet),L,iy);
     if(lq>1){ ctx.fillStyle=MUT; ctx.font=invF('700',12.5); ctx.fillText(T('الكمية')+' '+num(lq)+' × '+num(ln.unit),L,iy+18); }
-    y=iy+(lq>1?24:6);
+    if(saleDisc(s)>0){ ctx.fillStyle=MUT; ctx.font=invF('700',12.5); ctx.fillText(T('بعد الخصم'),L,iy+(lq>1?34:18)); }
+    y=iy+(lq>1?(saleDisc(s)>0?40:24):(saleDisc(s)>0?24:6));
     ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
     for(var ti=1;ti<tl.length;ti++){ y+=Math.round(16.5*1.45); ctx.fillText(tl[ti],R,y); }
     ctx.fillStyle=MUT; ctx.font=invF('500',13.5);
@@ -3161,10 +3167,10 @@ function updateRetSum(){
   });
   amt=Math.round(amt*100)/100; drop=Math.round(drop*100)/100;
   if(over>0){amt=0;drop=0;}
-  box.innerHTML='<span class="rp-l">يرجع للعميل</span><b class="rp-v">'+egp(amt)+'</b>'+
+  box.innerHTML=T('<span class="rp-l">يرجع للعميل</span><b class="rp-v">'+egp(amt)+'</b>'+
     '<span class="rp-l" style="margin-right:14px">المكسب يقل</span><b class="rp-v neg">'+egp(drop)+'</b>'+
     (over>0?'<div class="t-meta" style="margin-top:6px;color:var(--bad);font-weight:800">الكمية أكبر من المتبقي ('+num(over)+')</div>'
-      :(any?'':'<div class="t-meta" style="margin-top:6px">اكتب كمية في صنف واحد على الأقل</div>'));
+      :(any?'':'<div class="t-meta" style="margin-top:6px">اكتب كمية في صنف واحد على الأقل</div>')));
 }
 function svcCancelled(x){return !!x.cancelled;}
 function screenFawry(){
