@@ -168,7 +168,7 @@ body.locked{overflow:hidden}
 .rp-t td:last-child{text-align:left;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rp-t tr.sum td{font-size:15.5px;font-weight:800;border-bottom:1.5px solid #111;padding-top:10px}
 .rp-t tr.mut td{color:#475569}
-.rp-foot{font-size:11px;color:#1f2937;text-align:center;margin-top:14px}
+.rp-foot{font-size:11px;color:#1f2937;text-align:center;margin-top:26px;padding-top:10px;border-top:1px solid #dbe3ec}
 @media print{.rp{padding:0;border-radius:0}.rp-t td{font-size:12.5px;padding:6px 0}.rp-ttl{font-size:15px;margin:12px 0 10px}}
 .cfm.guard{max-width:390px}
 .guard-ttl{font-size:15.5px;font-weight:800;text-align:center;margin-bottom:5px}
@@ -873,7 +873,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-17.96';
+var BUILD_ID='2026-12-17.97';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2936,6 +2936,7 @@ function saleAddLine(){
     }
   }
   SALE_LINES.push({itemId:itemId,kind:kind,title:itemLabel(it),sub:itemSub(it),imei:imei,qty:qty,unit:unit});
+  sheetDirty=true;   /* سطر اتضاف: الشيت مش نضيف، لازم يسأل قبل ما يقفل */
   var pi=document.getElementById('salePrice'); if(pi)pi.value='';
   var qi=document.getElementById('saleQty'); if(qi)qi.value='1';
   var im=document.getElementById('saleImei'); if(im)im.value='';
@@ -3324,7 +3325,7 @@ function drawInv(ctx,s,W,img){
     var ln=_dl[li3], lq=Number(ln.qty)||1, lnNet=saleLineNet(s,li3);
     var iy=y+4+Math.round(16.5*0.8);
     ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
-    var tl=invWrap(ctx,String((_dm?((li3+1)+'. '):'')+(ln.title||'')),W-2*PAD-96);
+    var tl=invWrap(ctx,String((_dm?('\u2066'+(li3+1)+'.\u2069 '):'')+(ln.title||'')),W-2*PAD-96);
     ctx.fillText(tl[0]||'',R,iy);
     ctx.textAlign='left'; ctx.fillStyle=INK; ctx.font=invF('900',16.5);
     ctx.fillText(num(lnNet),L,iy);
@@ -3342,6 +3343,7 @@ function drawInv(ctx,s,W,img){
     /* الحد لازم يقع تحت آخر حرف مرسوم مش على خط كتابته: hr بيبعد 28px، وآخر سطر مالوش hr فبنسيبه 10px */
     try{ INV_CUTS.push(Math.round(y+((_dm&&li3<_dl.length-1)?0:10))); }catch(_ic2){}
   }
+  if(_dl.length)hr();   /* فاصل قبل الإجمالي — آخر وصف سطر مايلزقش فيه */
   if(saleDisc(s)>0){
     row(T('الإجمالي'),num(s.price),false,14.5);
     row(T('الخصم')+(s.discKind==='pct'&&s.discIn?' \u200e'+num(s.discIn)+'%':''),'('+num(saleDisc(s))+')',false,14.5);
@@ -4384,7 +4386,7 @@ function reportSheet(){
       '<button class="btn '+(p.kind==='day'?'primary':'ghost')+'" type="button" data-act="report-day">تقرير اليوم</button>'+
       '<button class="btn '+(p.kind==='month'?'primary':'ghost')+'" type="button" data-act="report-month">تقرير الشهر</button></div>'+
     reportHTML()+
-    '<div class="note no-print" style="margin-top:10px">التقرير بيطبع على A4، وفيه نفس هيدر المحل اللي في الفاتورة. لو الأرقام قليلة بيطلع في صفحة واحدة.</div>'+
+    '<div class="note no-print" style="margin-top:16px">التقرير بيطبع على A4، وفيه نفس هيدر المحل اللي في الفاتورة. لو الأرقام قليلة بيطلع في صفحة واحدة.</div>'+
     '</div>'+
     '<div class="sheet-foot"><button class="btn primary" type="button" data-act="report-print">طباعة التقرير</button>'+
     '<button class="btn ghost" type="button" data-act="close-sheet">رجوع</button></div>');
@@ -5602,7 +5604,7 @@ function askDiscard(label){
     var w=document.createElement('div');
     w.className='cfm-wrap';
     var _yes=(LANG==='en'?'Yes, ':'أيوه، ')+T(label);
-    w.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><div class="cfm-msg">'+esc(LANG==='en'?'Leave without saving what you typed?':'هتسيب اللي كتبته من غير ما يتحفظ؟')+'</div>'+
+    w.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><div class="cfm-msg">'+esc(LANG==='en'?'Leave without saving what you typed?':'هتسيب اللي عملته من غير ما يتحفظ؟')+'</div>'+
       '<div class="cfm-btns"><button type="button" class="btn primary" data-c="0">'+esc(LANG==='en'?'No, back to the form':'لأ، رجّعني للفورم')+'</button>'+
       '<button type="button" class="btn danger" data-c="1">'+esc(_yes)+'</button></div></div>';
     w.addEventListener('click',function(e){
@@ -6635,7 +6637,7 @@ document.addEventListener('click',async function(e){
   else if(act==='sale-add-line'){ saleAddLine(); }
   else if(act==='sale-del-line'){
     var _li=Number(t.getAttribute('data-i'));
-    if(_li>=0&&_li<SALE_LINES.length){ SALE_LINES.splice(_li,1); renderSaleLines(); updateSaleSum(); }
+    if(_li>=0&&_li<SALE_LINES.length){ SALE_LINES.splice(_li,1); sheetDirty=true; renderSaleLines(); updateSaleSum(); }
   }
   else if(act==='sync-allow-empty'){
     if(!(await askConfirm('هيتم رفع محل فاضي على حسابك، والنسخة اللي على الإنترنت هتتشال. اللي على الجهاز بس هو اللي هيفضل. تكمّل؟')))return;
