@@ -799,7 +799,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.62';
+var BUILD_ID='2026-12-17.63';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -6264,7 +6264,7 @@ document.addEventListener('submit',async function(e){
       try{
         var _mx=Number(_stDisk.seq)||0;
         (_stDisk.sales||[]).forEach(function(x){ var m=String((x&&x.serial)||'').match(/(\d+)/); if(m&&Number(m[1])>_mx)_mx=Number(m[1]); });
-        if(_mx>=(Number(S.seq)||0))S.seq=_mx+1;
+        if(_mx>=(Number(S.seq)||0))S.seq=_mx;
       }catch(_){}
     }
     var _preShort=stockShort(_stockLines,_stDisk);
