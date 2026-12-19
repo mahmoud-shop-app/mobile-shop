@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.82';
+var BUILD_ID='2026-12-17.83';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -4728,6 +4728,18 @@ try{ window.__dbg=function(){return {tok:!!DRV.tok,state:DRV.last,user:DRV.user(
 var _licCall0=licCall;
 licCall=function(action,payload){ if(action==='sync'){ return DRV.sync(payload||{}); } return _licCall0(action,payload); };
 
+/* استرجاع/مسح محلي لسه ماتدفعش للسحابة؟ طول ما هو كده ممنوع نسحب منها */
+function syncResetPending(){
+  try{
+    if(!S||!S.meta)return false;
+    var la=Number(S.meta.resetAt)||0;
+    if(!la)return false;
+    var st=syncStore();
+    var bm=(st&&st.base&&st.base.meta)?st.base.meta:null;
+    if(!bm)return true;                      /* لسه مفيش نسخة مرفوعة أصلاً */
+    return resetNewer(S.meta,bm);
+  }catch(_){ return false; }
+}
 async function syncTick(){
   try{
     var _w=Date.now();
@@ -4795,6 +4807,13 @@ async function syncTick(){
     var st=syncStore();
     var _fp=!!st.conflict;
     if(st.dirty&&!_fp&&!document.hidden&&!syncLead()){ syncSchedule(1500); return; }
+    if(syncResetPending()){
+      /* في استرجاع محلي أحدث من آخر دفع مؤكد: منسحبش من السحابة، ندفع الأول */
+      var _rsp=syncStore();
+      if(!_rsp.dirty){ _rsp.dirty=true; _rsp.gen=(_rsp.gen||0)+1; syncStoreSet(_rsp); }
+      syncSchedule(600);
+      return;
+    }
     if(!st.dirty||_fp||(SYNC.myRev!==null&&Number(st.rev||0)!==SYNC.myRev)){
       var pr=await licCall('sync',{op:'pull',token:captured,baseRev:_fp?-1:(st.rev||0)});
       if((authGet()||{}).t!==captured)return;
@@ -4889,6 +4908,16 @@ async function syncTick(){
       if((authGet()||{}).t!==captured)return;
       if(prc&&prc.ok&&prc.data){
         var mine=syncSnapshot();
+        if(resetNewer(mine.meta,(prc.data||{}).meta)){
+          /* استرجاع/استبدال على الجهاز أحدث من نسخة السيرفر: نسخة الجهاز تكسب بالكامل، مفيش اتحاد */
+          var nR=syncStore();
+          nR.rev=prc.rev; nR.at=prc.at; nR.base=prc.data; nR.conflict=false; delete nR.notice; nR.tries=0; delete nR.err;
+          nR.dirty=true; nR.gen=(nR.gen||0)+1;
+          syncStoreSet(nR); SYNC.myRev=Number(nR.rev||0);
+          try{ _saveRaw(); }catch(_eR){}
+          syncBaseline=syncSnapStr(); render(); syncSchedule(200);
+          return;
+        }
         S.items=syncMerge(next.base, mine, prc.data);
         function unionById(local,remote,base){
           var bm={};(base||[]).forEach(function(x){if(x&&x.id)bm[x.id]=JSON.stringify(x)});
