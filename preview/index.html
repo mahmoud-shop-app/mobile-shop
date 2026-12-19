@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.90';
+var BUILD_ID='2026-12-17.91';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1173,14 +1173,24 @@ function stockAudit(){
 /* الفاتورة دي لسه على الجهاز ومش مرفوعة للسحابة؟ */
 var _CHIP_RENDER_AT=0;
 function syncRefreshChips(){
-  /* الدفع خلص وbase اتحدّث: الصفوف اللي عليها «على الجهاز» تتحدّث لوحدها */
+  /* الدفع خلص وbase اتحدّث: نشيل شيب «على الجهاز» من مكانه بالظبط — من غير render ومن غير ما نلمس شيت مفتوح */
   try{
     if(typeof document==='undefined')return;
-    if(Date.now()-_CHIP_RENDER_AT<1200)return;
-    if(document.querySelector('#sheetWrap .sheet'))return;      /* ممنوع نرسم فوق شيت مفتوح */
+    var els=document.querySelectorAll('[data-chip="unpushed"]');
+    var removed=0;
+    for(var i=0;i<els.length;i++){
+      var el=els[i], sid=el.getAttribute('data-sale');
+      var sl=null;
+      for(var k=0;k<(S.sales||[]).length;k++){ if(S.sales[k]&&S.sales[k].id===sid){ sl=S.sales[k]; break; } }
+      if(!sl)continue;
+      if(!saleUnpushed(sl)&&el.parentNode){ el.parentNode.removeChild(el); removed++; }
+    }
+    if(removed)return;                                        /* اتحدّث في مكانه: مفيش داعي لأي رسم */
+    if(document.querySelector('#sheetWrap .sheet'))return;     /* شيت مفتوح: ممنوع full render */
     if(typeof UI==='undefined'||UI.route!=='sales')return;
+    if(Date.now()-_CHIP_RENDER_AT<1200)return;
     _CHIP_RENDER_AT=Date.now();
-    render();
+    render();                                                  /* شبكة أمان لما مفيش شيت مفتوح */
   }catch(_){}
 }
 function saleUnpushed(s){
@@ -2708,7 +2718,7 @@ function screenSales(){
   var invHtml=inv.length?inv.map(function(s){
     var dead=saleCancelled(s), rets=saleReturns(s);
     var stChip=s._notSaved?'<div class="chip bad">مش محفوظ</div>':(dead?'<div class="chip bad">ملغية</div>':(rets.length?'<div class="chip warn">مرتجع</div>':''));
-    if(!s._notSaved&&saleUnpushed(s))stChip+='<div class="chip warn" title="الفاتورة لسه على الجهاز ومش مرفوعة للسحابة">على الجهاز</div>';
+    if(!s._notSaved&&saleUnpushed(s))stChip+='<div class="chip warn" data-chip="unpushed" data-sale="'+esc(s.id)+'" title="الفاتورة لسه على الجهاز ومش مرفوعة للسحابة">على الجهاز</div>';
     var amtHtml=dead
       ?'<b class="strike" style="font-variant-numeric:tabular-nums">'+mv(saleTotal(s))+'</b>'
       :(rets.length
