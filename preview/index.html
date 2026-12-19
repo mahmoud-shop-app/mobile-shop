@@ -810,7 +810,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.66';
+var BUILD_ID='2026-12-17.67';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -952,6 +952,8 @@ function dedupeSalesSerials(list){
 }
 function mergeInto(local,stored){
   var out={changed:false,conflicts:[]};
+  /* نسخة الجهاز اللي بعد مسح/استبدال أحدث: مفيش اتحاد بيرجّع المحذوف */
+  if((Number(((local.meta||{}).resetAt)||0))>(Number(((stored.meta||{}).resetAt)||0)))return out;
   SYNC_COLLS.forEach(function(coll){
     var L=local[coll]||[], T=stored[coll]||[], i, r;
     var byId={};
@@ -975,7 +977,7 @@ function mergeInto(local,stored){
     }
     for(i=0;i<T.length;i++){
       r=T[i];
-      if(r&&r.id&&!seen[r.id]){L.push(r);out.changed=true;}
+      if(r&&r.id&&!seen[r.id]&&!isDel(r.id)){L.push(r);out.changed=true;}
     }
     if(coll==='sales'&&dedupeSalesSerials(L))out.changed=true;
     local[coll]=L;
@@ -1530,6 +1532,25 @@ function seed(){
 }
 function emptyDB(){
   return {shop:{name:'محل موبيلات',phone:''},items:[],sales:[],repairs:[],services:[],seq:1001,seeded:false,meta:{lastBackupAt:null}};
+}
+/* المحذوف بيتسجل عشان الدمج مايرجّعهوش */
+function markDel(id){
+  if(!id)return;
+  if(!S.meta)S.meta={};
+  if(!S.meta.del||typeof S.meta.del!=='object')S.meta.del={};
+  S.meta.del[id]=Date.now();
+  var cut=Date.now()-1000*60*60*24*180;
+  for(var k in S.meta.del){ if(Number(S.meta.del[k])<cut)delete S.meta.del[k]; }
+}
+function isDel(id){ return !!(id&&S.meta&&S.meta.del&&S.meta.del[id]); }
+/* بعد مسح/استبدال/حذف: نرفع الحالة الجديدة للسيرفر فورًا (نفس اللي بيعمله «ارفع المحل الفاضي») */
+function syncForcePush(){
+  try{
+    var st=syncStore(); if(!st)return;
+    st.allowEmpty=true; delete st.emptyHold; delete st.notice;
+    st.dirty=true; st.gen=(st.gen||0)+1;
+    syncStoreSet(st); syncSchedule(200);
+  }catch(_){}
 }
 
 /* ==== تنظيفة لمرة واحدة: حساب الفحص اللي اتكتب بالغلط على مفاتيح النسخة الحقيقية ==== */
@@ -3139,61 +3160,107 @@ function deflateBytes(u8){
     }catch(e){ rej(e); }
   });
 }
-function pdfBytes(w,h,data,filter,cs,L){
-  /* one page, the invoice image placed on it: no dialog */
+/* ---- PDF بعدة صفحات: كل صفحة جزء من الفاتورة بنفس العرض، والهيدر بيتكرر ---- */
+function pdfGeom(){
+  var pw=595, ph=842, m=28.35;                 /* A4، هامش 10 مم */
+  return {pw:pw,ph:ph,m:m,aw:r2(pw-2*m),ah:r2(ph-2*m)};
+}
+function pdfPages(L,pages){
   var enc=function(str){var o=new Uint8Array(str.length);for(var i=0;i<str.length;i++)o[i]=str.charCodeAt(i)&255;return o;};
-  var PW=L.pw, PH=L.ph;
-  var parts=[],off=[],len=0;
+  var objs=[],next=1;
+  function push(body,stream){var o={n:next++,body:body,stream:stream};objs.push(o);return o;}
+  var cat=push('<< /Type /Catalog /Pages 2 0 R >>');
+  var pagesObj=push(null);
+  var kids=[];
+  pages.forEach(function(p){
+    var dh=r2(L.aw*p.h/p.w), y=r2(L.ph-L.m-dh);
+    var content='q '+L.aw+' 0 0 '+dh+' '+L.m+' '+y+' cm /Im0 Do Q';
+    var pageN=next++, contentN=next++, imageN=next++;
+    objs.push({n:pageN,body:'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+L.pw+' '+L.ph+'] /Resources << /XObject << /Im0 '+imageN+' 0 R >> >> /Contents '+contentN+' 0 R >>'});
+    objs.push({n:contentN,body:'<< /Length '+content.length+' >>',stream:content});
+    objs.push({n:imageN,body:'<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace '+p.cs+' /BitsPerComponent 8 /Filter '+p.filter+' /Length '+p.data.length+' >>',stream:p.data});
+    kids.push(pageN+' 0 R');
+  });
+  pagesObj.body='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>';
+  objs.sort(function(a,b){return a.n-b.n;});
+  var parts=[],off={},len=0;
   function add(x){var b=(typeof x==='string')?enc(x):x;parts.push(b);len+=b.length;}
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  var content='q '+L.dw+' 0 0 '+L.dh+' '+L.x+' '+L.y+' cm /Im0 Do Q';
-  function obj(n,body,stream){
-    off[n]=len;
-    add(n+' 0 obj\n'+body+'\n');
-    if(stream!=null){add('stream\n');add(stream);add('\nendstream\n');}
+  objs.forEach(function(o){
+    off[o.n]=len;
+    add(o.n+' 0 obj\n'+o.body+'\n');
+    if(o.stream!=null){add('stream\n');add(o.stream);add('\nendstream\n');}
     add('endobj\n');
-  }
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
-  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
-  obj(4,'<< /Length '+content.length+' >>',content);
-  obj(5,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace '+cs+' /BitsPerComponent 8 /Filter '+filter+' /Length '+data.length+' >>',data);
-  var xref=len;
-  var t='xref\n0 6\n0000000000 65535 f \n';
-  for(var i=1;i<=5;i++){var o=String(off[i]);while(o.length<10)o='0'+o;t+=o+' 00000 n \n';}
-  t+='trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  });
+  var xref=len, maxN=objs.length;
+  var t='xref\n0 '+(maxN+1)+'\n0000000000 65535 f \n';
+  for(var i=1;i<=maxN;i++){var o2=String(off[i]||0);while(o2.length<10)o2='0'+o2;t+=o2+' 00000 n \n';}
+  t+='trailer\n<< /Size '+(maxN+1)+' /Root '+cat.n+' 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
   add(t);
   var out=new Uint8Array(len),pos=0;
   for(var k=0;k<parts.length;k++){out.set(parts[k],pos);pos+=parts[k].length;}
   return out;
 }
-function r2(n){return Math.round(n*100)/100;}
-function pdfLayout(w,h){
-  var pw=595, ph=842, m=28.35;            /* A4 portrait, 10 mm margin */
-  var aw=pw-2*m, ah=ph-2*m;
-  var dw=aw, dh=dw*h/w;
-  if(dh>ah){ dh=ah; dw=dh*w/h; }          /* a very long invoice still stays on one page */
-  return {pw:pw,ph:ph,dw:r2(dw),dh:r2(dh),x:r2((pw-dw)/2),y:r2(ph-m-dh)};
+function drawInvBand(ctx,cw,hb,s){
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cw,hb);
+  ctx.strokeStyle='#d7dee7'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,hb-1); ctx.lineTo(cw,hb-1); ctx.stroke();
+  var fs=Math.round(hb*0.44);
+  ctx.textBaseline='middle';
+  ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle='#0f172a'; ctx.font=invF('900',fs);
+  ctx.fillText(S.shop.name||'اسم المحل', cw-16, hb/2);
+  ctx.direction='rtl'; ctx.textAlign='left'; ctx.fillStyle='#475569'; ctx.font=invF('700',fs*0.9);
+  ctx.fillText('فاتورة '+String(s.serial||'')+' · '+fdt(s.date), 16, hb/2);
+  ctx.textBaseline='alphabetic';
+}
+/* بيقسّم صورة الفاتورة على صفحات بنفس العرض (من غير تصغير) والهيدر بيتكرر */
+function invPages(cv,L,SC,s){
+  var cw=cv.width, ch=cv.height;
+  var pageH=Math.floor(L.ah/(L.aw/cw));
+  var hb=Math.round(30*SC);
+  var out=[], y=0, first=true;
+  while(y<ch){
+    var top=first?0:hb;
+    var avail=pageH-top;
+    if(avail<40)break;
+    var h=Math.min(avail,ch-y);
+    var c=document.createElement('canvas'); c.width=cw; c.height=top+h;
+    var x=c.getContext('2d');
+    x.fillStyle='#ffffff'; x.fillRect(0,0,cw,top+h);
+    if(!first)drawInvBand(x,cw,hb,s);
+    x.drawImage(cv,0,y,cw,h,0,top,cw,h);
+    out.push(c);
+    y+=h; first=false;
+  }
+  return out;
+}
+function pdfPageImage(cv){
+  var w=cv.width,h=cv.height;
+  function jpegPath(){
+    return new Promise(function(res,rej){
+      cv.toBlob(function(b){
+        if(!b){rej(new Error('no blob'));return;}
+        b.arrayBuffer().then(function(ab){res({w:w,h:h,data:new Uint8Array(ab),filter:'/DCTDecode',cs:'/DeviceRGB'});},rej);
+      },'image/jpeg',0.95);
+    });
+  }
+  var px=null;
+  try{ px=cv.getContext('2d').getImageData(0,0,w,h).data; }catch(_e){}
+  if(px&&window.CompressionStream){
+    var rgb=new Uint8Array(w*h*3),j=0;
+    for(var i=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2];}
+    return deflateBytes(rgb).then(function(z){return {w:w,h:h,data:z,filter:'/FlateDecode',cs:'/DeviceRGB'};},jpegPath);
+  }
+  return jpegPath();
 }
 function invSavePdf(s){
-  buildInvoiceCanvas(s,3).then(function(cv){
-    var w=cv.width,h=cv.height,L=pdfLayout(w,h);
-    function jpegPath(){
-      return new Promise(function(res,rej){
-        cv.toBlob(function(b){
-          if(!b){rej(new Error('no blob'));return;}
-          b.arrayBuffer().then(function(ab){res(pdfBytes(w,h,new Uint8Array(ab),'/DCTDecode','/DeviceRGB',L));},rej);
-        },'image/jpeg',0.95);
-      });
-    }
-    var px=null;
-    try{ px=cv.getContext('2d').getImageData(0,0,w,h).data; }catch(_e){}
-    if(px&&window.CompressionStream){
-      var rgb=new Uint8Array(w*h*3),j=0;
-      for(var i=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2];}
-      return deflateBytes(rgb).then(function(z){return pdfBytes(w,h,z,'/FlateDecode','/DeviceRGB',L);},jpegPath);
-    }
-    return jpegPath();
+  var SC=3;
+  buildInvoiceCanvas(s,SC).then(function(cv){
+    var L=pdfGeom();
+    var pages=invPages(cv,L,SC,s);
+    return Promise.all(pages.map(pdfPageImage)).then(function(imgs){
+      return pdfPages(L,imgs);
+    });
   }).then(function(bytes){
     invDownload(new Blob([bytes],{type:'application/pdf'}),invFileName(s));
     toast(T('الفاتورة نزلت على جهازك'));
@@ -4123,7 +4190,7 @@ function syncClone(x){return JSON.parse(JSON.stringify(x));}
 function syncSnapshot(){
   var o={shop:{},items:S.items,sales:S.sales,repairs:[],services:S.services,meta:{},seq:S.seq};
   ['name','phone','phone2','address'].forEach(function(k){if(S.shop&&typeof S.shop[k]==='string')o.shop[k]=S.shop[k];});
-  ['lowAcc','lowDev','logo'].forEach(function(k){if(S.meta&&S.meta[k]!=null)o.meta[k]=S.meta[k];});
+  ['lowAcc','lowDev','logo','resetAt','resetId','del'].forEach(function(k){if(S.meta&&S.meta[k]!=null)o.meta[k]=S.meta[k];});
   o.repairs=S.repairs.map(function(r){var o={};['id','customer','phone','device','imei','fault','price','parts','status','dateIn','dateOut','cancelled','cancelledAt','lockType','lockCode','_upd'].forEach(function(k){if(r[k]!=null)o[k]=r[k];});return o;});
   return syncClone(o);
 }
@@ -4133,6 +4200,7 @@ function syncApplyView(data,at){
   if(!data||!data.items)return;
   if(!Array.isArray(data.repairs))data.repairs=[];
   if(!Array.isArray(data.sales))data.sales=[];
+  ['items','sales','repairs','services'].forEach(function(k){ if(Array.isArray(data[k]))data[k]=data[k].filter(function(x){return !isDel(x&&x.id);}); });
   if(!Array.isArray(data.services))data.services=[];
   if(!data.shop)data.shop={};
   if(!data.meta)data.meta={};
@@ -4189,8 +4257,9 @@ function mergeColl(local,remote,base){
     else if(b&&ls===b)pick=r;
     else if(b&&rs===b)pick=l;
     else { var lt=(l._upd||0),rt=(r._upd||0); pick=(lt>=rt)?l:r; }
-    if(pick)out.push(pick);
     if(l&&r&&!!l.cancelled!==!!r.cancelled)pick=l.cancelled?l:r;
+    if(pick&&!l&&isDel(pick.id))pick=null;
+    if(pick)out.push(pick);
   });
   return out;
 }
@@ -4539,6 +4608,16 @@ async function syncTick(){
         if(_unsent){
           /* الجهاز عنده شغل السيرفر ما شافهوش: ندمج بدل ما نستبدل، وبعدها نرفع */
           var mineU=syncSnapshot();
+          var _resetL=Number(((mineU.meta||{}).resetAt)||0), _resetR=Number((((pr.data||{}).meta||{}).resetAt)||0);
+          if(_resetL>_resetR){
+            /* مسح/استبدال على الجهاز أحدث من نسخة السيرفر: نسخة الجهاز تكسب بالكامل، مفيش اتحاد */
+            n0.rev=pr.rev;n0.at=pr.at;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;
+            n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(syncCanon(syncSnapshot()));n0.snap=syncSnapStr();
+            syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);
+            try{ _saveRaw(); }catch(_e4b){}
+            syncBaseline=syncSnapStr(); render(); syncSchedule(200);
+            return;
+          }
           S.items=syncMerge(n0.base,mineU,pr.data);
           if(pr.data.sales)S.sales=mergeColl(mineU.sales,pr.data.sales,n0.base?n0.base.sales:null);
           if(pr.data.repairs)S.repairs=mergeColl(mineU.repairs,pr.data.repairs,n0.base?n0.base.repairs:null);
@@ -4550,6 +4629,16 @@ async function syncTick(){
           n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(syncCanon(syncSnapshot()));n0.snap=syncSnapStr();
           syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);
           try{ _saveRaw(); }catch(_e4){}
+          syncBaseline=syncSnapStr(); render(); syncSchedule(200);
+          return;
+        }
+        var _resetL2=Number(((syncSnapshot()||{}).meta||{}).resetAt)||0, _resetR2=Number((((pr.data||{}).meta||{}).resetAt)||0);
+        if(_resetL2>_resetR2){
+          /* الجهاز اتمسح/اتستبدل بعد نسخة السيرفر: منسحبش النسخة القديمة، هنرفع اللي عندنا */
+          n0.rev=pr.rev;n0.at=pr.at;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;
+          n0.dirty=true;n0.gen=(n0.gen||0)+1;n0.local=syncFingerprint(syncCanon(syncSnapshot()));n0.snap=syncSnapStr();
+          syncStoreSet(n0);SYNC.myRev=Number(n0.rev||0);
+          try{ _saveRaw(); }catch(_e4c){}
           syncBaseline=syncSnapStr(); render(); syncSchedule(200);
           return;
         }
@@ -4619,8 +4708,9 @@ async function syncTick(){
             else if(b&&ls===b)pick=r;
             else if(b&&rs===b)pick=l;
             else { var lt=(l._upd||0),rt=(r._upd||0); pick=(lt>=rt)?l:r; }
-            if(pick)out.push(pick);
             if(l&&r&&!!l.cancelled!==!!r.cancelled)pick=l.cancelled?l:r;
+            if(pick&&!l&&isDel(pick.id))pick=null;
+            if(pick)out.push(pick);
           });
           return out;
         }
@@ -6044,7 +6134,8 @@ document.addEventListener('click',async function(e){
       if(!(await askConfirm(LANG==='en'
         ? 'Delete "'+_nm+'" from stock for good? No invoice uses it.'
         : 'حذف "'+_nm+'" نهائي من قائمة البضاعة؟ مفيش فاتورة بتستخدمه.')))return;
-      S.items=S.items.filter(function(x){return x.id!==id;}); forceReplace=true; save(); closeSheet(); render(); toast('اتحذف');
+      markDel(id);
+      S.items=S.items.filter(function(x){return x.id!==id;}); forceReplace=true; save(); syncForcePush(); closeSheet(); render(); toast('اتحذف');
     }
   }
   else if(act==='cancel-repair'){
@@ -6081,7 +6172,8 @@ document.addEventListener('click',async function(e){
     if(!(await askConfirm(_wMsg)))return;
     try{ localStorage.setItem('mobile_shop_safety_v1',JSON.stringify({at:new Date().toISOString(),data:JSON.parse(JSON.stringify(S))})); }catch(_){}
     var keep=S.shop, oldSeq=Number(S.seq)||1001; S=emptyDB(); S.shop=keep||S.shop; S.seq=oldSeq;
-    resetSearchFilters(); forceReplace=true; save(); render(); askDone('اتمسحت البيانات. خدنا نسخة أمان قبل المسح، وتلاقيها في الإعدادات.');
+    S.meta=S.meta||{}; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* المسح أحدث من أي نسخة قديمة */
+    resetSearchFilters(); forceReplace=true; save(); syncForcePush(); render(); askDone('اتمسحت البيانات. خدنا نسخة أمان قبل المسح، وتلاقيها في الإعدادات.');
   }
   else if(act==='reseed'){
     var _rI=S.items.filter(function(i){return !i.archived;}).length, _rS=S.sales.length, _rR=S.repairs.length, _rV=S.services.length;
@@ -6092,7 +6184,8 @@ document.addEventListener('click',async function(e){
     try{ localStorage.setItem('mobile_shop_safety_v1',JSON.stringify({at:new Date().toISOString(),data:JSON.parse(JSON.stringify(S))})); }catch(_){}
     var keep2=S.shop, oldSeq2=Number(S.seq)||1001; S=seed(); S.shop=keep2||S.shop;
     S.seq=Math.max(oldSeq2, Number(S.seq)||1001);
-    resetSearchFilters(); forceReplace=true; save(); render(); askDone('رجعت البيانات التجريبية. خدنا نسخة أمان قبل الاستبدال، وتلاقيها في الإعدادات.');
+    S.meta=S.meta||{}; S.meta.resetAt=Date.now(); S.meta.resetId=uid();   /* الاستبدال أحدث من أي نسخة قديمة */
+    resetSearchFilters(); forceReplace=true; save(); syncForcePush(); render(); askDone('رجعت البيانات التجريبية. خدنا نسخة أمان قبل الاستبدال، وتلاقيها في الإعدادات.');
   }
 });
 function fixDigits(el){
