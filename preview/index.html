@@ -5977,7 +5977,11 @@ document.addEventListener('submit',async function(e){
       var dupIt=S.items.filter(function(x){
         return x.id!==curId&&x.type==='device'&&imeiDigits(x.imei)===imDigits;
       })[0];
-      if(dupIt){fieldErr(f,'imei','رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة');return;}
+      if(dupIt){
+        var _dv=saleOfItemLive(dupIt);
+        fieldErr(f,'imei',(_dv&&_dv.sale)?('رقم التعريف ده متباع على فاتورة '+_dv.sale.serial):(dupIt.archived?'رقم التعريف ده لمخزون مؤرشف':'رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة'));
+        return;
+      }
       var soldHit=null;
       (S.sales||[]).forEach(function(sl){
         if(soldHit||saleCancelled(sl))return;
