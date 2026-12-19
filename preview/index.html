@@ -810,7 +810,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.67';
+var BUILD_ID='2026-12-17.68';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -3161,6 +3161,7 @@ function deflateBytes(u8){
   });
 }
 /* ---- PDF بعدة صفحات: كل صفحة جزء من الفاتورة بنفس العرض، والهيدر بيتكرر ---- */
+function r2(n){return Math.round(n*100)/100;}
 function pdfGeom(){
   var pw=595, ph=842, m=28.35;                 /* A4، هامش 10 مم */
   return {pw:pw,ph:ph,m:m,aw:r2(pw-2*m),ah:r2(ph-2*m)};
