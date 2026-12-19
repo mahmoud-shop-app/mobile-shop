@@ -810,7 +810,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.71';
+var BUILD_ID='2026-12-17.72';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -3241,9 +3241,21 @@ function invPages(cv,L,SC,s){
     var top=first?0:hb;
     var avail=pageH-top;
     if(avail<40)break;
-    /* بنقص عند حد سطر مش عند بكسل: أقرب حد سطر جوه الصفحة، بشرط الصفحة تفضل مليانة نصها على الأقل */
-    var limit=y+avail, cutY=limit, _minY=y+Math.round(avail*0.5);
-    for(var ci=0;ci<cuts.length;ci++){ if(cuts[ci]>_minY&&cuts[ci]<=limit){ cutY=cuts[ci]; } }
+    /* بنقص عند حد سطر مش عند بكسل: نفضّل حد يخلي الصفحة مليانة نصها على الأقل،
+       ولو مفيش، ناخد أقرب حد سطر قبل آخر الصفحة (حتى لو الصفحة قصيرة) — عمرنا ما بنقص في نص سطر */
+    var limit=y+avail, cutY=null, best=null, nextC=null, _minY=y+Math.round(avail*0.5);
+    for(var ci=0;ci<cuts.length;ci++){
+      var cc=cuts[ci];
+      if(cc<=y)continue;
+      if(cc<=limit){ best=cc; if(cc>=_minY)cutY=cc; }
+      else { nextC=cc; break; }
+    }
+    if(cutY==null){
+      if(best!=null)cutY=best;                       /* آخر حد سطر جوه الصفحة */
+      else if(nextC!=null&&nextC<=y+avail*1.12)cutY=nextC;  /* السطر الجاي أطول شوية: بياخده كامل بصفحة مصغّرة شوية */
+      else cutY=limit;                                /* سطر أطول من صفحة كاملة: مفيش حل غير القص */
+    }
+    if(!(cutY>y))cutY=(nextC!=null?nextC:limit);
     var h=Math.min(cutY-y,ch-y);
     var c=document.createElement('canvas'); c.width=cw; c.height=top+h;
     var x=c.getContext('2d');
