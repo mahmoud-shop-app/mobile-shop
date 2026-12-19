@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.48';
+var BUILD_ID='2026-12-17.49';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1681,6 +1681,7 @@ EN['قبل الإلغاء']='Before cancelling';
 EN['الصافي']='Net';
 EN['جدّد']='Reconnect';
 EN['درايف: مربوط']='Drive: linked';
+EN['بيزامن…']='Syncing…';
 EN['درايف: مش مربوط']='Drive: not linked';
 EN['درايف: محتاج تجديد']='Drive: needs reconnecting';
 EN['درايف: الملف مش موجود']='Drive: file missing';
@@ -1712,12 +1713,22 @@ function _rep(o,k,v){
   }
   return out+o.slice(idx);
 }
+var EN_RE=null;
+function _enRe(){
+  if(!EN_RE)EN_RE=new RegExp(EN_KEYS.map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}).join('|'),'g');
+  return EN_RE;
+}
+/* استبدال واحد من الشمال لليمين: المفتاح الأطول بيكسب دايمًا، ومفيش مفتاح بياكل جزء من مفتاح أطول */
 function T(s){
   if(LANG!=='en'||s==null)return s;
   var o=String(s);
   for(var i=0;i<EN_RULES.length;i++){o=o.replace(new RegExp(EN_RULES[i][0],'g'),EN_RULES[i][1]);}
-  for(var j=0;j<EN_KEYS.length;j++){o=_rep(o,EN_KEYS[j],EN[EN_KEYS[j]]);}
-  return o;
+  return o.replace(_enRe(),function(m,off,str){
+    var b=off>0?str.charAt(off-1):'', a=str.charAt(off+m.length);
+    if(_arw(b)||_arw(a))return m;
+    var v=EN[m];
+    return v==null?m:v;
+  });
 }
 var ACCENTS=[
   {k:'teal',n:'تركواز',c:'#2dd4bf',c2:'#14b8a6',ink:'#052521'},
@@ -3728,7 +3739,7 @@ function syncBanner(){
       msg=(LANG==='en'?'We could not upload the changes to the server'+syncErrText(st.err)+'. They are still saved on this device.':'مش قادرين نرفع التعديلات للسيرفر'+syncErrText(st.err)+'. التعديلات لسه محفوظة على الجهاز ده.');
       cls='bad';
       acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-retry">جرّب تاني</button><button type="button" class="btn sm ghost" data-act="sync-drop">شيل التعديل المعلّق</button></div>';
-    } else { msg=(LANG==='en'?'Changes are still uploading. They will be saved as soon as the network is back.':'فيه تعديلات لسه بتترفع. هتتحفظ أول ما النت يرجع.'); cls='warn'; }
+    } else { msg=(SYNC.busy?(LANG==='en'?'Uploading your changes…':'بيترفع دلوقتي…'):(LANG==='en'?'Your changes are saved on this device and will upload by themselves.':'التعديلات محفوظة على الجهاز وهتترفع لوحدها.')); cls='warn'; }
   }
   else if(st.at){msg=(LANG==='en'?'Last copy on the server: ':'آخر اتصال بالإنترنت: ')+syncTime(st.at)+'.';}
   if(!msg)return '';
