@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.79';
+var BUILD_ID='2026-12-17.80';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1508,6 +1508,7 @@ function moneyBar(){
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
 function uid(){return Math.random().toString(36).slice(2,9);}
 function todayISO(){var x=new Date();x.setHours(12,0,0,0);return x.toISOString();}
+function todayKey(){var x=new Date();return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate());}
 function sameDay(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate();}
 function sameMonth(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth();}
 var toastT;
@@ -1624,7 +1625,7 @@ S.sales.forEach(function(x){ if('warranty' in x){ delete x.warranty; _wr=true; }
 if(_wr) save();
 
 /* ============ router ============ */
-var UI={route:'inv',invQ:'',filter:'all',saleQ:'',repFilter:'all',repQ:'',svcFilter:'all',revealed:{},salesMonth:null,salesDay:null,moneyShown:false};
+var UI={route:'inv',invQ:'',filter:'all',saleQ:'',repFilter:'all',repQ:'',svcFilter:'all',revealed:{},salesMonth:null,salesDay:todayKey(),moneyShown:false};
 var BRAND_SVG='<svg viewBox="92 150 328 212" aria-hidden="true"><g fill="currentColor"><rect x="92" y="150" width="272" height="56" rx="28"/><rect x="120" y="228" width="272" height="56" rx="28"/><rect x="148" y="306" width="272" height="56" rx="28"/></g></svg>';
 var TABS=[['inv','البضاعة'],['sales','المبيعات'],['repair','الصيانة'],['fawry','خدمات الدفع'],['settings','الإعدادات']];
 var TITLES={inv:'البضاعة',sales:'المبيعات',repair:'الصيانة',fawry:'خدمات الدفع',settings:'الإعدادات'};
