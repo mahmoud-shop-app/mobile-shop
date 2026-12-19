@@ -799,7 +799,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.61';
+var BUILD_ID='2026-12-17.62';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -6221,7 +6221,11 @@ document.addEventListener('submit',async function(e){
       if(!it0){fieldErr(f,'item','صنف مش موجود في البضاعة');return;}
       if(!(Number(L0.unit)>0)){fieldErr(f,'price','سعر السطر '+(li2+1)+' لازم يكون أكبر من صفر');return;}
       var want=(Number(L0.qty)||0)+(used[L0.itemId]||0);
-      if(want>(Number(it0.qty)||0)){fieldErr(f,'qty','المتاح من '+itemLabel(it0)+' هو '+(Number(it0.qty)||0));return;}
+      if(want>(Number(it0.qty)||0)){
+        fieldErr(f,'qty','المتاح من '+itemLabel(it0)+' هو '+(Number(it0.qty)||0));
+        await askStop('البيعة ماتسجلتش — الكمية اللي في الفاتورة أكتر من المتاح.\n«'+itemLabel(it0)+'» المتاح منه '+(Number(it0.qty)||0)+' بس، والبيعة طلبت '+want+'\nشيل السطر أو قلّل الكمية وجرّب تاني.');
+        return;
+      }
       used[L0.itemId]=want;
     }
     var subAll=saleSub();
