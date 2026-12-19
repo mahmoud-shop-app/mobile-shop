@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.52';
+var BUILD_ID='2026-12-17.53';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -2050,7 +2050,7 @@ function render(){
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
   var _sh=shieldStored(_h);
   document.getElementById('app').innerHTML=unshield(Thtml(T(_sh.html)),_sh.list);
-  translateDom(document.getElementById('app'));
+  translateDom(document.body);
   if(LANG==='en'){
     try{
       var _nt=document.getElementById('nettxt');
@@ -3825,7 +3825,7 @@ function syncDropPending(){
     SYNC.error=''; syncSchedule(60); toast('اتشال التعديل المعلّق. بنجيب آخر نسخة…');
   });
 }
-function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();translateDom(document.getElementById('app'));}
+function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();translateDom(document.body);}
 function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++){if(k[j]==='_upd')continue;b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));}return '{'+b.join(',')+'}'; }
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
 function syncClone(x){return JSON.parse(JSON.stringify(x));}
@@ -3999,7 +3999,7 @@ DRV.paint=function(kind,txt){
 };
 DRV.busy=function(on){
   try{ var s=document.getElementById('drvsync'); if(s)s.style.visibility=on?'visible':'hidden'; }catch(e){}
-  translateDom(document.getElementById('app'));
+  translateDom(document.body);
 };
 DRV.state=function(k,extra){
   DRV.last=k;
