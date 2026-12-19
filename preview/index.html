@@ -819,7 +819,44 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.92';
+/* ===== عزل الـpreview عن اللايف =====
+   أي صفحة بتشتغل من مسار /preview/ بتاخد namespace خاص بيها في التخزين (preview__)
+   فالـpreview مايقراش ولا يكتب على بيانات المحل الحقيقي، واللايف زي ما هو بالظبط. */
+(function(){
+  try{
+    var _p=String(location.pathname||'');
+    if(!/\/preview(\/|$)/.test(_p))return;
+    var P='preview__';
+    window.__PREVIEW_NS__=P;
+    var _LS=window.localStorage, _SS=window.sessionStorage;
+    window.__RAW_LS__=_LS;
+    function ns(store){
+      var o={
+        getItem:function(k){try{return store.getItem(P+k);}catch(_){return null;}},
+        setItem:function(k,v){return store.setItem(P+k,v);},
+        removeItem:function(k){try{store.removeItem(P+k);}catch(_){}},
+        key:function(i){try{var n=0;for(var j=0;j<store.length;j++){var k=store.key(j);if(k&&k.indexOf(P)===0){if(n===i)return k.slice(P.length);n++;}}}catch(_){}return null;},
+        clear:function(){try{var ks=[];for(var j=0;j<store.length;j++){var k=store.key(j);if(k&&k.indexOf(P)===0)ks.push(k);}ks.forEach(function(k){store.removeItem(k);});}catch(_){}},
+        get length(){var n=0;try{for(var j=0;j<store.length;j++){var k=store.key(j);if(k&&k.indexOf(P)===0)n++;}}catch(_){}return n;}
+      };
+      return o;
+    }
+    var _wl=ns(_LS), _ws=ns(_SS);
+    var _okL=false;
+    try{ Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return _wl;}}); _okL=true; }catch(_e1){ try{ window.localStorage=_wl; _okL=true; }catch(_e2){} }
+    try{ Object.defineProperty(window,'sessionStorage',{configurable:true,get:function(){return _ws;}}); }catch(_e3){ try{ window.sessionStorage=_ws; }catch(_e4){} }
+    window.__PREVIEW_NS_OK__=_okL;
+    /* كاشات المتصفح كمان */
+    try{
+      if(window.caches&&window.caches.open){
+        var _op=window.caches.open.bind(window.caches);
+        window.caches.open=function(n){ return _op(P+String(n)); };
+      }
+    }catch(_e5){}
+  }catch(_){}
+})();
+
+var BUILD_ID='2026-12-17.93';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -891,7 +928,7 @@ function bcInit(){
   try{
     if(!('BroadcastChannel' in window))return;
     if(BC){try{BC.close();}catch(_){}}
-    BC=new BroadcastChannel('shop_tabs::'+KEY);
+    BC=new BroadcastChannel('shop_tabs::'+(window.__PREVIEW_NS__||'')+KEY);
     BC.onmessage=function(ev){
       if(!ev||!ev.data||ev.data.from===TAB_ID)return;
       if(document.querySelector('#sheetWrap .sheet')){
@@ -1716,7 +1753,7 @@ try{
 try{ var _au=null; try{ var _ar=localStorage.getItem('mobile_shop_auth_v2'); _au=_ar?JSON.parse(_ar):null; }catch(_e0){} if(_au&&_au.u){ KEY='mobile_shop_v1::'+_au.u; if(!localStorage.getItem(KEY)){ var _base=localStorage.getItem('mobile_shop_v1'); if(_base){ var _bd=null; try{_bd=JSON.parse(_base);}catch(_e1){} if(_bd&&!_bd.seeded) localStorage.setItem(KEY,_base); } } } }catch(e){}
 var _boot=load(), S=null;
 if(_boot.broken){ S=emptyDB(); writeLock=true; bootBroken=_boot.raw||''; }
-else { S=_boot.data; if(!S||!S.items){ S=emptyDB(); } save(); }
+else { S=_boot.data; if(!S||!S.items){ S=(window.__PREVIEW_NS__&&typeof seed==='function')?seed():emptyDB(); } save(); }
 ['items','sales','repairs','services'].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
 if(!S.shop) S.shop={name:'محل موبيلات',phone:''};
 if(!S.seq) S.seq=1001;
