@@ -799,7 +799,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.63';
+var BUILD_ID='2026-12-17.64';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -929,6 +929,8 @@ function dedupeSalesSerials(list){
         if(lb>la)best=r;
       }
     }
+    var _can=g.items.filter(function(x){return x&&x.cancelled;})[0];
+    if(_can)best=_can;
     out.push(best);
     g.items.forEach(function(r){
       if(r!==best){ try{ console.warn('[stock] duplicate invoice number '+g.key+': dropped '+r.id+', kept '+best.id); }catch(_){} }
@@ -951,7 +953,10 @@ function mergeInto(local,stored){
       if(!other)continue;
       if(JSON.stringify(other)===JSON.stringify(r))continue;
       var lu=Number(r._upd)||0, tu=Number(other._upd)||0;
-      if(lu!==tu){
+      if(coll==='sales'&&!!r.cancelled!==!!other.cancelled){
+        /* فاتورة ملغية مايصحّ إنها ترجع شغالة من نسخة أقدم */
+        if(other.cancelled){L[i]=other;out.changed=true;}
+      } else if(lu!==tu){
         if(tu>lu){L[i]=other;out.changed=true;}
       } else {
         out.conflicts.push({coll:coll,id:r.id,name:r.name||r.id,mine:r,theirs:other});
@@ -1272,7 +1277,7 @@ function saleReturnedCost(s){
   return Math.round(tot*100)/100;
 }
 /* ===== إلغاء الفواتير والمرتجعات ===== */
-function saleCancelled(s){return !!(s&&s.cancelled);}
+function saleCancelled(s){return !!(s&&(s.cancelled||s.cancelledAt||s.cancelNote));}
 function saleReturns(s){return (s&&Array.isArray(s.returns))?s.returns:[];}
 function saleReturnedQty(s){return saleReturns(s).reduce(function(a,r){return a+(Number(r.qty)||0);},0);}
 function saleRefund(s){var v=saleReturns(s).reduce(function(a,r){return a+(Number(r.amount)||0);},0);return Math.round(v*100)/100;}
@@ -1337,6 +1342,8 @@ function doVoid(s,why){
     if(lq>0)rest.push({i:i,lq:lq});
   }
   s.cancelled=true; s.cancelledAt=new Date().toISOString(); s.cancelNote=why;
+  /* الإلغاء مايترجعش: بنختم الطابع هنا عشان النسخة الملغية تكسب أي دمج قدام نسخة قديمة */
+  s._upd=Date.now();
   for(var j=0;j<rest.length;j++){
     if(restoreStock(s,rest[j].lq,rest[j].i))dl.push({itemId:lines[rest[j].i].itemId,dqty:rest[j].lq,clearSold:true});
   }
@@ -4149,6 +4156,7 @@ function mergeColl(local,remote,base){
     else if(b&&rs===b)pick=l;
     else { var lt=(l._upd||0),rt=(r._upd||0); pick=(lt>=rt)?l:r; }
     if(pick)out.push(pick);
+    if(l&&r&&!!l.cancelled!==!!r.cancelled)pick=l.cancelled?l:r;
   });
   return out;
 }
@@ -4578,6 +4586,7 @@ async function syncTick(){
             else if(b&&rs===b)pick=l;
             else { var lt=(l._upd||0),rt=(r._upd||0); pick=(lt>=rt)?l:r; }
             if(pick)out.push(pick);
+            if(l&&r&&!!l.cancelled!==!!r.cancelled)pick=l.cancelled?l:r;
           });
           return out;
         }
@@ -6354,19 +6363,26 @@ document.addEventListener('submit',async function(e){
     if(!rs2){toast('الفاتورة مش موجودة');return;}
     if(saleCancelled(rs2)){toast('الفاتورة دي ملغية');return;}
     var picks=[];
-    var bad=false;
+    var badList=[];
     [].slice.call(f.querySelectorAll('input[data-li]')).forEach(function(inp){
       var li=Number(inp.getAttribute('data-li'));
       var raw=String(inp.value||'').trim();
       if(!raw||raw==='0')return;
-      if(!/^[0-9]+$/.test(raw)){fieldErr(f,'qty','الكمية لازم رقم صحيح');bad=true;return;}
+      if(!/^[0-9]+$/.test(raw)){badList.push({li:li,kind:'num'});return;}
       var q=Number(raw);
       if(q<=0)return;
       var left=saleLineReturnable(rs2,li);
-      if(q>left){fieldErr(f,'qty','الكمية أكبر من المتبقي ('+left+')');bad=true;return;}
+      if(q>left){badList.push({li:li,kind:'over',q:q,left:left});return;}
       picks.push({li:li,qty:q,amount:retAmount(rs2,q,li)});
     });
-    if(bad)return;
+    if(badList.length){
+      var _rlines=saleLines(rs2);
+      var _rname=function(li){ var l=_rlines[li]; return l?(l.title||l.name||('سطر '+(li+1))):('سطر '+(li+1)); };
+      fieldErr(f,'qty',badList.map(function(b){ return b.kind==='num' ? ('«'+_rname(b.li)+'» الكمية لازم رقم صحيح') : ('المتبقي من «'+_rname(b.li)+'» '+b.left); }).join(' · '));
+      var _rmsg=badList.map(function(b){ return b.kind==='num' ? ('«'+_rname(b.li)+'»: الكمية لازم رقم صحيح.') : ('«'+_rname(b.li)+'»: المتبقي للرجوع '+b.left+' بس، وانت كتبت '+b.q+'.'); }).join('\n');
+      await askStop('المرتجع ماتسجلش — الكمية أكبر من المتبقي.\n'+_rmsg+'\nظبط الكميات وجرّب تاني، ومفيش أي سطر اتغيّر.');
+      return;
+    }
     if(!picks.length){toast('اكتب كمية في صنف واحد على الأقل');return;}
     var why=String(d.get('why')||'').trim();
     if(!doReturns(rs2,picks,why)){render();return;}
