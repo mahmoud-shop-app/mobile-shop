@@ -1410,6 +1410,7 @@ var UI={route:'inv',invQ:'',filter:'all',saleQ:'',repFilter:'all',repQ:'',svcFil
 var BRAND_SVG='<svg viewBox="92 150 328 212" aria-hidden="true"><g fill="currentColor"><rect x="92" y="150" width="272" height="56" rx="28"/><rect x="120" y="228" width="272" height="56" rx="28"/><rect x="148" y="306" width="272" height="56" rx="28"/></g></svg>';
 var TABS=[['inv','البضاعة'],['sales','المبيعات'],['repair','الصيانة'],['fawry','خدمات الدفع'],['settings','الإعدادات']];
 var TITLES={inv:'البضاعة',sales:'المبيعات',repair:'الصيانة',fawry:'خدمات الدفع',settings:'الإعدادات'};
+var LEADS_EN={inv:'Track your shop stock: devices and accessories. Your data is saved on your device and on your Drive.'};
 var LEADS={inv:'تابع بضاعة المحل من أجهزة وإكسسوارات. بياناتك محفوظة على جهازك وعلى درايف بتاعك.',
   sales:'تابع الفواتير ومكسبك خلال الشهر.',
   repair:'أجهزة العملاء اللي في الصيانة وحالتها.',
@@ -1979,7 +1980,7 @@ function render(){
   var _h=
     '<header class="top"><div class="top-in"><div class="top-identity"><div><div class="brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div><div class="shop"><span class="dot"></span><span class="shop-name">'+esc(S.shop.name||'محل موبيلات')+'</span></div></div><div class="ms-slot"></div></div>'+
     '<div class="sync-row" id="syncRow"><span id="syncChip" class="sync-chip sync-off"></span></div>'+
-    '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
+    '<div class="lead">'+(LANG==='en'?(LEADS_EN[r]||LEADS[r]):LEADS[r])+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
     '<main class="app">'+licBanner()+trialBanner()+'<div id="stockSyncState">'+syncBanner()+'</div>'+storeBanner()+screen(r)+'</main>';
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
   var _sh=shieldStored(_h);
