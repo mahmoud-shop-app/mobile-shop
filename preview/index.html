@@ -810,7 +810,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.72';
+var BUILD_ID='2026-12-17.73';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2619,7 +2619,7 @@ function applySale(){
 var SALE_LINES=[];
 function saleSub(){ return Math.round(SALE_LINES.reduce(function(a,l){return a+(Number(l.qty)||0)*(Number(l.unit)||0);},0)*100)/100; }
 function saleSheet(){
-  var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived;});
+  var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived&&!saleOfItemLive(i);});
   var accs=S.items.filter(function(i){return i.type==='acc'&&i.qty>0&&!i.archived;});
   if(!devs.length&&!accs.length){toast('مفيش بضاعة متاحة للبيع');return;}
   var start=devs.length?'device':'acc';
@@ -2698,11 +2698,15 @@ function saleAddLine(){
   }
   var unit=Number(String((document.getElementById('salePrice')||{}).value||'').replace(/[^\d.]/g,''))||0;
   if(!(unit>0)){fieldErr(f,'price','اكتب سعر البيع');return;}
+  if(kind==='device'&&it.type!=='device'){fieldErr(f,'item','الصنف ده مش جهاز — اختار من تاب الأجهزة');return;}
+  if(kind==='acc'&&it.type!=='acc'){fieldErr(f,'item','الصنف ده جهاز — اختار من تاب الإكسسوارات');return;}
   var qty=1;
   if(kind==='acc'){
-    var qRaw=String((document.getElementById('saleQty')||{}).value||'').trim()||'1';
+    var qRaw=String((document.getElementById('saleQty')||{}).value||'').trim();
+    if(qRaw==='')qRaw='1';
     if(!/^[0-9]+$/.test(qRaw)){fieldErr(f,'qty','الكمية لازم رقم صحيح من غير كسور');return;}
     qty=Number(qRaw);
+    if(!(qty>0)){fieldErr(f,'qty','الكمية لازم 1 على الأقل');return;}
   }
   var already=SALE_LINES.filter(function(l){return l.itemId===itemId;}).reduce(function(a,l){return a+(Number(l.qty)||0);},0);
   if(qty+already>(Number(it.qty)||0)){fieldErr(f,'qty','المتاح من '+itemLabel(it)+' هو '+(Number(it.qty)||0));return;}
@@ -2850,11 +2854,12 @@ function fillSaleItems(kind){
   shown.sort(function(a,b){ if((a.qty>0)!==(b.qty>0))return a.qty>0?-1:1; return a.label.localeCompare(b.label); });
   var cnt=document.getElementById('saleItemCount');
   if(cnt)cnt.textContent=(q?('بيبان '+shown.length+' من '+pool.length):('كل الأصناف: '+pool.length+(shown.filter(function(x){return x.qty>0}).length<pool.length?(' · منها '+(pool.length-shown.filter(function(x){return x.qty>0}).length)+' خلص أو مؤرشف'):'')));
+  var _emptyTxt=pool.length?T('مفيش صنف بالاسم ده'):T(kind==='device'?'مفيش أجهزة متاحة':'مفيش إكسسوارات متاحة');
   sel.innerHTML=shown.length?shown.map(function(x){
     var dis=x.qty>0?'':' disabled';
     var tag=x.qty>0?'':' · خلص';
     return '<option value="'+x.id+'" data-price="'+x.price+'" data-max="'+x.qty+'"'+dis+'>'+esc(x.label+tag)+'</option>';
-  }).join(''):'<option value="">مفيش صنف بالاسم ده</option>';
+  }).join(''):'<option value="">'+esc(_emptyTxt)+'</option>';
   var firstOk=null;
   for(var i=0;i<sel.options.length;i++){ if(!sel.options[i].disabled){firstOk=sel.options[i];break} }
   if(firstOk)sel.value=firstOk.value;
@@ -6397,6 +6402,11 @@ document.addEventListener('submit',async function(e){
       var L0=SALE_LINES[li2], it0=S.items.filter(function(x){return x.id===L0.itemId;})[0];
       if(!it0){fieldErr(f,'item','صنف مش موجود في البضاعة');return;}
       if(!(Number(L0.unit)>0)){fieldErr(f,'price','سعر السطر '+(li2+1)+' لازم يكون أكبر من صفر');return;}
+      if(!(Number(L0.qty)>0)){
+        fieldErr(f,'qty','الكمية في السطر '+(li2+1)+' لازم 1 على الأقل');
+        await askStop('البيعة ماتسجلتش — فيه سطر بكمية صفر.\nالسطر '+(li2+1)+' («'+itemLabel(it0)+'») كميته '+(Number(L0.qty)||0)+'.\nشيل السطر أو اكتب كمية 1 على الأقل وجرّب تاني.');
+        return;
+      }
       var want=(Number(L0.qty)||0)+(used[L0.itemId]||0);
       if(want>(Number(it0.qty)||0)){
         fieldErr(f,'qty','المتاح من '+itemLabel(it0)+' هو '+(Number(it0.qty)||0));
@@ -6428,7 +6438,8 @@ document.addEventListener('submit',async function(e){
     var _desc=SALE_LINES.map(function(L){return L.title+(L.imei?' ('+L.imei+')':'')+(Number(L.qty)>1?' × '+num(L.qty):'');}).join('\n');
     var linesOut=SALE_LINES.map(function(L){
       var it=S.items.filter(function(x){return x.id===L.itemId;})[0];
-      var q=Number(L.qty)||1, u=Number(L.unit)||0;
+      var q=Number(L.qty), u=Number(L.unit)||0;
+      if(!(q>0))q=0;   /* مفيش تحويل 0 لـ1: السطر ده اترفض فوق أصلًا */
       return {itemId:L.itemId,kind:L.kind,title:itemLabel(it),sub:itemSub(it),imei:L.imei||'',qty:q,unit:u,
         price:Math.round(q*u*100)/100,cost:Math.round((Number(it.buy)||0)*q*100)/100};
     });
