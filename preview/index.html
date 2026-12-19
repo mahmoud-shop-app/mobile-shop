@@ -810,7 +810,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.65';
+var BUILD_ID='2026-12-17.66';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1345,6 +1345,7 @@ function restoreStock(s,qty,li){
   return true;
 }
 function doVoid(s,why){
+  if(!s||saleCancelled(s))return false;      /* ملغية أصلًا: مفيش بضاعة ترجع تاني */
   var snap=snapStock(s);
   var lines=saleLines(s), rest=[], dl=[];
   /* الكمية اللي هترجع بتتحسب قبل ما الفاتورة تتعلم ملغية — بعدها saleLineReturnable بترجع صفر */
@@ -1362,6 +1363,16 @@ function doVoid(s,why){
   return true;
 }
 function doReturn(s,qty,amt,note,li){
+  if(!s||saleCancelled(s))return false;      /* فاتورة ملغية مفيش عليها مرتجع */
+  var li0=(li==null?0:Number(li));
+  var left0=saleLineReturnable(s,li0);
+  var q0=Number(qty)||0;
+  if(!(q0>0)||left0<=0)return false;
+  if(q0>left0){                                 /* مايترجعش أكتر من اللي فاضل فعلًا */
+    var a0=Number(amt)||0;
+    amt=Math.round(a0*(left0/q0)*100)/100;
+    qty=left0;
+  }
   var snap=snapStock(s);
   if(!Array.isArray(s.returns))s.returns=[];
   var rec={id:uid(),date:new Date().toISOString(),qty:qty,amount:amt,note:note||''};
@@ -1376,17 +1387,26 @@ function doReturn(s,qty,amt,note,li){
   return true;
 }
 function doReturns(s,list,note){
+  if(!s||saleCancelled(s))return false;      /* فاتورة ملغية مفيش عليها مرتجع */
   var snap=snapStock(s);
   if(!Array.isArray(s.returns))s.returns=[];
   var added=[], dl=[];
   list.forEach(function(r){
-    var rec={id:uid(),date:new Date().toISOString(),qty:r.qty,amount:r.amount,note:note||'',li:Number(r.li)};
+    var li=Number(r.li);
+    var want=Number(r.qty)||0;
+    var left=saleLineReturnable(s,li);          /* بيحسب اللي فاضل بعد أي سطر اتسجل قبله في نفس الفاتورة */
+    var q=Math.min(want,left);
+    if(!(q>0))return;
+    var amt=Number(r.amount)||0;
+    if(q<want&&want>0)amt=Math.round(amt*(q/want)*100)/100;
+    var rec={id:uid(),date:new Date().toISOString(),qty:q,amount:amt,note:note||'',li:li};
     s.returns.push(rec); added.push(rec);
-    if(restoreStock(s,r.qty,r.li)){
-      var _ln2=saleLines(s)[Number(r.li)];
-      if(_ln2)dl.push({itemId:_ln2.itemId,dqty:Number(r.qty)||1,clearSold:true});
+    if(restoreStock(s,q,li)){
+      var _ln2=saleLines(s)[li];
+      if(_ln2)dl.push({itemId:_ln2.itemId,dqty:q,clearSold:true});
     }
   });
+  if(!added.length)return false;
   if(!save({stock:dl})){
     unstock(s,snap);
     s.returns=s.returns.filter(function(x){return added.indexOf(x)<0;});
