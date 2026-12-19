@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.49';
+var BUILD_ID='2026-12-17.50';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1682,6 +1682,12 @@ EN['الصافي']='Net';
 EN['جدّد']='Reconnect';
 EN['درايف: مربوط']='Drive: linked';
 EN['بيزامن…']='Syncing…';
+EN['ملغية']='Cancelled';
+EN['ملغي']='Cancelled';
+EN['مش محفوظ']='Not saved';
+EN['جديدة']='new';
+EN['شحن رصيد ملغية']='Top-up cancelled';
+EN['فيه تعديل تاني من جهاز مختلف اتحفظ. الأحدث وقتًا في كل صنف هو اللي كسب.']='Another device saved a change. The newest one wins for each item.';
 EN['درايف: مش مربوط']='Drive: not linked';
 EN['درايف: محتاج تجديد']='Drive: needs reconnecting';
 EN['درايف: الملف مش موجود']='Drive: file missing';
@@ -2338,7 +2344,7 @@ function screenSales(){
     var amtHtml=dead
       ?'<b class="strike" style="font-variant-numeric:tabular-nums">'+mv(saleTotal(s))+'</b>'
       :(rets.length
-        ?'<b style="font-variant-numeric:tabular-nums">'+mv(saleNet(s))+'<span class="t-meta" style="display:block;text-align:left">من '+mv(saleTotal(s))+'</span></b>'
+        ?'<b style="font-variant-numeric:tabular-nums">'+mv(saleNet(s))+'<span class="t-meta" style="display:block;text-align:left">'+(LANG==='en'?'of ':'من ')+mv(saleTotal(s))+'</span></b>'
         :'<b style="font-variant-numeric:tabular-nums">'+mv(saleTotal(s))+'</b>');
     return '<div class="card tap" data-act="view-sale" data-id="'+s.id+'" data-s="'+esc((s.title+' '+(s.imei||'')+' '+s.customer+' '+(s.phone||'')+' '+s.serial+' '+saleStateLb(s)).toLowerCase())+'">'+
       '<div class="row-b"><div class="t-main">'+esc(s.title)+'</div><div style="display:flex;gap:6px;flex:none">'+stChip+'<div class="chip info">'+esc(s.serial)+'</div></div></div>'+
