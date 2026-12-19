@@ -162,6 +162,7 @@ body.locked{overflow:hidden}
 .rp .inv-print{display:block!important}
 .rp .inv-shop,.rp .inv-shop-a,.rp .inv-shop-p{color:#0f172a!important}
 .rp-note{display:block;font-size:10.5px;font-weight:600;color:#64748b;margin-top:1px}
+.rp-ttl{font-size:15.5px;font-weight:900;text-align:center;color:#0f172a;margin:13px 0 4px;letter-spacing:-.2px}
 @media print{.rp{padding:0;border-radius:0}}
 .cfm.guard{max-width:390px}
 .guard-ttl{font-size:15.5px;font-weight:800;text-align:center;margin-bottom:5px}
@@ -866,7 +867,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-18.02';
+var BUILD_ID='2026-12-18.03';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1833,7 +1834,7 @@ function thermalHeight(){
   return Math.min(400,Math.max(90,mm));
 }
 function thermal80CSS(mm){
-  return '@media print{@page{size:80mm '+mm+'mm;margin:3mm}.sheet-body{padding:3mm!important}.inv-shop{font-size:16px!important}.inv-shop-p{font-size:10.5px!important}.inv-row{font-size:11px!important;padding:2px 0!important}.inv-row>span{font-size:10px!important}.inv-row.sub>b{font-size:10.5px!important}.inv-it-name{font-size:12px!important}.inv-it-sub{font-size:10px!important}.inv-it-amt{font-size:12px!important}.inv-it-qty{font-size:9.5px!important}.inv-total-v{font-size:19px!important}.inv-total-l{font-size:10.5px!important}.inv-f{font-size:9.5px!important}.inv-sec+.inv-sec{margin-top:9px!important;padding-top:9px!important}.inv-total{margin-top:9px!important;padding-top:9px!important}}';
+  return '@media print{@page{size:80mm '+mm+'mm;margin:3mm}.sheet-body{padding:3mm!important}.inv-shop{font-size:16px!important}.inv-shop-p{font-size:10.5px!important}.inv-row{font-size:11px!important;padding:2px 0!important}.inv-row>span{font-size:10px!important}.inv-row.sub>b{font-size:10.5px!important}.inv-it-name{font-size:12px!important}.inv-it-sub{font-size:10px!important}.inv-it-amt{font-size:12px!important}.inv-it-qty{font-size:9.5px!important}.inv-total-v{font-size:19px!important}.inv-total-l{font-size:10.5px!important}.inv-f{font-size:9.5px!important}.rp-ttl{font-size:12px!important;margin:8px 0 3px!important}.inv-sec+.inv-sec{margin-top:9px!important;padding-top:9px!important}.inv-total{margin-top:9px!important;padding-top:9px!important}}';
 }
 function reportHeightMM(el){
   var h=el?el.getBoundingClientRect().height:0;
@@ -4371,7 +4372,6 @@ function reportHTML(){
   var phs=[S.shop.phone,S.shop.phone2].filter(function(v){return !!(v||'').trim();});
   function R(lb,v,sub){ return '<div class="inv-row'+(sub?' sub':'')+'"><span>'+lb+'</span><b>'+v+'</b></div>'; }
   var rows=[];
-  rows.push(R('التقرير',p.ttl.replace('تقرير ',''),false));
   rows.push(R('عدد الفواتير',num(d.n+d.canc)+(d.canc?(' <small style="font-weight:600">('+num(d.n)+' بدون الملغية)</small>'):''),true));
   rows.push(R('إجمالي البيع',egp(d.gross),true));
   if(d.retCnt||d.refunds)rows.push(R('مرتجعات ('+num(d.retCnt)+')','('+egp(d.refunds)+')',true));
@@ -4387,7 +4387,8 @@ function reportHTML(){
     '<div class="inv-shop">'+esc(S.shop.name||'اسم المحل')+'</div>'+
     (S.shop.address?'<div class="inv-shop-a">'+esc(S.shop.address)+'</div>':'')+
     (phs.length?'<div class="inv-shop-p">ت: '+phs.map(esc).join(' · ')+'</div>':'')+
-    '<div class="inv-sec" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--dash)">'+rows.join('')+'</div>'+
+    '<div class="rp-ttl">'+esc(p.ttl)+'</div>'+
+    '<div class="inv-sec" style="margin-top:6px;padding-top:12px;border-top:1px dashed var(--dash)">'+rows.join('')+'</div>'+
     '<div class="inv-total"><span class="inv-total-l">إجمالي المكسب</span><b class="inv-total-v">'+egp(d.profit)+'</b></div>'+
     '<div class="inv-f">اطبع في '+fdt(new Date().toISOString())+'</div>'+
     '</div></div>';
