@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.83';
+var BUILD_ID='2026-12-17.84';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1311,8 +1311,9 @@ function saleReturnedCost(s){
     var q=Number(r.qty)||0; if(!(q>0))return;
     var li=(r.li==null?0:Number(r.li));
     var ln=lines[li];
-    if(ln&&(Number(ln.qty)||0)>0)tot+=((Number(ln.cost)||0)/(Number(ln.qty)||1))*q;
-    else tot+=saleCostUnit(s)*q;
+    var _lc=ln?(Number(ln.cost)||0):0;
+    if(ln&&(Number(ln.qty)||0)>0&&_lc>0)tot+=(_lc/(Number(ln.qty)||1))*q;
+    else tot+=saleCostUnit(s)*q;   /* السطر من غير تكلفة: ناخد متوسط تكلفة الوحدة في الفاتورة بدل ما نخصم صفر */
   });
   return Math.round(tot*100)/100;
 }
@@ -4807,14 +4808,10 @@ async function syncTick(){
     var st=syncStore();
     var _fp=!!st.conflict;
     if(st.dirty&&!_fp&&!document.hidden&&!syncLead()){ syncSchedule(1500); return; }
-    if(syncResetPending()){
-      /* في استرجاع محلي أحدث من آخر دفع مؤكد: منسحبش من السحابة، ندفع الأول */
-      var _rsp=syncStore();
-      if(!_rsp.dirty){ _rsp.dirty=true; _rsp.gen=(_rsp.gen||0)+1; syncStoreSet(_rsp); }
-      syncSchedule(600);
-      return;
-    }
-    if(!st.dirty||_fp||(SYNC.myRev!==null&&Number(st.rev||0)!==SYNC.myRev)){
+    /* في استرجاع محلي أحدث من آخر دفعة مؤكدة: ممنوع السحب — لكن الدفع لازم يشتغل */
+    var _rp=syncResetPending();
+    if(_rp&&!st.dirty){ st.dirty=true; st.gen=(st.gen||0)+1; syncStoreSet(st); }
+    if(!_rp&&(!st.dirty||_fp||(SYNC.myRev!==null&&Number(st.rev||0)!==SYNC.myRev))){
       var pr=await licCall('sync',{op:'pull',token:captured,baseRev:_fp?-1:(st.rev||0)});
       if((authGet()||{}).t!==captured)return;
       if(!pr.ok){if(pr.code==='no_auth'){syncNeedRelogin();return;}syncReplyError(pr);return;}
