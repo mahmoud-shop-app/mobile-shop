@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.43';
+var BUILD_ID='2026-12-17.44';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -5742,7 +5742,7 @@ document.addEventListener('input',function(e){
   if(e.target.id==='repSearch'){UI.repQ=e.target.value;applyRep();}
   if(e.target.name==='price'||e.target.name==='parts'){updateRepProfit();}
   if(e.target.id==='salePrice'||e.target.id==='saleDisc'||e.target.id==='saleQty'){updateSaleSum();}
-  if(e.target.id==='retQty')updateRetSum();
+  if(e.target.closest&&e.target.closest('#returnForm')&&e.target.hasAttribute&&e.target.hasAttribute('data-li'))updateRetSum();
 });
 document.addEventListener('compositionend',function(e){if(e.target.id==='invSearch'){UI.invQ=e.target.value;clearTimeout(invSuggestTimer);invSuggestTimer=setTimeout(function(){invSmartRender();invTableRefresh();},95);}});
 document.addEventListener('change',function(e){
