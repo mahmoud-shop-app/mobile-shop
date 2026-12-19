@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.91';
+var BUILD_ID='2026-12-17.92';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -3312,6 +3312,7 @@ function drawInv(ctx,s,W,img){
     y+=bh+8;
   }
   try{ INV_CUTS.push(Math.round(y+12)); }catch(_ic6){}
+  try{ window.INV_ITEMS_END=Math.round(y+12); }catch(_ie){}   /* نهاية الأصناف: بعدها أرقام بس */
   y+=16;
   ctx.save(); ctx.strokeStyle=ACC; ctx.lineWidth=2;
   ctx.beginPath(); ctx.moveTo(L,y+1); ctx.lineTo(R,y+1); ctx.stroke(); ctx.restore(); y+=14;
@@ -3338,7 +3339,7 @@ function buildInvoiceCanvas(s,SC){
     var x=c.getContext('2d'); x.scale(SC,SC);
     x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
     drawInv(x,s,W,img);
-    try{ c.__cuts=(INV_CUTS||[]).slice(); }catch(_cc){}   /* حدود الرسمة دي بالذات — مش الحدود العامة */
+    try{ c.__cuts=(INV_CUTS||[]).slice(); c.__itemsEnd=Number(window.INV_ITEMS_END)||0; }catch(_cc){}   /* حدود الرسمة دي بالذات — مش الحدود العامة */
     return c;
   });
 }
@@ -3380,8 +3381,9 @@ function pdfPages(L,pages){
   var pagesObj=push(null);
   var kids=[];
   pages.forEach(function(p){
-    var dh=r2(L.aw*p.h/p.w), y=r2(L.ph-L.m-dh);
-    var content='q '+L.aw+' 0 0 '+dh+' '+L.m+' '+y+' cm /Im0 Do Q';
+    var _k=Number(p.scale)||1;
+    var _dw=r2(L.aw*_k), dh=r2(_dw*p.h/p.w), _dx=r2(L.m+(L.aw-_dw)/2), y=r2(L.ph-L.m-dh);
+    var content='q '+_dw+' 0 0 '+dh+' '+_dx+' '+y+' cm /Im0 Do Q';
     var pageN=next++, contentN=next++, imageN=next++;
     objs.push({n:pageN,body:'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+L.pw+' '+L.ph+'] /Resources << /XObject << /Im0 '+imageN+' 0 R >> >> /Contents '+contentN+' 0 R >>'});
     objs.push({n:contentN,body:'<< /Length '+content.length+' >>',stream:content});
@@ -3421,18 +3423,34 @@ function drawInvBand(ctx,cw,hb,s){
   ctx.textBaseline='alphabetic';
 }
 /* بيقسّم صورة الفاتورة على صفحات بنفس العرض (من غير تصغير) والهيدر بيتكرر */
+function mkInvPage(cv,y,h,top,hb,s){
+  var c=document.createElement('canvas'); c.width=cv.width; c.height=top+h;
+  var x=c.getContext('2d');
+  x.fillStyle='#ffffff'; x.fillRect(0,0,cv.width,top+h);
+  if(top>0)drawInvBand(x,cv.width,hb,s);
+  x.drawImage(cv,0,y,cv.width,h,0,top,cv.width,h);
+  c.__scale=Number(cv.__scaleFor)||1;
+  return c;
+}
 function invPages(cv,L,SC,s){
   var cw=cv.width, ch=cv.height;
   var pageH=Math.floor(L.ah/(L.aw/cw));
   var hb=Math.round(30*SC);
-  var out=[], y=0, first=true;
+  var itemsEnd=Math.round(((cv&&cv.__itemsEnd)||0)*SC);
   var cuts=[]; try{ cuts=(((cv&&cv.__cuts)||INV_CUTS)||[]).map(function(v){return Math.round(v*SC);}).sort(function(a,b){return a-b;}); }catch(_ic3){ cuts=[]; }
+  function page(y,h,top,scale){
+    cv.__scaleFor=scale||1;
+    var c=mkInvPage(cv,y,h,top,hb,s);
+    cv.__scaleFor=1;
+    return c;
+  }
+  /* فاتورة قصيرة: صفحة واحدة، وبتصغير بسيط لو زادت شوية عن الصفحة */
+  if(ch<=pageH*1.35)return [page(0,ch,0,Math.min(1,(pageH*0.995)/ch))];
+  var sl=[], y=0, first=true;
   while(y<ch){
     var top=first?0:hb;
     var avail=pageH-top;
     if(avail<40)break;
-    /* بنقص عند حد سطر مش عند بكسل: نفضّل حد يخلي الصفحة مليانة نصها على الأقل،
-       ولو مفيش، ناخد أقرب حد سطر قبل آخر الصفحة (حتى لو الصفحة قصيرة) — عمرنا ما بنقص في نص سطر */
     var limit=y+avail, cutY=null, best=null, nextC=null, _minY=y+Math.round(avail*0.5);
     for(var ci=0;ci<cuts.length;ci++){
       var cc=cuts[ci];
@@ -3441,29 +3459,35 @@ function invPages(cv,L,SC,s){
       else { nextC=cc; break; }
     }
     if(cutY==null){
-      if(best!=null)cutY=best;                       /* آخر حد سطر جوه الصفحة */
-      else if(nextC!=null&&nextC<=y+avail*1.12)cutY=nextC;  /* السطر الجاي أطول شوية: بياخده كامل بصفحة مصغّرة شوية */
-      else cutY=limit;                                /* سطر أطول من صفحة كاملة: مفيش حل غير القص */
+      if(best!=null)cutY=best;
+      else if(nextC!=null&&nextC<=y+avail*1.12)cutY=nextC;
+      else cutY=limit;
     }
     if(!(cutY>y))cutY=(nextC!=null?nextC:limit);
     var h=Math.min(cutY-y,ch-y);
-    var c=document.createElement('canvas'); c.width=cw; c.height=top+h;
-    var x=c.getContext('2d');
-    x.fillStyle='#ffffff'; x.fillRect(0,0,cw,top+h);
-    if(!first)drawInvBand(x,cw,hb,s);
-    x.drawImage(cv,0,y,cw,h,0,top,cw,h);
-    out.push(c);
+    sl.push({y:y,h:h,top:top,scale:1});
     y+=h; first=false;
   }
-  return out;
+  /* صفحة من غير ولا صنف (أرقام بس): تندمج مع اللي قبلها بدل ما تتحرق ورقة */
+  if(itemsEnd>0&&sl.length>1){
+    for(var k=sl.length-1;k>0;k--){
+      if(sl[k].y>=itemsEnd){
+        var prev=sl[k-1];
+        prev.h=(sl[k].y+sl[k].h)-prev.y;
+        prev.scale=Math.min(1,(pageH*1.07)/prev.h);
+        sl.splice(k,1);
+      }
+    }
+  }
+  return sl.map(function(p){ return page(p.y,p.h,p.top,p.scale); });
 }
 function pdfPageImage(cv){
-  var w=cv.width,h=cv.height;
+  var w=cv.width,h=cv.height,_sc=Number(cv.__scale)||1;
   function jpegPath(){
     return new Promise(function(res,rej){
       cv.toBlob(function(b){
         if(!b){rej(new Error('no blob'));return;}
-        b.arrayBuffer().then(function(ab){res({w:w,h:h,data:new Uint8Array(ab),filter:'/DCTDecode',cs:'/DeviceRGB'});},rej);
+        b.arrayBuffer().then(function(ab){res({w:w,h:h,scale:_sc,data:new Uint8Array(ab),filter:'/DCTDecode',cs:'/DeviceRGB'});},rej);
       },'image/jpeg',0.95);
     });
   }
@@ -3472,7 +3496,7 @@ function pdfPageImage(cv){
   if(px&&window.CompressionStream){
     var rgb=new Uint8Array(w*h*3),j=0;
     for(var i=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2];}
-    return deflateBytes(rgb).then(function(z){return {w:w,h:h,data:z,filter:'/FlateDecode',cs:'/DeviceRGB'};},jpegPath);
+    return deflateBytes(rgb).then(function(z){return {w:w,h:h,scale:_sc,data:z,filter:'/FlateDecode',cs:'/DeviceRGB'};},jpegPath);
   }
   return jpegPath();
 }
