@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.40';
+var BUILD_ID='2026-12-17.41';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -993,12 +993,12 @@ function showSaveFail(){
     'المساحة المتاحة للبرنامج خلصت. التعديل الأخير هيروح لو قفلت الصفحة، وأي حاجة لسه ظاهرة في القائمة ومكتوب عليها «مش محفوظ» مش متحفظة.'+
     ' نزّل نسخة من شغلك دلوقتي، وبعدها امسح صنف أو صور عشان الحفظ يرجع يشتغل.</div>'+
     '<div style="display:grid;gap:8px;margin-top:12px">'+
-    '<button type="button" class="btn primary" data-sf="exp">نزّل نسخة من شغلك</button>'+
-    '<button type="button" class="btn ghost" data-sf="ok">تم</button></div></div>');
+    '<button type="button" class="btn primary" data-sf="exp">نزّل نسخة من شغلك</button></div>'+
+    '<div class="note" style="margin-top:8px">لازم تنزّل نسخة الأول عشان تقدر تكمّل. بعدها امسح صنف أو صور، والحفظ هيرجع يشتغل.</div></div>');
   w.addEventListener('click',function(e){
     var t=e.target.closest('[data-sf]');
-    if(!t){ if(e.target===w)w.remove(); return; }
-    if(t.getAttribute('data-sf')==='exp'){exportJSON(); try{ S.sales.forEach(function(x){ if(x._notSaved)x._inBackup=true; }); render(); }catch(_){}}
+    if(!t){ return; } /* the only way out is the backup: nothing dismisses this message without one */
+    if(t.getAttribute('data-sf')==='exp'){exportJSON(); try{ S.sales.forEach(function(x){ if(x._notSaved)x._inBackup=true; }); render(); }catch(_){} w.remove();}
     w.remove();
   });
   document.body.appendChild(w);
@@ -2166,7 +2166,7 @@ function screenSales(){
     '</div>':'')+
     '<button class="btn primary" data-act="new-sale" style="margin-bottom:6px">+ بيع جديد</button>'+
     '<input id="saleSearch" class="inp" placeholder="الاسم، التليفون أو رقم الجهاز" value="'+esc(UI.saleQ)+'" autocomplete="off" style="margin-bottom:10px">'+
-    '<div class="sec"><div class="sec-t">'+(UI.salesDay?((LANG==='en'?'Invoices ':'فواتير ')+fd(dayISO)+' ('+_shown+')'):('الفواتير ('+_shown+')'))+'</div></div>'+
+    '<div class="sec"><div class="sec-t">'+(UI.salesDay?((LANG==='en'?'Invoices ':'فواتير ')+fd(dayISO)+' (<span id="invCount">'+_shown+'</span>)'):((LANG==='en'?'Invoices ':'الفواتير ')+'(<span id="invCount">'+_shown+'</span>)'))+'</div></div>'+
     '<div id="invList">'+invHtml+'</div>'+
     '<div class="empty" id="invNoMatch" hidden><b>مفيش نتائج مطابقة</b>جرّب اسم تاني أو امسح البحث.</div>';
 }
@@ -2179,6 +2179,8 @@ function applySale(){
   });
   var nm=document.getElementById('invNoMatch');
   if(nm)nm.hidden=!(q&&cards.length>0&&shown===0);
+  var cnt=document.getElementById('invCount');
+  if(cnt&&cards.length)cnt.textContent=shown;
 }
 function saleSheet(){
   var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived;});
