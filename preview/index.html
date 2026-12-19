@@ -1126,6 +1126,19 @@ function saleLines(s){
 }
 function saleLineCount(s){return saleLines(s).length;}
 /* الجهاز ده اتباع خلاص على فاتورة لسه شغالة؟ */
+/* هل الرقم ده على فاتورة سارية (سطر لسه ما اترجعش)؟ */
+function soldOnInvoice(digits){
+  var hit=null;
+  (S.sales||[]).forEach(function(sl){
+    if(hit||saleCancelled(sl))return;
+    var lns=saleLines(sl);
+    for(var j=0;j<lns.length;j++){
+      var ln=lns[j];
+      if(ln.imei&&imeiDigits(ln.imei)===digits&&saleLineReturnable(sl,j)>0){hit=sl;break;}
+    }
+  });
+  return hit;
+}
 function saleOfItemLive(item){
   if(!item)return null;
   var key=item.imei?imeiDigits(item.imei):'';
@@ -2537,6 +2550,19 @@ function saleAddLine(){
   if(qty+already>(Number(it.qty)||0)){fieldErr(f,'qty','المتاح من '+itemLabel(it)+' هو '+(Number(it.qty)||0));return;}
   var imei='';
   if(kind==='device')imei=String((document.getElementById('saleImei')||{}).value||'').trim()||it.imei||'';
+  if(kind==='device'&&imei){
+    var _dg=imeiDigits(imei);
+    if(_dg&&!imeiValid(_dg)){fieldErr(f,'scanimei',imeiInvalidText());return;}
+    if(_dg&&_dg!==imeiDigits(it.imei)){
+      var _own=S.items.filter(function(x){return x.type==='device'&&imeiDigits(x.imei)===_dg;})[0];
+      if(_own){fieldErr(f,'scanimei','الرقم ده بتاع جهاز تاني في البضاعة: '+itemLabel(_own));return;}
+      var _sold=soldOnInvoice(_dg);
+      if(_sold){fieldErr(f,'scanimei','رقم التعريف ده متباع على فاتورة '+_sold.serial);return;}
+    }
+    if(SALE_LINES.some(function(L){return L.imei&&imeiDigits(L.imei)===_dg&&L.itemId!==itemId;})){
+      fieldErr(f,'scanimei','الرقم ده متضاف بالفعل في سطر تاني على الفاتورة');return;
+    }
+  }
   SALE_LINES.push({itemId:itemId,kind:kind,title:itemLabel(it),sub:itemSub(it),imei:imei,qty:qty,unit:unit});
   var pi=document.getElementById('salePrice'); if(pi)pi.value='';
   var qi=document.getElementById('saleQty'); if(qi)qi.value='1';
@@ -6006,15 +6032,7 @@ document.addEventListener('submit',async function(e){
         fieldErr(f,'imei',(_dv&&_dv.sale)?('رقم التعريف ده متباع على فاتورة '+_dv.sale.serial):(dupIt.archived?'رقم التعريف ده لمخزون مؤرشف':'رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة'));
         return;
       }
-      var soldHit=null;
-      (S.sales||[]).forEach(function(sl){
-        if(soldHit||saleCancelled(sl))return;
-        var lns=saleLines(sl);
-        for(var _sj=0;_sj<lns.length;_sj++){
-          var _ln=lns[_sj];
-          if(_ln.imei&&imeiDigits(_ln.imei)===imDigits&&saleLineReturnable(sl,_sj)>0){soldHit=sl;break;}
-        }
-      });
+      var soldHit=soldOnInvoice(imDigits);
       if(soldHit){fieldErr(f,'imei','رقم التعريف ده متباع على فاتورة '+soldHit.serial);return;}
     }
     var id=f.getAttribute('data-id');
@@ -6076,6 +6094,12 @@ document.addEventListener('submit',async function(e){
     if(costAll>0&&netAll<costAll&&!(await askConfirm(LANG==='en'
       ? 'The amount after discount ('+egp(netAll)+') is lower than the buy price ('+egp(costAll)+'). Are you sure you want to continue?'
       : 'المطلوب بعد الخصم ('+egp(netAll)+') أقل من سعر الشراء ('+egp(costAll)+'). متأكد إنك عايز تكمّل؟')))return;
+    var _soldLine=null;
+    for(var _sl=0;_sl<SALE_LINES.length;_sl++){
+      var _li2=SALE_LINES[_sl];
+      if(_li2.imei){ var _hit=soldOnInvoice(imeiDigits(_li2.imei)); if(_hit){_soldLine=_hit;break;} }
+    }
+    if(_soldLine){ await askDone('مش هينفع نحفظ: رقم التعريف '+(_li2.imei)+' متباع على فاتورة '+_soldLine.serial+'. شيل السطر أو غيّر الرقم.'); return; }
     var _desc=SALE_LINES.map(function(L){return L.title+(L.imei?' ('+L.imei+')':'')+(Number(L.qty)>1?' × '+num(L.qty):'');}).join('\n');
     if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?')+'\n'+_desc)))return;
     var linesOut=SALE_LINES.map(function(L){
