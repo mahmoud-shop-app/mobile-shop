@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.89';
+var BUILD_ID='2026-12-17.90';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1171,6 +1171,18 @@ function stockAudit(){
   return {dup:dup,neg:neg,liveAvail:liveAvail};
 }
 /* الفاتورة دي لسه على الجهاز ومش مرفوعة للسحابة؟ */
+var _CHIP_RENDER_AT=0;
+function syncRefreshChips(){
+  /* الدفع خلص وbase اتحدّث: الصفوف اللي عليها «على الجهاز» تتحدّث لوحدها */
+  try{
+    if(typeof document==='undefined')return;
+    if(Date.now()-_CHIP_RENDER_AT<1200)return;
+    if(document.querySelector('#sheetWrap .sheet'))return;      /* ممنوع نرسم فوق شيت مفتوح */
+    if(typeof UI==='undefined'||UI.route!=='sales')return;
+    _CHIP_RENDER_AT=Date.now();
+    render();
+  }catch(_){}
+}
 function saleUnpushed(s){
   try{
     if(!s||!s.id)return false;
@@ -5028,7 +5040,7 @@ async function syncTick(){
     var reply=await licCall('sync',{op:'push',token:captured,baseRev:st.rev||0,request:p2.id,data:snapshot});
     if((authGet()||{}).t!==captured)return;
     var next=syncStore();
-    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;SYNC.myRev=Number(next.rev||0);next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=syncSnapStr();}catch(_eb){}syncHold();try{if(SYNC_CH)SYNC_CH.postMessage({t:'pushed',id:SYNC_TAB,rev:reply.rev});}catch(_ec){}if(next.dirty)syncSchedule(350);}
+    if(reply.ok){SYNC.error='';SYNC.tooBig=false;next.tries=0;delete next.err;next.rev=reply.rev;next.at=reply.at;SYNC.myRev=Number(next.rev||0);next.dirty=(next.gen||0)!==p2.gen;next.base=snapshot;next.snap=JSON.stringify(snapshot);delete next.pending;syncStoreSet(next);try{syncBaseline=syncSnapStr();}catch(_eb){}syncHold();try{if(SYNC_CH)SYNC_CH.postMessage({t:'pushed',id:SYNC_TAB,rev:reply.rev});}catch(_ec){}if(next.dirty)syncSchedule(350);syncRefreshChips();}
     else if(reply.code==='conflict'){
       var prc=await licCall('sync',{op:'pull',token:captured,baseRev:-1});
       if((authGet()||{}).t!==captured)return;
