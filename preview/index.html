@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.86';
+var BUILD_ID='2026-12-17.87';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1159,8 +1159,16 @@ function stockAudit(){
   Object.keys(byItem).forEach(function(k){
     if(byItem[k].length>1)dup.push({name:itemLabel(byId[k]),serials:byItem[k]});
   });
+  var liveAvail=[];
+  (S.items||[]).forEach(function(i){
+    if(!i||i.type!=='device')return;
+    if(Number(i.qty)>0){
+      var _lv=saleOfItemLive(i);
+      if(_lv&&_lv.sale)liveAvail.push({name:itemLabel(i),serial:String(_lv.sale.serial||''),qty:Number(i.qty)});
+    }
+  });
   (S.items||[]).forEach(function(i){ if(i&&Number(i.qty)<0)neg.push({name:itemLabel(i),qty:Number(i.qty)}); });
-  return {dup:dup,neg:neg};
+  return {dup:dup,neg:neg,liveAvail:liveAvail};
 }
 function localUnpushed(){
   try{
@@ -1180,9 +1188,10 @@ function storeBanner(){
   }
   try{
     var _au=stockAudit();
-    if(_au.dup.length||_au.neg.length){
+    if(_au.dup.length||_au.neg.length||(_au.liveAvail&&_au.liveAvail.length)){
       var _am=[];
       _au.dup.slice(0,3).forEach(function(d){ _am.push('جهاز «'+d.name+'» متسجل على أكتر من فاتورة: '+d.serials.join(' · ')); });
+      (_au.liveAvail||[]).slice(0,3).forEach(function(d){ _am.push('جهاز «'+d.name+'» باين متاح (كمية '+num(d.qty)+') وله فاتورة حية '+d.serial); });
       _au.neg.slice(0,3).forEach(function(d){ _am.push('«'+d.name+'» كميته '+num(d.qty)); });
       return '<div class="banner bad"><b>مخزون محتاج مراجعة</b>'+_am.join('<br>')+'<br><span style="font-size:11px;opacity:.85">ده بيحصل لو جهازين سجّلوا نفس الجهاز في نفس الوقت. راجع الفواتير دي وسجّل مرتجع على الواحدة الغلط.</span></div>';
     }
@@ -2728,7 +2737,7 @@ function applySale(){
 var SALE_LINES=[];
 function saleSub(){ return Math.round(SALE_LINES.reduce(function(a,l){return a+(Number(l.qty)||0)*(Number(l.unit)||0);},0)*100)/100; }
 function saleSheet(){
-  var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived&&!saleOfItemLive(i);});
+  var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived;});   /* المتباع بيظهر معلام بدل ما يختفي */
   var accs=S.items.filter(function(i){return i.type==='acc'&&i.qty>0&&!i.archived;});
   if(!devs.length&&!accs.length){toast('مفيش بضاعة متاحة للبيع');return;}
   var start=devs.length?'device':'acc';
@@ -2844,9 +2853,10 @@ function saleAddLine(){
 }
 function inputById(id){return document.getElementById(id);}
 function saleItemPool(kind){
-  return S.items.filter(function(i){return i.type===kind&&!i.archived&&(kind!=='device'||!saleOfItemLive(i));}).map(function(i){
+  return S.items.filter(function(i){return i.type===kind&&!i.archived;}).map(function(i){
+    var _lv=(kind==='device')?saleOfItemLive(i):null;   /* الجهاز اللي عليه فاتورة مفتوحة بيظهر معلام مش بيتشال */
     return {id:i.id,label:(kind==='device'?(itemLabel(i)+(i.storage?' · '+i.storage:'')+((i.imei||'').slice(-6)?' · '+(i.imei||'').slice(-6):'')):(i.name+' (متاح '+(Number(i.qty)||0)+')')),
-      price:i.sell,qty:Number(i.qty)||0,imei:i.imei||'',name:i.name||'',raw:i};
+      price:i.sell,qty:Number(i.qty)||0,imei:i.imei||'',name:i.name||'',live:(_lv&&_lv.sale)?String(_lv.sale.serial||''):'',raw:i};
   });
 }
 function nextSerial(){
@@ -2963,10 +2973,11 @@ function fillSaleItems(kind){
   shown.sort(function(a,b){ if((a.qty>0)!==(b.qty>0))return a.qty>0?-1:1; return a.label.localeCompare(b.label); });
   var cnt=document.getElementById('saleItemCount');
   if(cnt)cnt.textContent=(q?('بيبان '+shown.length+' من '+pool.length):('كل الأصناف: '+pool.length+(shown.filter(function(x){return x.qty>0}).length<pool.length?(' · منها '+(pool.length-shown.filter(function(x){return x.qty>0}).length)+' خلص أو مؤرشف'):'')));
-  var _emptyTxt=pool.length?T('مفيش صنف بالاسم ده'):T(kind==='device'?'مفيش أجهزة متاحة':'مفيش إكسسوارات متاحة');
+  var _liveN=pool.filter(function(x){return !!x.live;}).length;
+  var _emptyTxt=pool.length?T('مفيش صنف بالاسم ده'):(kind==='device'?( _liveN?'مفيش أجهزة متاحة للبيع — فيه '+_liveN+' جهاز عليهم فواتير مفتوحة (شوفهم في القائمة تحت)':'مفيش أجهزة متاحة'):'مفيش إكسسوارات متاحة');
   sel.innerHTML=shown.length?shown.map(function(x){
-    var dis=x.qty>0?'':' disabled';
-    var tag=x.qty>0?'':' · خلص';
+    var dis=(x.qty>0&&!x.live)?'':' disabled';
+    var tag=x.live?(' · عليه فاتورة '+x.live):(x.qty>0?'':' · خلص');
     return '<option value="'+x.id+'" data-price="'+x.price+'" data-max="'+x.qty+'"'+dis+'>'+esc(x.label+tag)+'</option>';
   }).join(''):'<option value="">'+esc(_emptyTxt)+'</option>';
   var firstOk=null;
@@ -4447,6 +4458,21 @@ function syncSnapshot(){
 }
 function syncSnapStr(){ return syncCanon(syncSnapshot()); }
 function syncCacheRead(a){try{var v=JSON.parse(localStorage.getItem(VIEW_KEY)||'null');return v&&a&&v.user===a.u?v:null;}catch(_){return null;}}
+var _BUILD_CHK_AT=0;
+function syncBuildCheckRemote(){
+  /* مقارنة بنسخة الملف المنشور نفسه: تاب قديم بيعرف إن فيه نسخة أحدث حتى لو محدّش دفع حاجة */
+  try{
+    if(Date.now()-_BUILD_CHK_AT<90000)return;
+    _BUILD_CHK_AT=Date.now();
+    fetch(location.href,{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+      var m=String(t).match(/BUILD_ID='([^']+)'/);
+      if(m&&buildNum(m[1])>buildNum(BUILD_ID)+0.0001){
+        SYNC.staleBuild=String(m[1]);
+        try{ render(); }catch(_){}
+      }
+    }).catch(function(){});
+  }catch(_){}
+}
 function buildNum(b){ var m=String(b||'').match(/(\d+)\.(\d+)\s*$/); return m?(Number(m[1])+Number(m[2])/100):0; }
 function syncCheckBuild(meta){
   try{
@@ -4876,13 +4902,15 @@ async function syncTick(){
     }
   }catch(_w1){}
   try{
+    var st=syncStore();
+    try{ syncCheckBuild((st&&st.base&&st.base.meta)||null); }catch(_){}
+    syncBuildCheckRemote();
     if(SYNC.staleBuild){
       /* تاب/جهاز بنسخة قديمة: ممنوع يدفع أو يسحب — حدّث الصفحة الأول */
       try{ syncPaint(); }catch(_){}
       syncSchedule(5000);
       return;
     }
-    var st=syncStore();
     var _fp=!!st.conflict;
     if(st.dirty&&!_fp&&!document.hidden&&!syncLead()){ syncSchedule(1500); return; }
     /* في استرجاع محلي أحدث من آخر دفعة مؤكدة: ممنوع السحب — لكن الدفع لازم يشتغل */
@@ -4902,6 +4930,15 @@ async function syncTick(){
         if(_unsent){
           /* الجهاز عنده شغل السيرفر ما شافهوش: ندمج بدل ما نستبدل، وبعدها نرفع */
           var mineU=syncSnapshot();
+          if(resetNewer((pr.data||{}).meta,mineU.meta)){
+            /* السحابة فيها استرجاع/مسح أحدث من اللي عندنا: نسختها تكسب بالكامل، مفيش اتحاد */
+            var nR2=syncStore();
+            nR2.rev=pr.rev; nR2.at=pr.at; nR2.base=pr.data; nR2.conflict=false; delete nR2.notice; nR2.tries=0; delete nR2.err; nR2.dirty=false;
+            syncStoreSet(nR2); SYNC.myRev=Number(nR2.rev||0);
+            syncApplyView(pr.data,pr.at);
+            try{ var _sn2=syncSnapStr(); nR2.snap=_sn2; nR2.local=syncFingerprint(syncCanon(syncSnapshot())); syncStoreSet(nR2); syncBaseline=_sn2; }catch(_e2b){}
+            return;
+          }
           if(resetNewer(mineU.meta,(pr.data||{}).meta)){
             /* مسح/استبدال على الجهاز أحدث من نسخة السيرفر: نسخة الجهاز تكسب بالكامل، مفيش اتحاد */
             n0.rev=pr.rev;n0.at=pr.at;n0.base=pr.data;n0.conflict=false;delete n0.notice;n0.tries=0;delete n0.err;
