@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.42';
+var BUILD_ID='2026-12-17.43';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -1101,6 +1101,72 @@ function num(n){n=Number(n)||0;return Number.isInteger(n)?nf0.format(n):nf2.form
 function egp(n){return num(n)+(LANG==='en'?' EGP':' جنيه');}
 function saleDisc(s){var v=Number(s&&s.disc);return v>0?Math.round(v*100)/100:0;}
 function saleTotal(s){var p=Number(s&&s.price)||0;var t=p-saleDisc(s);return t<0?0:Math.round(t*100)/100;}
+/* ===== فاتورة بأكتر من صنف: كل سطر بصنفه وكميته وسعره ===== */
+function saleLines(s){
+  if(!s)return [];
+  if(Array.isArray(s.lines)&&s.lines.length)return s.lines;
+  if(s.itemId||s.title)return [{itemId:s.itemId,kind:s.kind,title:s.title,sub:s.sub||'',imei:s.imei||'',qty:Number(s.qty)||1,unit:Number(s.unit)||0,price:Number(s.price)||0,cost:Number(s.cost)||0}];
+  return [];
+}
+function saleLineCount(s){return saleLines(s).length;}
+/* الجهاز ده اتباع خلاص على فاتورة لسه شغالة؟ */
+function saleOfItemLive(item){
+  if(!item)return null;
+  var key=item.imei?imeiDigits(item.imei):'';
+  for(var i=0;i<S.sales.length;i++){
+    var sl=S.sales[i];
+    if(saleCancelled(sl))continue;
+    var lns=saleLines(sl);
+    for(var j=0;j<lns.length;j++){
+      var ln=lns[j];
+      if(ln.itemId===item.id&&saleLineReturnable(sl,j)>0)return {sale:sl,li:j};
+      if(key&&ln.imei&&imeiDigits(ln.imei)===key&&saleLineReturnable(sl,j)>0)return {sale:sl,li:j};
+    }
+  }
+  return null;
+}
+function liveSalesOfItem(item){
+  var out=[];
+  if(!item)return out;
+  var key=item.imei?imeiDigits(item.imei):'';
+  S.sales.forEach(function(sl){
+    if(saleCancelled(sl))return;
+    var lns=saleLines(sl);
+    for(var j=0;j<lns.length;j++){
+      var ln=lns[j];
+      if((ln.itemId===item.id||(key&&ln.imei&&imeiDigits(ln.imei)===key))&&saleLineReturnable(sl,j)>0){out.push(sl);return;}
+    }
+  });
+  return out;
+}
+function saleLineNet(s,i){
+  var lines=saleLines(s), ln=lines[i]; if(!ln)return 0;
+  var gross=Number(ln.price)||0, all=Number(s&&s.price)||0, disc=saleDisc(s);
+  if(!(all>0)||!(disc>0))return Math.round(gross*100)/100;
+  var share=Math.round(disc*(gross/all)*100)/100;
+  return Math.max(0,Math.round((gross-share)*100)/100);
+}
+function saleLineReturnedQty(s,i){
+  return saleReturns(s).reduce(function(a,r){
+    var li=(r.li==null?0:Number(r.li));
+    return a+(li===Number(i)?(Number(r.qty)||0):0);
+  },0);
+}
+function saleLineReturnable(s,i){
+  var lines=saleLines(s), ln=lines[i]; if(!ln||saleCancelled(s))return 0;
+  return Math.max(0,(Number(ln.qty)||0)-saleLineReturnedQty(s,i));
+}
+function saleReturnedCost(s){
+  var lines=saleLines(s), tot=0;
+  saleReturns(s).forEach(function(r){
+    var q=Number(r.qty)||0; if(!(q>0))return;
+    var li=(r.li==null?0:Number(r.li));
+    var ln=lines[li];
+    if(ln&&(Number(ln.qty)||0)>0)tot+=((Number(ln.cost)||0)/(Number(ln.qty)||1))*q;
+    else tot+=saleCostUnit(s)*q;
+  });
+  return Math.round(tot*100)/100;
+}
 /* ===== إلغاء الفواتير والمرتجعات ===== */
 function saleCancelled(s){return !!(s&&s.cancelled);}
 function saleReturns(s){return (s&&Array.isArray(s.returns))?s.returns:[];}
@@ -1108,31 +1174,44 @@ function saleReturnedQty(s){return saleReturns(s).reduce(function(a,r){return a+
 function saleRefund(s){var v=saleReturns(s).reduce(function(a,r){return a+(Number(r.amount)||0);},0);return Math.round(v*100)/100;}
 function saleCostUnit(s){var q=Number(s&&s.qty)||1;return (Number(s&&s.cost)||0)/q;}
 function saleCostKnown(s){return !!s&&((s.costKnown===true)||(s.costKnown===undefined&&Number(s.cost)>0));}
-function saleReturnable(s){ if(saleCancelled(s))return 0; return Math.max(0,(Number(s&&s.qty)||0)-saleReturnedQty(s)); }
+function saleReturnable(s){
+  if(saleCancelled(s))return 0;
+  var lines=saleLines(s), t=0;
+  for(var i=0;i<lines.length;i++)t+=saleLineReturnable(s,i);
+  return t;
+}
 /* الصافي بعد الإلغاء والمرتجع: ده اللي التقارير بتحسبه */
 function saleNet(s){ return saleCancelled(s)?0:Math.max(0,Math.round((saleTotal(s)-saleRefund(s))*100)/100); }
 function saleNetProfit(s){
   if(saleCancelled(s))return 0;
   if(!saleCostKnown(s))return 0;
-  var back=saleCostUnit(s)*saleReturnedQty(s);
+  var back=saleReturnedCost(s);
   return Math.round((saleTotal(s)-(Number(s&&s.cost)||0)-saleRefund(s)+back)*100)/100;
 }
 function saleStateLb(s){ return saleCancelled(s)?'ملغية':(saleReturns(s).length?'مرتجع':''); }
 function sumTotal(a){return a.reduce(function(x,s){return x+saleNet(s);},0);}
 /* حركة عكسية: الكمية ترجع للبضاعة */
 function snapStock(s){
-  var it=S.items.filter(function(x){return x.id===s.itemId;})[0];
-  return it?{qty:it.qty,soldSerial:it.soldSerial,soldDate:it.soldDate}:null;
+  var out=[];
+  saleLines(s).forEach(function(ln){
+    var it=S.items.filter(function(x){return x.id===ln.itemId;})[0];
+    if(it&&!out.some(function(o){return o.id===it.id;}))out.push({id:it.id,qty:it.qty,soldSerial:it.soldSerial,soldDate:it.soldDate});
+  });
+  return out;
 }
 function unstock(s,snap){
-  var it=S.items.filter(function(x){return x.id===s.itemId;})[0];
-  if(!it||!snap)return;
-  it.qty=snap.qty;
-  if(snap.soldSerial!==undefined)it.soldSerial=snap.soldSerial; else delete it.soldSerial;
-  if(snap.soldDate!==undefined)it.soldDate=snap.soldDate; else delete it.soldDate;
+  (Array.isArray(snap)?snap:(snap?[snap]:[])).forEach(function(sp){
+    var it=S.items.filter(function(x){return x.id===sp.id;})[0];
+    if(!it)return;
+    it.qty=sp.qty;
+    if(sp.soldSerial!==undefined)it.soldSerial=sp.soldSerial; else delete it.soldSerial;
+    if(sp.soldDate!==undefined)it.soldDate=sp.soldDate; else delete it.soldDate;
+  });
 }
-function restoreStock(s,qty){
-  var it=S.items.filter(function(x){return x.id===s.itemId;})[0];
+function restoreStock(s,qty,li){
+  var lines=saleLines(s), ln=lines[(li==null?0:Number(li))];
+  if(!ln)return false;
+  var it=S.items.filter(function(x){return x.id===ln.itemId;})[0];
   if(!it)return false;
   if(it.type==='device'){
     if(it.soldSerial&&s.serial&&it.soldSerial!==s.serial)return false; /* اتباع تاني بعد كده */
@@ -1146,26 +1225,54 @@ function restoreStock(s,qty){
   return true;
 }
 function doVoid(s,why){
-  var q=saleReturnable(s), snap=snapStock(s);
+  var snap=snapStock(s);
   s.cancelled=true; s.cancelledAt=new Date().toISOString(); s.cancelNote=why;
-  if(q>0)restoreStock(s,q);
+  var lines=saleLines(s);
+  for(var i=0;i<lines.length;i++){ var lq=saleLineReturnable(s,i); if(lq>0)restoreStock(s,lq,i); }
   if(!save()){ unstock(s,snap); delete s.cancelled; delete s.cancelledAt; delete s.cancelNote; return false; }
   return true;
 }
-function doReturn(s,qty,amt,note){
+function doReturn(s,qty,amt,note,li){
   var snap=snapStock(s);
   if(!Array.isArray(s.returns))s.returns=[];
-  s.returns.push({id:uid(),date:new Date().toISOString(),qty:qty,amount:amt,note:note||''});
-  restoreStock(s,qty);
+  var rec={id:uid(),date:new Date().toISOString(),qty:qty,amount:amt,note:note||''};
+  if(li!=null)rec.li=Number(li);
+  s.returns.push(rec);
+  restoreStock(s,qty,li);
   if(!save()){ unstock(s,snap); s.returns.pop(); return false; }
   return true;
 }
-function retAmount(s,qty){
-  var left=saleReturnable(s), ret=saleRefund(s), total=saleTotal(s);
+function doReturns(s,list,note){
+  var snap=snapStock(s);
+  if(!Array.isArray(s.returns))s.returns=[];
+  var added=[];
+  list.forEach(function(r){
+    var rec={id:uid(),date:new Date().toISOString(),qty:r.qty,amount:r.amount,note:note||'',li:Number(r.li)};
+    s.returns.push(rec); added.push(rec);
+    restoreStock(s,r.qty,r.li);
+  });
+  if(!save()){
+    unstock(s,snap);
+    s.returns=s.returns.filter(function(x){return added.indexOf(x)<0;});
+    return false;
+  }
+  return true;
+}
+function retAmount(s,qty,li){
   if(!(qty>0))return 0;
-  if(qty>=left)return Math.max(0,Math.round((total-ret)*100)/100); /* آخر كمية: نقفل الفرق */
-  var unit=Math.round((total/(Number(s.qty)||1))*100)/100;
-  return Math.round(unit*qty*100)/100;
+  var lines=saleLines(s);
+  if(li==null||!lines[li]){
+    var left=saleReturnable(s), ret=saleRefund(s), total=saleTotal(s);
+    if(qty>=left)return Math.max(0,Math.round((total-ret)*100)/100); /* آخر كمية: نقفل الفرق */
+    var unit=Math.round((total/(Number(s.qty)||1))*100)/100;
+    return Math.round(unit*qty*100)/100;
+  }
+  var ln=lines[li], leftL=saleLineReturnable(s,li), netL=saleLineNet(s,li), qL=Number(ln.qty)||1;
+  if(qty>=leftL){
+    var already=saleReturns(s).reduce(function(a,r){return a+(((r.li==null?0:Number(r.li))===Number(li))?(Number(r.amount)||0):0);},0);
+    return Math.max(0,Math.round((netL-already)*100)/100);
+  }
+  return Math.round((netL/qL)*qty*100)/100;
 }
 /* ===== ممنوع أي رقم سالب في خانة فلوس أو كمية ===== */
 var MONEY_LB={buy:'سعر الشراء',sell:'سعر البيع',qty:'الكمية',price:'السعر',disc:'الخصم',parts:'شراء قطع الغيار',amount:'المبلغ',fee:'الرسوم',acc:'حد الإكسسوار',dev:'حد الأجهزة'};
@@ -1458,6 +1565,24 @@ EN["شغل المحل بيتحفظ على الجهاز ده وعلى درايف 
 EN["شغل المحل بيتحفظ على الجهاز ده. اربط درايف عشان يتحفظ كمان على حسابك وتقدر تفتحه من جهاز تاني."]="The shop is saved on this device. Link Drive to keep it on your account and open it from another device.";
 EN["الحفظ مش شغّال هنا. التعديلات اللي تعملها هتضيع لو قفلت الصفحة."]="This browser blocks storage, so changes are lost when you close the page.";
 EN["المساحة قربت تخلص. نزّل نسخة من شغلك دلوقتي."]="Almost full, make a backup now.";
+EN["سجّل الدخول من جديد"]="Sign in again";
+EN["دخل صيانة الشهر"]="Repair income this month";
+EN["مكسب صيانة الشهر"]="Repair profit this month";
+EN["صيانات ملغية"]="Cancelled repairs";
+EN["فواتير ملغية"]="Cancelled invoices";
+EN["مرتجعات"]="Returns";
+EN["منها رسوم خدمات: "]="Includes service fees: ";
+EN["إلغاء الصيانة"]="Cancel repair";
+EN["مفيش نتائج مطابقة"]="No matching results";
+EN["جرّب اسم تاني أو امسح البحث."]="Try another name or clear the search.";
+EN["إجمالي الأصناف"]="Items total";
+EN["الخصم على الفاتورة"]="Invoice discount";
+EN["ضيف الصنف للفاتورة"]="+ Add this item to the invoice";
+EN["أصناف الفاتورة"]="Invoice items";
+EN["ضيف صنف واحد على الأقل للفاتورة"]="Add at least one item to the invoice";
+EN["اكتب الكمية الراجعة جنب كل صنف. سيب الباقي صفر."]="Type the quantity coming back next to each item. Leave the rest at zero.";
+EN["اكتب كمية في صنف واحد على الأقل"]="Type a quantity for at least one item";
+EN["شيل السطر"]="Remove line";
 EN["امسح سجلات المحل"]="Erase shop records";
 EN["استبدل شغلك بأمثلة للتجربة"]="Replace records with sample data";
 EN["ملخص شغل المحل"]="Summary";
@@ -1798,6 +1923,34 @@ async function doorSubmit(f){
 var EN_PH={"ملخص شغل المحل": "Shop summary", "البضاعة: ": "Stock: ", " صنف | الفواتير: ": " items | Invoices: ", " | طلبات الصيانة: ": " | Repair jobs: ", " | خدمات الدفع: ": " | Payment services: ", "حالة الترخيص": "Licence status", "إدخال كود التفعيل": "Enter an activation code", "كود التفعيل": "Activation code", "رقم الجهاز": "Device number", "انسخ الرقم": "Copy", "بيانات المحل": "Shop details", "اسم المحل على الفاتورة": "Shop name on the invoice", "رقم تليفون تاني (اختياري)": "Second phone (optional)", "العنوان (اختياري)": "Address (optional)", "رقم التليفون": "Phone number", "صورة شعار المحل": "Shop logo", "اختار صورة": "Choose an image", "شيل الصورة": "Remove the image", "الصورة بتظهر على الفاتورة، وبتتحفظ على الجهاز ده بس.": "The image appears on the invoice and is saved on this device only.", "احفظ بيانات المحل": "Save shop details", "شكل البرنامج": "Appearance", "لون البرنامج": "App colour", "لون الشاشة": "Screen colour", "غامق": "Dark", "فاتح": "Light", "حجم الكتابة": "Text size", "ورق عادي (A4)": "A4 paper", "رول إيصالات (٨ سم)": "Receipt roll (80mm)", "نوع الورق": "Paper type", "عادي": "Normal", "كبير": "Large", "اللغة": "Language", "عربي": "Arabic", "خصوصية المبيعات": "Sales privacy", "مبالغ المبيعات": "Sales amounts", "اخفي المبالغ": "Hide amounts", "خليها ظاهرة": "Show them", "طباعة الفاتورة": "Invoice printing", "من شاشة الطباعة تقدر تطبع أو تحفظ الفاتورة كملف.": "From the print screen you can print or save the invoice as a file.", "تنبيه لما البضاعة تقل": "Low stock alert", "عدد قطع الإكسسوارات": "Accessories threshold", "عدد الأجهزة": "Devices threshold", "احفظ التنبيه": "Save the alert", "لما العدد يوصل للرقم ده أو يقل عنه، البرنامج ينبهك. الأجهزة اللي اتباعت تلاقيها في قسم المباع.": "When the count reaches or drops below this number the app alerts you. Sold devices are in the Sold section.", "نسخة من شغل المحل": "Shop backup", "آخر نسخة حفظتها": "Last backup you saved", "لسه ما حفظتش نسخة": "No backup yet", "نزّل نسخة من شغلك": "Download a copy of your work", "رجّع شغلك من نسخة": "Restore from a file", "رجّع نسخة الأمان (اللي قبل آخر استرجاع)": "Restore the safety copy (the one before the last restore)", "النسخة فيها البضاعة والفواتير والصيانة وخدمات الدفع وبيانات المحل. احتفظ بيها في مكان آمن، عشان ترجع شغلك لو غيّرت الجهاز أو الجهاز باظ.": "The backup has stock, invoices, repairs, payment services and shop details. Keep it somewhere safe so you can restore your work if you change device or it breaks.", "بيانات الجهاز": "Device data", "شغل المحل بيتحفظ على الجهاز ده بس، ومش بينتقل لجهاز تاني لوحده.": "Your shop data is saved on this device only and does not move to another device by itself.", "الحفظ مش شغّال هنا. التعديلات اللي تعملها هتضيع لو قفلت الصفحة.": "Saving is not working here. Changes you make will be lost if you close the page.", "المساحة قربت تخلص. نزّل نسخة من شغلك دلوقتي.": "Space is running out. Download a backup now.", "امسح سجلات المحل": "Clear shop records", "استبدل شغلك بأمثلة للتجربة": "Replace your data with sample data", "حسابك": "Your account", "الترخيص": "Licence", "إدخال Activation code": "Enter an activation code", " صنف | Invoices: ": " items | Invoices: ", " | طلبات Repairs: ": " | Repair jobs: ", "درايف: مش مربوط": "Drive: not linked", "درايف: محتاج تجديد": "Drive: needs reconnecting", "درايف: الملف مش موجود": "Drive: file missing", "درايف: محتاج قرار": "Drive: needs a decision", "درايف: مفيش نت": "Drive: offline", "درايف: بطيء": "Drive: slow", "درايف: مربوط": "Drive: linked", "متصل": "Online"};
 var EN_PH_KEYS=null;
 function Thtml(s){ if(LANG!=='en'||!s)return s; if(!EN_PH_KEYS){EN_PH_KEYS=Object.keys(EN_PH).sort(function(a,b){return b.length-a.length;});} var o=s; for(var i=0;i<EN_PH_KEYS.length;i++){var k=EN_PH_KEYS[i]; if(o.indexOf(k)>-1)o=o.split(k).join(EN_PH[k]);} return o; }
+/* اللي المحل كتبه عمره ما يترجم: بنحجبه قبل الترجمة ونرجّعه زي ما هو */
+function shieldStored(html){
+  var list=[], seen={};
+  function add(v){
+    if(v==null)return;
+    var t=String(v).trim();
+    if(t.length<2)return;
+    if(!/[\u0600-\u06FF]/.test(t))return;
+    if(seen[t])return; seen[t]=1; list.push(t);
+  }
+  try{
+    (S.items||[]).forEach(function(i){add(i.name);add(i.brand);add(i.note);});
+    (S.sales||[]).forEach(function(x){add(x.title);add(x.sub);add(x.customer);});
+    (S.repairs||[]).forEach(function(r){add(r.device);add(r.fault);add(r.customer);add(r.note);});
+    (S.services||[]).forEach(function(v){add(v.name);add(v.note);add(v.customer);});
+    if(S.shop){add(S.shop.name);add(S.shop.address);}
+  }catch(_){}
+  list.sort(function(a,b){return b.length-a.length;});
+  list.forEach(function(t,i){
+    var e1=esc(t);
+    if(e1&&html.indexOf(e1)>=0)html=html.split(e1).join('\u0001'+i+'\u0001');
+  });
+  return {html:html,list:list};
+}
+function unshield(html,list){
+  for(var i=0;i<list.length;i++)html=html.split('\u0001'+i+'\u0001').join(esc(list[i]));
+  return html;
+}
 function render(){
   if(!doorOpen()){
     try{
@@ -1825,7 +1978,8 @@ function render(){
     '<div class="lead">'+LEADS[r]+'</div></div><nav class="tabs">'+tabs+'</nav></header>'+
     '<main class="app">'+licBanner()+trialBanner()+'<div id="stockSyncState">'+syncBanner()+'</div>'+storeBanner()+screen(r)+'</main>';
   var ms=document.getElementById('ms'),msSheet=document.getElementById('msSheet');
-  document.getElementById('app').innerHTML=Thtml(T(_h));
+  var _sh=shieldStored(_h);
+  document.getElementById('app').innerHTML=unshield(Thtml(T(_sh.html)),_sh.list);
   if(LANG==='en'){
     try{
       var _nt=document.getElementById('nettxt');
@@ -2182,11 +2336,14 @@ function applySale(){
   var cnt=document.getElementById('invCount');
   if(cnt&&cards.length)cnt.textContent=shown;
 }
+var SALE_LINES=[];
+function saleSub(){ return Math.round(SALE_LINES.reduce(function(a,l){return a+(Number(l.qty)||0)*(Number(l.unit)||0);},0)*100)/100; }
 function saleSheet(){
   var devs=S.items.filter(function(i){return i.type==='device'&&i.qty>0&&!i.archived;});
   var accs=S.items.filter(function(i){return i.type==='acc'&&i.qty>0&&!i.archived;});
   if(!devs.length&&!accs.length){toast('مفيش بضاعة متاحة للبيع');return;}
   var start=devs.length?'device':'acc';
+  SALE_LINES=[];
   openSheet('<form id="saleForm" novalidate>'+
     '<div class="sheet-head"><div class="sheet-title">بيع جديد</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
     '<div class="sheet-body">'+
@@ -2194,14 +2351,16 @@ function saleSheet(){
       '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'" '+(devs.length?'':'disabled')+'>جهاز</button>'+
       '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
-    '<div class="field"><label>الصنف</label><input class="inp" id="saleItemQ" autocomplete="off" placeholder="دوّر بالاسم أو آخر أرقام الرقم التعريفي"><select class="inp" name="item" id="saleItem"></select><div class="note" id="saleItemCount"></div>'+boxLookButton()+'</div>'+
-    (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" enterkeyhint="search" autocomplete="off" dir="ltr"><button type="button" class="mini imei-btn" data-act="imei-find">'+imeiMsg('دور بالرقم','Find by number')+'</button></div>':'')+
-    '<div class="grid2"><div class="field"><label id="priceLab">سعر البيع النهائي</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"></div>'+
-    '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"></div></div>'+
-    '<div class="field"><label>الخصم</label><div class="disc-row">'+
+    '<div class="field"><label>الصنف</label><input class="inp" id="saleItemQ" autocomplete="off" placeholder="دوّر بالاسم أو آخر أرقام الرقم التعريفي"><select class="inp" id="saleItem" name="item"></select><div class="inv-suggest-count" id="saleItemCount" role="status"></div><div class="errline" data-err="item"></div><div id="saleBlocked" style="margin-top:6px"></div></div>'+
+    (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" autocomplete="off" placeholder="امسح أو اكتب الرقم"><div class="errline" data-err="scanimei"></div></div>':'')+
+    '<div class="grid2"><div class="field"><label id="priceLab">سعر الوحدة</label><input class="inp" name="price" id="salePrice" inputmode="decimal" placeholder="0"><div class="errline" data-err="price"></div></div>'+
+    '<div class="field" id="qtyWrap" hidden><label>الكمية</label><input class="inp" name="qty" id="saleQty" inputmode="numeric" value="1"><div class="errline" data-err="qty"></div></div></div>'+
+    '<button class="btn ghost" type="button" data-act="sale-add-line">+ ضيف الصنف للفاتورة</button>'+
+    '<div id="saleLinesBox"></div>'+
+    '<div class="field" style="margin-top:12px"><label>الخصم على الفاتورة كلها</label><div class="disc-row">'+
       '<input class="inp" name="disc" id="saleDisc" inputmode="decimal" placeholder="0">'+
       '<div class="seg" data-seg="disckind"><button type="button" data-val="egp" class="on">جنيه</button><button type="button" data-val="pct">٪</button></div>'+
-      '<input type="hidden" name="disckind" value="egp"></div></div>'+
+      '<input type="hidden" name="disckind" value="egp"></div><div class="errline" data-err="disc"></div></div>'+
     '<div class="sale-sum" id="saleSum"></div>'+
     '<div class="grid2"><div class="field"><label>اسم العميل</label><input class="inp" name="customer" placeholder="عميل نقدي"></div>'+
     '<div class="field"><label>رقم الموبايل</label><input class="inp" name="phone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div>'+
@@ -2211,32 +2370,75 @@ function saleSheet(){
       '<input type="hidden" name="payment" value="cash"></div>'+
     '</div><div class="sheet-foot"><button class="btn primary" type="submit">احفظ البيع واطلع الفاتورة</button></div></form>');
   fillSaleItems(start);
+  renderSaleLines();
   updateSaleSum();
 }
-function updateSaleSum(){
-  var f=document.getElementById('saleForm'), box=document.getElementById('saleSum');
-  if(!f||!box)return;
-  var pi=f.querySelector('[name=price]'), di=f.querySelector('[name=disc]'), ki=f.querySelector('input[name=disckind]'),
-      qi=f.querySelector('[name=qty]'), kk=f.querySelector('input[name=kind]');
-  var unit=Number(String(pi&&pi.value||'').replace(/[^\d.]/g,''))||0;
-  var qTxt=String(qi&&qi.value||'').trim();
-  var qOk=(!(kk&&kk.value==='acc'))||(/^[0-9]+$/.test(qTxt)&&Number(qTxt)>0);
-  var qty=(kk&&kk.value==='acc')?(qOk?Number(qTxt):1):1;
-  var price=Math.round(unit*qty*100)/100;
-  var raw=Number(String(di&&di.value||'').replace(/[^\d.]/g,''))||0;
-  if(!(raw>0))raw=0;
-  var kind=(ki&&ki.value)||'egp';
-  if(kind==='pct')raw=Math.min(100,raw); else raw=Math.min(price,raw);
-  var disc=Math.round((kind==='pct'?price*raw/100:raw)*100)/100;
-  var net=Math.max(0,Math.round((price-disc)*100)/100);
-  box.innerHTML=(qty>1?'<div class="sr"><span>'+T('سعر الوحدة')+'</span><b>'+num(unit)+'</b></div>':'')+
-    '<div class="sr"><span>'+T('الإجمالي')+'</span><b>'+num(price)+'</b></div>'+
-    (disc>0?'<div class="sr"><span>'+T('الخصم')+'</span><b>('+num(disc)+')</b></div>':'')+
-    '<div class="sr tot"><span>'+T('المطلوب')+'</span><b>'+num(net)+'</b></div>'+
-    (qOk?'':'<div class="sr" style="color:var(--bad);font-size:12px">'+T('الكمية لازم رقم صحيح من غير كسور')+'</div>');
+function renderSaleLines(){
+  var box=document.getElementById('saleLinesBox'); if(!box)return;
+  if(!SALE_LINES.length){ box.innerHTML='<div class="note" style="margin:8px 0">لسه مفيش أصناف في الفاتورة. اختار الصنف واضغط «ضيف الصنف للفاتورة» — تقدر تضيف كذا صنف في نفس الفاتورة.</div>'; return; }
+  box.innerHTML='<div class="sec-t" style="margin:12px 0 6px">أصناف الفاتورة ('+SALE_LINES.length+')</div>'+
+    SALE_LINES.map(function(l,i){
+      var tot=Math.round((Number(l.qty)||0)*(Number(l.unit)||0)*100)/100;
+      return '<div class="sr" style="align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0">'+
+        '<span style="flex:1;text-align:right"><b>'+(i+1)+'. '+esc(l.title)+'</b>'+(l.imei?'<span class="t-meta mono" style="display:block">'+esc(l.imei)+'</span>':'')+'</span>'+
+        '<b style="white-space:nowrap">'+(Number(l.qty)>1?(num(l.qty)+' × '+num(l.unit)+' = '):'')+num(tot)+'</b>'+
+        '<button type="button" class="x" data-act="sale-del-line" data-i="'+i+'" title="شيل السطر">✕</button></div>';
+    }).join('');
 }
+function updateSaleSum(){
+  var box=document.getElementById('saleSum'); if(!box)return;
+  var f=document.getElementById('saleForm');
+  var di=f?f.querySelector('[name=disc]'):null, ki=f?f.querySelector('input[name=disckind]'):null;
+  var sub=saleSub();
+  var raw=Number(String(di&&di.value||'').replace(/[^\d.]/g,''))||0; if(!(raw>0))raw=0;
+  var kind=(ki&&ki.value)||'egp';
+  if(kind==='pct')raw=Math.min(100,raw); else raw=Math.min(sub,raw);
+  var disc=Math.round((kind==='pct'?sub*raw/100:raw)*100)/100;
+  var net=Math.max(0,Math.round((sub-disc)*100)/100);
+  box.innerHTML='<div class="sr"><span>'+T('إجمالي الأصناف')+' ('+SALE_LINES.length+')</span><b>'+num(sub)+'</b></div>'+
+    (disc>0?'<div class="sr"><span>'+T('الخصم على الفاتورة')+'</span><b>('+num(disc)+')</b></div>':'')+
+    '<div class="sr tot"><span>'+T('المطلوب')+'</span><b>'+num(net)+'</b></div>';
+}
+function saleAddLine(){
+  var f=document.getElementById('saleForm'); if(!f)return;
+  var kind=(f.querySelector('input[name=kind]')||{}).value||'acc';
+  var sel=document.getElementById('saleItem');
+  var itemId=sel?sel.value:'';
+  var it=S.items.filter(function(x){return x.id===itemId;})[0];
+  if(!it){fieldErr(f,'item','اختار الصنف');return;}
+  var boxB=document.getElementById('saleBlocked');
+  if(boxB)boxB.innerHTML='';
+  if(kind==='device'){
+    var live=saleOfItemLive(it);
+    if(live&&live.sale){
+      fieldErr(f,'item','الجهاز ده متباع على فاتورة '+live.sale.serial);
+      if(boxB)boxB.innerHTML='<button type="button" class="btn ghost" data-act="view-sale" data-id="'+esc(live.sale.id)+'">افتح الفاتورة '+esc(live.sale.serial)+'</button>';
+      return;
+    }
+  }
+  var unit=Number(String((document.getElementById('salePrice')||{}).value||'').replace(/[^\d.]/g,''))||0;
+  if(!(unit>0)){fieldErr(f,'price','اكتب سعر البيع');return;}
+  var qty=1;
+  if(kind==='acc'){
+    var qRaw=String((document.getElementById('saleQty')||{}).value||'').trim()||'1';
+    if(!/^[0-9]+$/.test(qRaw)){fieldErr(f,'qty','الكمية لازم رقم صحيح من غير كسور');return;}
+    qty=Number(qRaw);
+  }
+  var already=SALE_LINES.filter(function(l){return l.itemId===itemId;}).reduce(function(a,l){return a+(Number(l.qty)||0);},0);
+  if(qty+already>(Number(it.qty)||0)){fieldErr(f,'qty','المتاح من '+itemLabel(it)+' هو '+(Number(it.qty)||0));return;}
+  var imei='';
+  if(kind==='device')imei=String((document.getElementById('saleImei')||{}).value||'').trim()||it.imei||'';
+  SALE_LINES.push({itemId:itemId,kind:kind,title:itemLabel(it),sub:itemSub(it),imei:imei,qty:qty,unit:unit});
+  var pi=document.getElementById('salePrice'); if(pi)pi.value='';
+  var qi=document.getElementById('saleQty'); if(qi)qi.value='1';
+  var im=document.getElementById('saleImei'); if(im)im.value='';
+  var q=inputById('saleItemQ'); if(q){q.value='';fillSaleItems(kind);}
+  renderSaleLines(); updateSaleSum();
+  toast('اتضاف للفاتورة · '+SALE_LINES.length+' صنف');
+}
+function inputById(id){return document.getElementById(id);}
 function saleItemPool(kind){
-  return S.items.filter(function(i){return i.type===kind&&!i.archived;}).map(function(i){
+  return S.items.filter(function(i){return i.type===kind&&!i.archived&&(kind!=='device'||!saleOfItemLive(i));}).map(function(i){
     return {id:i.id,label:(kind==='device'?(itemLabel(i)+(i.storage?' · '+i.storage:'')+((i.imei||'').slice(-6)?' · '+(i.imei||'').slice(-6):'')):(i.name+' (متاح '+(Number(i.qty)||0)+')')),
       price:i.sell,qty:Number(i.qty)||0,imei:i.imei||'',name:i.name||'',raw:i};
   });
@@ -2311,8 +2513,15 @@ function invoiceSheet(id){
       (s.phone?'<div class="inv-row sub"><span>الموبايل</span><b>'+esc(s.phone)+'</b></div>':'')+
     '</div>'+
     '<div class="inv-sec">'+
-      '<div class="inv-it"><div class="inv-it-l"><span class="inv-it-name">'+esc(s.title)+'</span>'+sub+imei+'</div>'+
-      '<div class="inv-it-r"><span class="inv-it-amt">'+num(s.price)+'</span>'+(s.qty>1?'<span class="inv-it-qty">'+T('الكمية')+' '+s.qty+(s.unit?' × '+num(s.unit):'')+'</span>':'')+'</div></div>'+
+      saleLines(s).map(function(ln,i){
+        var lnNet=saleLineNet(s,i), lq=Number(ln.qty)||1, rq=saleLineReturnedQty(s,i), many=saleLineCount(s)>1;
+        return '<div class="inv-it"><div class="inv-it-l"><span class="inv-it-name">'+(many?((i+1)+'. '):'')+esc(ln.title)+'</span>'+
+          (ln.sub?'<span class="inv-it-sub">'+esc(ln.sub)+'</span>':'')+
+          (ln.imei?'<span class="inv-it-sub mono">رقم تعريف الجهاز '+esc(ln.imei)+'</span>':'')+
+          (rq>0?'<span class="inv-it-sub" style="color:var(--bad)">اترجّع '+num(rq)+'</span>':'')+
+          '</div>'+
+          '<div class="inv-it-r"><span class="inv-it-amt">'+num(lnNet)+'</span>'+(lq>1?'<span class="inv-it-qty">'+num(lq)+' × '+num(ln.unit)+'</span>':'')+'</div></div>';
+      }).join('')+
     '</div>'+
     (saleDisc(s)>0?'<div class="inv-sec">'+
       '<div class="inv-row sub"><span>الإجمالي</span><b>'+num(s.price)+'</b></div>'+
@@ -2349,8 +2558,15 @@ function invoiceText(s){
   L.push('');
   L.push(T('العميل: ')+s.customer+(s.phone?' · '+s.phone:''));
   L.push('');
-  L.push(s.title+(s.sub?'\n'+s.sub:'')+(s.imei?'\nرقم تعريف الجهاز '+s.imei:''));
-  if(s.qty>1)L.push(T('الكمية')+': '+s.qty+(s.unit?' × '+num(s.unit):''));
+  var _lns=saleLines(s), _many=_lns.length>1;
+  _lns.forEach(function(ln,i){
+    var lq=Number(ln.qty)||1, lnNet=saleLineNet(s,i);
+    L.push((_many?((i+1)+'. '):'')+ln.title+(ln.sub?'\n'+ln.sub:'')+(ln.imei?'\nرقم تعريف الجهاز '+ln.imei:''));
+    if(lq>1)L.push(T('الكمية')+': '+num(lq)+' × '+num(ln.unit)+' = '+num(lnNet));
+    else if(_many)L.push(T('السعر')+': '+num(lnNet));
+    var rq=saleLineReturnedQty(s,i);
+    if(rq>0)L.push('مرتجع '+num(rq)+' من السطر ده');
+  });
   L.push('');
   if(saleDisc(s)>0){
     L.push(T('الإجمالي')+': '+egp(s.price));
@@ -2477,19 +2693,26 @@ function drawInv(ctx,s,W,img){
   row(T('العميل'),String(s.customer||''),true,15);
   if(s.phone)row(T('الموبايل'),String(s.phone),false,14.5);
   hr();
-  var iy=y+4+Math.round(16.5*0.8);
-  ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
-  var tl=invWrap(ctx,String(s.title||''),W-2*PAD-96);
-  ctx.fillText(tl[0]||'',R,iy);
-  ctx.textAlign='left'; ctx.fillStyle=INK; ctx.font=invF('900',16.5);
-  ctx.fillText(num(s.price),L,iy);
-  if(s.qty>1){ ctx.fillStyle=MUT; ctx.font=invF('700',12.5); ctx.fillText(T('الكمية')+' '+s.qty+(s.unit?' × '+num(s.unit):''),L,iy+18); }
-  y=iy+(s.qty>1?24:6);
-  ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
-  for(var i=1;i<tl.length;i++){ y+=Math.round(16.5*1.45); ctx.fillText(tl[i],R,y); }
-  ctx.fillStyle=MUT; ctx.font=invF('500',13.5);
-  if(s.sub){ var sl=invWrap(ctx,String(s.sub),W-2*PAD); for(var q=0;q<sl.length;q++){ y+=Math.round(13.5*1.5); ctx.fillText(sl[q],R,y); } }
-  if(s.imei){ var il=invWrap(ctx,'رقم تعريف الجهاز '+s.imei,W-2*PAD); ctx.font=invF('500',12.5); for(var z=0;z<il.length;z++){ y+=Math.round(12.5*1.55); ctx.fillText(il[z],R,y); } }
+  var _dl=saleLines(s), _dm=_dl.length>1;
+  for(var li3=0; li3<_dl.length; li3++){
+    var ln=_dl[li3], lq=Number(ln.qty)||1, lnNet=saleLineNet(s,li3);
+    var iy=y+4+Math.round(16.5*0.8);
+    ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
+    var tl=invWrap(ctx,String((_dm?((li3+1)+'. '):'')+(ln.title||'')),W-2*PAD-96);
+    ctx.fillText(tl[0]||'',R,iy);
+    ctx.textAlign='left'; ctx.fillStyle=INK; ctx.font=invF('900',16.5);
+    ctx.fillText(num(lnNet),L,iy);
+    if(lq>1){ ctx.fillStyle=MUT; ctx.font=invF('700',12.5); ctx.fillText(T('الكمية')+' '+num(lq)+' × '+num(ln.unit),L,iy+18); }
+    y=iy+(lq>1?24:6);
+    ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
+    for(var ti=1;ti<tl.length;ti++){ y+=Math.round(16.5*1.45); ctx.fillText(tl[ti],R,y); }
+    ctx.fillStyle=MUT; ctx.font=invF('500',13.5);
+    if(ln.sub){ var sl=invWrap(ctx,String(ln.sub),W-2*PAD); for(var q=0;q<sl.length;q++){ y+=Math.round(13.5*1.5); ctx.fillText(sl[q],R,y); } }
+    if(ln.imei){ var il=invWrap(ctx,'رقم تعريف الجهاز '+ln.imei,W-2*PAD); ctx.font=invF('500',12.5); for(var z=0;z<il.length;z++){ y+=Math.round(12.5*1.55); ctx.fillText(il[z],R,y); } }
+    var rq3=saleLineReturnedQty(s,li3);
+    if(rq3>0){ ctx.fillStyle=BAD; ctx.font=invF('700',12.5); y+=Math.round(12.5*1.55); ctx.fillText('اترجّع '+num(rq3),R,y); }
+    if(_dm&&li3<_dl.length-1)hr();
+  }
   if(saleDisc(s)>0){
     row(T('الإجمالي'),num(s.price),false,14.5);
     row(T('الخصم')+(s.discKind==='pct'&&s.discIn?' \u200e'+num(s.discIn)+'%':''),'('+num(saleDisc(s))+')',false,14.5);
@@ -2780,13 +3003,18 @@ function screenRepair(){
     (monthVoid.length?'<div class="rev-line"><div class="rl bad"><span>صيانات ملغية ('+monthVoid.length+')</span><b>('+mv(monthVoid.reduce(function(a,r){return a+(Number(r.price)||0);},0))+')</b></div></div>':'')+
     '<button class="btn primary" data-act="new-repair" style="margin-bottom:10px">+ صيانة جديدة</button>'+
     '<input id="repSearch" class="inp" placeholder="اسم، تليفون، جهاز أو كلمة سر" value="'+esc(UI.repQ)+'" autocomplete="off" style="margin-bottom:10px">'+
-    '<div class="filters">'+chips+'</div>'+rows;
+    '<div class="filters">'+chips+'</div><div id="repList">'+rows+'</div>'+
+    '<div class="empty" id="repNoMatch" hidden><b>مفيش نتائج مطابقة</b>جرّب اسم تاني أو امسح البحث.</div>';
 }
 function applyRep(){
   var q=(UI.repQ||'').trim().toLowerCase();
-  document.querySelectorAll('#app .card[data-q]').forEach(function(el){
-    el.hidden=!!q&&(el.getAttribute('data-q')||'').indexOf(q)<0;
+  var cards=document.querySelectorAll('#repList .card[data-q]'), shown=0;
+  cards.forEach(function(el){
+    var miss=!!q&&(el.getAttribute('data-q')||'').indexOf(q)<0;
+    el.hidden=miss; if(!miss)shown++;
   });
+  var nm=document.getElementById('repNoMatch');
+  if(nm)nm.hidden=!(q&&cards.length>0&&shown===0);
 }
 function repairSheet(id){
   if(syncViewer()){syncReadDetail('repair',id);return;}
@@ -2823,7 +3051,7 @@ function repairSheet(id){
     '<div class="note">كلمة سر الجهاز بتفضل مخفية في تفاصيل الصيانة، ومش بتظهر في الفاتورة المطبوعة.</div>'+
     (r&&r.cancelled?'<div class="inv-void">طلب صيانة ملغي<small>'+(r.cancelledAt?'اتلغى يوم '+fdt(r.cancelledAt):'')+' · دخله ومكسبه مش محسوبين في التقارير</small></div>':'')+
     '</div><div class="sheet-foot"><button class="btn primary" type="submit">'+(r?'حفظ':'إضافة الصيانة')+'</button>'+
-    (r&&!r.cancelled?'<button class="btn danger" type="button" data-act="cancel-repair" data-id="'+r.id+'">إلغاء</button>':'')+'</div></form>');
+    (r&&!r.cancelled?'<button class="btn danger" type="button" data-act="cancel-repair" data-id="'+r.id+'">إلغاء الصيانة</button>':'')+'</div></form>');
 }
 
 function licActivateSheet(){
@@ -2888,19 +3116,23 @@ function voidSheet(id){
 }
 function returnSheet(id){
   var s=S.sales.filter(function(x){return x.id===id;})[0]; if(!s)return;
-  var left=saleReturnable(s), isDev=(s.kind==='device');
+  var lines=saleLines(s), many=lines.length>1;
+  var rows=lines.map(function(ln,i){
+    var left=saleLineReturnable(s,i);
+    return '<div class="sr" style="align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)">'+
+      '<span style="flex:1;text-align:right"><b>'+(many?((i+1)+'. '):'')+esc(ln.title)+'</b>'+
+        '<span class="t-meta" style="display:block">اتباع '+num(ln.qty)+(Number(ln.unit)?' × '+num(ln.unit):'')+' · المتبقي '+num(left)+'</span></span>'+
+      (left>0?'<input class="inp" style="width:86px;flex:none" name="rq'+i+'" inputmode="numeric" value="0" data-li="'+i+'">':'<span class="chip bad">اترجّع كله</span>')+
+      '</div>';
+  }).join('');
   openSheet('<form id="returnForm" data-id="'+esc(s.id)+'" novalidate>'+
     '<div class="sheet-head"><div class="sheet-title">مرتجع على '+esc(s.serial)+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
     '<div class="sheet-body">'+
-    '<div class="inv-row sub"><span>الصنف</span><b>'+esc(s.title)+'</b></div>'+
-    '<div class="inv-row sub"><span>اتباع</span><b>'+num(s.qty)+(s.unit?' × '+num(s.unit):'')+'</b></div>'+
-    '<div class="inv-row sub"><span>اترجّع قبل كده</span><b>'+num(saleReturnedQty(s))+'</b></div>'+
-    '<div class="inv-row sub"><span>المتبقي</span><b>'+num(left)+'</b></div>'+
-    (isDev?'<input type="hidden" name="qty" value="1">':
-      '<div class="field" style="margin-top:10px"><label>الكمية الراجعة</label><input class="inp" name="qty" id="retQty" inputmode="numeric" value="'+left+'"><div class="errline" data-err="qty" style="display:none"></div></div>')+
-    '<div class="field"><label>ملاحظة (اختياري)</label><input class="inp" name="why" placeholder="العميل رجّع القطعة"></div>'+
+    '<div class="note" style="margin:0 0 8px">اكتب الكمية الراجعة جنب كل صنف. سيب الباقي صفر.</div>'+
+    rows+
+    '<div class="field" style="margin-top:10px"><label>ملاحظة (اختياري)</label><input class="inp" name="why" placeholder="العميل رجّع القطعة"></div>'+
     '<div class="reprofit" id="retSum"></div>'+
-    '<div class="note">الفاتورة الأصلية مش هتتغير: المرتجع بيتسجل عليها كسطر لوحده، والقطعة ترجع للبضاعة، والفلوس تترد للعميل، والمكسب يقل.</div>'+
+    '<div class="note">الفاتورة الأصلية مش هتتغير: المرتجع بيتسجل عليها سطر لكل صنف، والبضاعة ترجع، والفلوس تترد للعميل.</div>'+
     '</div><div class="sheet-foot"><button class="btn primary" type="submit">تسجيل المرتجع</button>'+
     '<button class="btn ghost" type="button" data-act="close-sheet">رجوع</button></div></form>');
   updateRetSum();
@@ -2909,13 +3141,23 @@ function updateRetSum(){
   var box=document.getElementById('retSum'); if(!box)return;
   var f=document.getElementById('returnForm'); if(!f)return;
   var s=S.sales.filter(function(x){return x.id===f.getAttribute('data-id');})[0]; if(!s)return;
-  var qin=f.querySelector('[name="qty"]');
-  var q=Math.floor(Number(qin&&qin.value)||0), left=saleReturnable(s);
-  if(q>left)q=left; if(q<0)q=0;
-  var amt=retAmount(s,q);
-  var drop=saleCostKnown(s)?Math.round((amt-saleCostUnit(s)*q)*100)/100:amt;
+  var amt=0, drop=0, any=false;
+  [].slice.call(f.querySelectorAll('input[data-li]')).forEach(function(inp){
+    var li=Number(inp.getAttribute('data-li'));
+    var q=Math.floor(Number(inp.value)||0);
+    var left=saleLineReturnable(s,li);
+    if(q>left)q=left; if(q<0)q=0;
+    if(q>0)any=true;
+    var a=retAmount(s,q,li);
+    var ln=saleLines(s)[li]||{};
+    var cu=((Number(ln.cost)||0)/(Number(ln.qty)||1));
+    amt+=a;
+    drop+=saleCostKnown(s)?(a-cu*q):a;
+  });
+  amt=Math.round(amt*100)/100; drop=Math.round(drop*100)/100;
   box.innerHTML='<span class="rp-l">يرجع للعميل</span><b class="rp-v">'+egp(amt)+'</b>'+
-    '<span class="rp-l" style="margin-right:14px">المكسب يقل</span><b class="rp-v neg">'+egp(drop)+'</b>';
+    '<span class="rp-l" style="margin-right:14px">المكسب يقل</span><b class="rp-v neg">'+egp(drop)+'</b>'+
+    (any?'':'<div class="t-meta" style="margin-top:6px">اكتب كمية في صنف واحد على الأقل</div>');
 }
 function svcCancelled(x){return !!x.cancelled;}
 function screenFawry(){
@@ -4325,6 +4567,8 @@ function imeiStop(focus){
   if(focus&&st.returnTo&&st.returnTo.isConnected)st.returnTo.focus();
 }
 function imeiPickSale(form,num){
+  var soldHit=S.items.filter(function(i){return i.type==='device'&&imeiDigits(i.imei)===num&&saleOfItemLive(i);})[0];
+  if(soldHit){ var _sv=saleOfItemLive(soldHit); return imeiMsg('الجهاز ده متباع على فاتورة '+( _sv&&_sv.sale?_sv.sale.serial:''),'This device is already sold on invoice '+(_sv&&_sv.sale?_sv.sale.serial:'')); }
   var found=S.items.filter(function(i){return i.type==='device'&&Number(i.qty)>0&&!i.archived&&imeiDigits(i.imei)===num;});
   if(found.length!==1)return found.length>1?imeiMsg('الرقم ده موجود لأكتر من جهاز. اختار الجهاز بنفسك.','More than one device has this number. Choose it manually.'):imeiMsg('مفيش جهاز متاح للبيع بالرقم ده. اتأكد من الرقم أو اختار من القائمة.','No device available for sale matches that number. Check it or pick from the list.');
   var kind=form.querySelector('[name="kind"]'),sel=form.querySelector('[name="item"]');
@@ -5287,6 +5531,11 @@ document.addEventListener('click',async function(e){
   else if(act==='filter'){UI.filter=t.getAttribute('data-f');render();}
   else if(act==='rep-filter'){UI.repFilter=t.getAttribute('data-f');render();}
   else if(act==='new-sale'){ if(saveFail){ showSaveFail(); return; } saleSheet(); }
+  else if(act==='sale-add-line'){ saleAddLine(); }
+  else if(act==='sale-del-line'){
+    var _li=Number(t.getAttribute('data-i'));
+    if(_li>=0&&_li<SALE_LINES.length){ SALE_LINES.splice(_li,1); renderSaleLines(); updateSaleSum(); }
+  }
   else if(act==='sync-allow-empty'){
     if(!(await askConfirm('هيتم رفع محل فاضي على حسابك، والنسخة اللي على الإنترنت هتتشال. اللي على الجهاز بس هو اللي هيفضل. تكمّل؟')))return;
     var stA=syncStore(); stA.allowEmpty=true; delete stA.emptyHold; delete stA.notice; stA.dirty=true; stA.gen=(stA.gen||0)+1; syncStoreSet(stA); syncSchedule(200); render();
@@ -5374,10 +5623,12 @@ document.addEventListener('click',async function(e){
   }
   else if(act==='item-restock'){
     var _ir=S.items.filter(function(x){return x.id===id;})[0]; if(!_ir)return;
-    var _live=S.sales.filter(function(x){
-      return x.itemId===_ir.id&&!saleCancelled(x)&&((_ir.soldSerial&&x.serial===_ir.soldSerial)||(_ir.imei&&x.imei&&x.imei===_ir.imei));
-    })[0];
-    if(_live&&!(await askConfirm('الجهاز ده عليه فاتورة '+_live.serial+' لسه شغالة. لو رجّعته للبضاعة من غير ما تلغي الفاتورة، المبيعات هتفضل محسوبة. الأفضل تلغي الفاتورة من شاشة المبيعات. تكمّل برضه؟')))return;
+    var _liveAll=liveSalesOfItem(_ir);
+    var _live=_liveAll[0];
+    var _liveTxt=_liveAll.length===1
+      ? ('الجهاز ده عليه فاتورة '+_live.serial+' لسه شغالة.')
+      : ('الجهاز ده عليه '+_liveAll.length+' فواتير لسه شغالة: '+_liveAll.map(function(x){return x.serial;}).join(' · ')+'.');
+    if(_liveAll.length&&!(await askConfirm(_liveTxt+' لو رجّعته للبضاعة من غير ما تلغي الفواتير، المبيعات هتفضل محسوبة. الأفضل تلغي الفواتير من شاشة المبيعات. تكمّل برضه؟')))return;
     var _oq=_ir.qty, _os=_ir.soldSerial, _od=_ir.soldDate;
     _ir.qty=Math.max(1,Number(_ir.qty)||0); delete _ir.soldSerial; delete _ir.soldDate;
     if(!save()){ _ir.qty=_oq; _ir.soldSerial=_os; _ir.soldDate=_od; render(); return; }
@@ -5606,46 +5857,57 @@ document.addEventListener('submit',async function(e){
 
   if(f.id==='saleForm'){
     if(!needLic())return;
-    if(badMoney(f,d,['price','qty','disc']))return;
-    var kind=d.get('kind'), itemId=d.get('item');
-    var item=S.items.filter(function(x){return x.id===itemId;})[0];
-    var unit=Number(d.get('price'))||0;
-    if(!item){fieldErr(f,'item','اختار الصنف');return;}
-    if(unit<=0){fieldErr(f,'price','اكتب سعر البيع');return;}
-    var qty=1;
-    if(kind==='acc'){
-      var qRaw=String(d.get('qty')==null?'':d.get('qty')).trim()||'1';
-      if(!/^[0-9]+$/.test(qRaw)){fieldErr(f,'qty','الكمية لازم رقم صحيح من غير كسور');return;}
-      qty=Number(qRaw);
-      if(!(qty>0)){fieldErr(f,'qty','الكمية لازم 1 على الأقل');return;}
-      if(qty>item.qty){fieldErr(f,'qty','الكمية أكبر من المتاح');return;}
+    if(badMoney(f,d,['disc']))return;
+    if(!SALE_LINES.length){fieldErr(f,'item','ضيف صنف واحد على الأقل للفاتورة');return;}
+    var used={}, li2;
+    for(li2=0;li2<SALE_LINES.length;li2++){
+      var L0=SALE_LINES[li2], it0=S.items.filter(function(x){return x.id===L0.itemId;})[0];
+      if(!it0){fieldErr(f,'item','صنف مش موجود في البضاعة');return;}
+      if(!(Number(L0.unit)>0)){fieldErr(f,'price','سعر السطر '+(li2+1)+' لازم يكون أكبر من صفر');return;}
+      var want=(Number(L0.qty)||0)+(used[L0.itemId]||0);
+      if(want>(Number(it0.qty)||0)){fieldErr(f,'qty','المتاح من '+itemLabel(it0)+' هو '+(Number(it0.qty)||0));return;}
+      used[L0.itemId]=want;
     }
-    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?'))))return;
-    var price=Math.round(unit*qty*100)/100;
+    var subAll=saleSub();
     var discKind=d.get('disckind')==='pct'?'pct':'egp';
     var discRaw=Number(String(d.get('disc')||'').replace(/[^\d.]/g,''))||0;
     if(!(discRaw>0))discRaw=0;
     if(discKind==='pct'&&discRaw>100){fieldErr(f,'disc','الخصم مش أكتر من 100%');return;}
-    if(discKind==='egp'&&discRaw>price){fieldErr(f,'disc','الخصم أكتر من سعر البيع');return;}
-    var discAmt=Math.round((discKind==='pct'?price*discRaw/100:discRaw)*100)/100;
-    var net=Math.max(0,Math.round((price-discAmt)*100)/100);
-    var cost=item.buy*qty;
-    if(cost>0&&net<cost&&!(await askConfirm(LANG==='en'
-      ? 'The amount after discount ('+egp(net)+') is lower than the buy price ('+egp(cost)+'). Are you sure you want to continue?'
-      : 'المطلوب بعد الخصم ('+egp(net)+') أقل من سعر الشراء ('+egp(cost)+'). متأكد إنك عايز تكمّل؟')))return;
-    var sale={id:uid(),serial:nextSerial(),date:new Date().toISOString(),kind:kind,itemId:item.id,
-      title:itemLabel(item),sub:itemSub(item),imei:kind==='device'?(item.imei||''):'',qty:qty,unit:unit,price:price,
-      disc:discAmt,discKind:discKind,discIn:discRaw,total:net,cost:cost,profit:net-cost,
-      customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),costKnown:Number(item.buy)>0,
-      payment:d.get('payment')||'cash'};
+    if(discKind==='egp'&&discRaw>subAll){fieldErr(f,'disc','الخصم أكتر من إجمالي الفاتورة');return;}
+    var discAmt=Math.round((discKind==='pct'?subAll*discRaw/100:discRaw)*100)/100;
+    var netAll=Math.max(0,Math.round((subAll-discAmt)*100)/100);
+    var costAll=0;
+    SALE_LINES.forEach(function(L){var it=S.items.filter(function(x){return x.id===L.itemId;})[0];costAll+=(Number(it&&it.buy)||0)*(Number(L.qty)||0);});
+    costAll=Math.round(costAll*100)/100;
+    if(costAll>0&&netAll<costAll&&!(await askConfirm(LANG==='en'
+      ? 'The amount after discount ('+egp(netAll)+') is lower than the buy price ('+egp(costAll)+'). Are you sure you want to continue?'
+      : 'المطلوب بعد الخصم ('+egp(netAll)+') أقل من سعر الشراء ('+egp(costAll)+'). متأكد إنك عايز تكمّل؟')))return;
+    var _desc=SALE_LINES.map(function(L){return L.title+(L.imei?' ('+L.imei+')':'')+(Number(L.qty)>1?' × '+num(L.qty):'');}).join('\n');
+    if(!(await askConfirm(imeiMsg('متأكد من حفظ البيعة؟','Save this sale?')+'\n'+_desc)))return;
+    var linesOut=SALE_LINES.map(function(L){
+      var it=S.items.filter(function(x){return x.id===L.itemId;})[0];
+      var q=Number(L.qty)||1, u=Number(L.unit)||0;
+      return {itemId:L.itemId,kind:L.kind,title:itemLabel(it),sub:itemSub(it),imei:L.imei||'',qty:q,unit:u,
+        price:Math.round(q*u*100)/100,cost:Math.round((Number(it.buy)||0)*q*100)/100};
+    });
+    var qtyAll=linesOut.reduce(function(a,L){return a+L.qty;},0);
+    var sale={id:uid(),serial:nextSerial(),date:new Date().toISOString(),kind:linesOut[0].kind,itemId:linesOut[0].itemId,
+      title:linesOut[0].title,sub:linesOut[0].sub,imei:linesOut[0].imei,qty:qtyAll,unit:linesOut[0].unit,price:subAll,
+      disc:discAmt,discKind:discKind,discIn:discRaw,total:netAll,cost:costAll,profit:Math.round((netAll-costAll)*100)/100,
+      customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),
+      costKnown:linesOut.every(function(L){return L.cost>0;}),payment:d.get('payment')||'cash',lines:linesOut};
     S.sales.push(sale);
-    if(kind==='device'){item.qty=Math.max(0,item.qty-1);item.soldSerial=sale.serial;item.soldDate=sale.date;}
-    else item.qty=Math.max(0,item.qty-qty);
-    UI.salesDay=null; UI.salesMonth=null; // a new sale always lands today: show the current month so it is visible
+    linesOut.forEach(function(L){
+      var it=S.items.filter(function(x){return x.id===L.itemId;})[0]; if(!it)return;
+      if(it.type==='device'){ it.qty=Math.max(0,(Number(it.qty)||0)-1); it.soldSerial=sale.serial; it.soldDate=sale.date; }
+      else it.qty=Math.max(0,(Number(it.qty)||0)-L.qty);
+    });
+    UI.salesDay=null; UI.salesMonth=null;
     var saved=save();
-    if(!saved){ sale._notSaved=true; closeSheet(); render(); return; } /* the sale is not on disk: it stays flagged in the list, no invoice, no success popup */
+    if(!saved){ sale._notSaved=true; closeSheet(); render(); return; }
     closeSheet(); render();
-    await askDone('اتضافت البيعة'); invoiceSheet(sale.id);
+    await askDone('اتضافت البيعة');
+    invoiceSheet(sale.id);
     return;
   }
 
@@ -5701,23 +5963,29 @@ document.addEventListener('submit',async function(e){
 
   if(f.id==='returnForm'){
     if(!needLic())return;
-    if(badMoney(f,d,['qty']))return;
     var rid2=f.getAttribute('data-id');
     var rs2=S.sales.filter(function(x){return x.id===rid2;})[0];
     if(!rs2){toast('الفاتورة مش موجودة');return;}
     if(saleCancelled(rs2)){toast('الفاتورة دي ملغية');return;}
-    var left2=saleReturnable(rs2);
-    if(left2<=0){toast('مفيش كمية تترجع على الفاتورة دي');return;}
-    var q2=1;
-    if(rs2.kind!=='device'){
-      var qRaw2=String(d.get('qty')==null?'':d.get('qty')).trim();
-      if(!/^[0-9]+$/.test(qRaw2)||Number(qRaw2)<=0){fieldErr(f,'qty','اكتب كمية صحيحة');return;}
-      q2=Number(qRaw2);
-      if(q2>left2){fieldErr(f,'qty','الكمية أكبر من المتبقي ('+left2+')');return;}
-    }
-    var amt2=retAmount(rs2,q2);
-    if(!doReturn(rs2,q2,amt2,String(d.get('why')||'').trim())){render();return;}
-    render(); invoiceSheet(rs2.id); toast('المرتجع اتسجل · '+mvt(amt2)+' اتردت للعميل');
+    var picks=[];
+    var bad=false;
+    [].slice.call(f.querySelectorAll('input[data-li]')).forEach(function(inp){
+      var li=Number(inp.getAttribute('data-li'));
+      var raw=String(inp.value||'').trim();
+      if(!raw||raw==='0')return;
+      if(!/^[0-9]+$/.test(raw)){fieldErr(f,'qty','الكمية لازم رقم صحيح');bad=true;return;}
+      var q=Number(raw);
+      if(q<=0)return;
+      var left=saleLineReturnable(rs2,li);
+      if(q>left){fieldErr(f,'qty','الكمية أكبر من المتبقي ('+left+')');bad=true;return;}
+      picks.push({li:li,qty:q,amount:retAmount(rs2,q,li)});
+    });
+    if(bad)return;
+    if(!picks.length){toast('اكتب كمية في صنف واحد على الأقل');return;}
+    var why=String(d.get('why')||'').trim();
+    if(!doReturns(rs2,picks,why)){render();return;}
+    var totAmt=picks.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
+    render(); invoiceSheet(rs2.id); toast('المرتجع اتسجل · '+mvt(Math.round(totAmt*100)/100)+' اتردت للعميل');
     return;
   }
 
