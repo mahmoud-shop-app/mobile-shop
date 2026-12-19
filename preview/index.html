@@ -163,6 +163,10 @@ body.locked{overflow:hidden}
 .done-ic svg{width:34px;height:34px;display:block}
 .done-msg{font-size:15.5px;font-weight:900;line-height:1.6;margin-bottom:16px}
 .cfm.done .btn{width:100%}
+.cfm.stop{padding:22px 18px 18px;text-align:center}
+.stop-ic{width:66px;height:66px;border-radius:50%;background:var(--bad-soft);border:2px solid var(--bad);color:var(--bad);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:34px;font-weight:900;line-height:1}
+.stop-msg{font-size:15.5px;font-weight:900;line-height:1.7;margin-bottom:16px;white-space:pre-line}
+.cfm.stop .btn{width:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom));z-index:90;pointer-events:none;background:#e9f1fa;color:#0a1120;
   padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:800;max-width:88%;text-align:center;box-shadow:0 16px 40px -16px #000}
 .toast[hidden]{display:none}
@@ -795,7 +799,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.59';
+var BUILD_ID='2026-12-17.60';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2699,24 +2703,34 @@ var _LAST_STOCK_SHORT=[];
 function applyStock(lines,sale,st){
   var short=[];
   if(!lines||!lines.length)return short;
+  var start={}, run={}, items={}, order=[], want={}, clear={};
   lines.forEach(function(L){
     var it=(S.items||[]).filter(function(x){return x&&x.id===L.itemId;})[0]; if(!it)return;
-    var d=Number(L.dqty);
-    if(!isFinite(d)||!d)return;
-    var base=null;
-    if(st&&Array.isArray(st.items)){
-      var si=st.items.filter(function(x){return x&&x.id===L.itemId;})[0];
-      if(si&&isFinite(Number(si.qty)))base=Number(si.qty);
+    var d=Number(L.dqty); if(!isFinite(d)||!d)return;
+    if(run[L.itemId]===undefined){
+      var b=null;
+      if(st&&Array.isArray(st.items)){
+        var si=st.items.filter(function(x){return x&&x.id===L.itemId;})[0];
+        if(si&&isFinite(Number(si.qty)))b=Number(si.qty);
+      }
+      start[L.itemId]=(b==null)?(Number(it.qty)||0):b;
+      run[L.itemId]=start[L.itemId];
+      items[L.itemId]=it; want[L.itemId]=0; clear[L.itemId]=false; order.push(L.itemId);
     }
-    var cur=(base==null)?(Number(it.qty)||0):base;
-    if(d<0&&cur+d<0){
-      /* مش بنقصّ لحد الصفر ونسكت: البيع كله بيترفض والكاشير بيشوف المتاح */
-      short.push({itemId:L.itemId,name:itemLabel(it),want:-d,available:cur});
-      return;
-    }
-    it.qty=cur+d;
-    if(L.clearSold){ delete it.soldSerial; delete it.soldDate; }
-    if(d<0&&it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
+    run[L.itemId]+=d;
+    if(d<0)want[L.itemId]+=-d;
+    if(L.clearSold)clear[L.itemId]=true;
+  });
+  /* الأول بنراجع الفاتورة كلها: لو سطر واحد ناقص، ولا صنف بيتغيّر خالص */
+  order.forEach(function(id){
+    if(run[id]<0)short.push({itemId:id,name:itemLabel(items[id]),want:want[id],available:start[id]});
+  });
+  if(short.length)return short;
+  order.forEach(function(id){
+    var it=items[id];
+    it.qty=run[id];
+    if(clear[id]){ delete it.soldSerial; delete it.soldDate; }
+    if(want[id]>0&&it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
   });
   return short;
 }
@@ -4790,6 +4804,21 @@ function askDone(msg){
     document.body.appendChild(w);
   });
 }
+/* رسالة لازم الكاشير يقراها ويقفلها بنفسه: مابتختفيش لوحدها */
+function askStop(msg){
+  return new Promise(function(res){
+    var w=document.createElement('div');
+    w.className='cfm-wrap stopw';
+    w.innerHTML='<div class="cfm stop" role="alertdialog" aria-modal="true">'+
+      '<div class="stop-ic" aria-hidden="true">!</div>'+
+      '<div class="stop-msg">'+esc(T(msg))+'</div>'+
+      '<button type="button" class="btn primary" data-c="1">'+(LANG==='en'?'OK, got it':'فهمت')+'</button></div>';
+    var done=false;
+    function close(){ if(done)return; done=true; w.remove(); res(true); }
+    w.addEventListener('click',function(e){ if(e.target.closest('[data-c="1"]'))close(); });
+    document.body.appendChild(w);
+  });
+}
 function closeSheet(){
   imeiStop(false);
   var w=document.getElementById('sheetWrap');
@@ -6216,6 +6245,7 @@ document.addEventListener('submit',async function(e){
         price:Math.round(q*u*100)/100,cost:Math.round((Number(it.buy)||0)*q*100)/100};
     });
     var qtyAll=linesOut.reduce(function(a,L){return a+L.qty;},0);
+    var _seqBefore=S.seq;
     var sale={id:uid(),serial:nextSerial(),date:new Date().toISOString(),kind:linesOut[0].kind,itemId:linesOut[0].itemId,
       title:linesOut[0].title,sub:linesOut[0].sub,imei:linesOut[0].imei,qty:qtyAll,unit:linesOut[0].unit,price:subAll,
       disc:discAmt,discKind:discKind,discIn:discRaw,total:netAll,cost:costAll,profit:Math.round((netAll-costAll)*100)/100,
@@ -6226,9 +6256,13 @@ document.addEventListener('submit',async function(e){
     var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,dqty:-(Number(L.qty)||1)};});
     var saved=save({sale:sale,stock:_stockLines});
     if(_LAST_STOCK_SHORT&&_LAST_STOCK_SHORT.length){
-      closeSheet(); render();
+      /* مفيش بيع اتسجل ومفيش رقم فاتورة اتاكل: بنرجّع رقم الفاتورة زي ما كان */
+      try{ S.seq=_seqBefore; }catch(_){}
+      try{ save(); }catch(_){}
+      render();
       var _shMsg=_LAST_STOCK_SHORT.map(function(x){return '«'+x.name+'» المتاح منه '+num(x.available)+' بس، والبيعة طلبت '+num(x.want);}).join('\n');
-      await askDone('البيعة ماتسجلتش — الكمية اتغيرت قبل الحفظ.\n'+_shMsg+'\nشيل السطر أو قلّل الكمية وجرّب تاني.');
+      try{ fieldErr(f,'qty',_LAST_STOCK_SHORT.map(function(x){return 'المتاح من «'+x.name+'» هو '+num(x.available);}).join(' · ')); }catch(_){}
+      await askStop('البيعة ماتسجلتش — الكمية اتغيرت قبل الحفظ.\n'+_shMsg+'\nشيل السطر أو قلّل الكمية وجرّب تاني.');
       return;
     }
     if(!saved){ sale._notSaved=true; applyStock(_stockLines,sale,null); closeSheet(); render(); return; }
