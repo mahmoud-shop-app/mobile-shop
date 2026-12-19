@@ -795,7 +795,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.54';
+var BUILD_ID='2026-12-17.55';
 /* تحديث تلقائي: لو المتصفح فاتح نسخة قديمة من الكاش، نعيد التحميل مرة واحدة على النسخة الجديدة */
 try{
   if(!sessionStorage.getItem('ms_upd')){
@@ -896,6 +896,7 @@ function mergeInto(local,stored){
     }
     local[coll]=L;
   });
+  if(stored&&typeof stored.seq==='number'&&stored.seq>(Number(local.seq)||0))local.seq=stored.seq;
   return out;
 }
 var CONFLICT_Q=[], CONFLICT_BUSY=false;
@@ -958,7 +959,7 @@ function stampChangedItems(){
     });
   }catch(_){}
 }
-function save(){
+function save(opts){
   try{ stampChangedItems(); }catch(_sc){}   /* a record is stamped only by the tab that actually changed it */
   var raw=JSON.stringify(S);
   mem=raw;
@@ -975,10 +976,15 @@ function save(){
         if(res.conflicts&&res.conflicts.length)queueConflicts(res.conflicts);
       }
     }
+    var post=savePostMerge(opts);
+    if(post)raw=JSON.stringify(S);
+    if(clearNotSaved())raw=JSON.stringify(S);
+    mem=raw;
     localStorage.setItem(KEY,raw);
   }
   catch(e){ storageOK=false; saveFail=true; showSaveFail(); return false; }
   saveFail=false;
+  try{ syncClearEmptyHold(); }catch(_){}
   if(!BC)bcInit();
   bcPost();
   return true;
@@ -2538,6 +2544,53 @@ function nextSerial(){
   S.seq=n+1;
   return 'INV-'+n;
 }
+/* الرقم مايتكررش أبدًا: لو تاب تاني خد نفس الرقم، اللي بيتحفظ بعده بياخد اللي بعده */
+function serialInUse(serial,exceptId){
+  var out=false;
+  (S.sales||[]).forEach(function(x){ if(!x||x.id===exceptId)return; if(String(x.serial||'')===String(serial))out=true; });
+  return out;
+}
+function fixSaleSerial(sale){
+  if(!sale)return false;
+  if(!serialInUse(sale.serial,sale.id))return false;
+  var old=sale.serial;
+  sale.serial=nextSerial();
+  try{
+    var ids={};
+    (sale.lines||[]).forEach(function(L){ if(L&&L.itemId)ids[L.itemId]=1; });
+    if(sale.itemId)ids[sale.itemId]=1;
+    (S.items||[]).forEach(function(it){
+      if(it&&ids[it.id]&&it.soldSerial===old)it.soldSerial=sale.serial;
+    });
+  }catch(_){}
+  return true;
+}
+/* الكمية بتتخصم بعد الدمج، من القيمة اللي على الجهاز فعلًا مش من نسخة قديمة */
+function applyStock(lines,sale){
+  if(!lines||!lines.length)return;
+  lines.forEach(function(L){
+    var it=(S.items||[]).filter(function(x){return x&&x.id===L.itemId;})[0]; if(!it)return;
+    var q=Number(L.qty)||1;
+    it.qty=Math.max(0,(Number(it.qty)||0)-q);
+    if(it.type==='device'&&sale){ it.soldSerial=sale.serial; it.soldDate=sale.date; }
+  });
+}
+function savePostMerge(opts){
+  if(!opts)return false;
+  var ch=false;
+  if(opts.sale&&fixSaleSerial(opts.sale))ch=true;
+  if(opts.stock&&opts.stock.length){ applyStock(opts.stock,opts.sale); ch=true; }
+  if(ch){ try{ stampChangedItems(); }catch(_){} }
+  return ch;
+}
+/* أي حاجة كانت متعلمة «مش محفوظ» بتتشال أول ما الحفظ ينجح */
+function clearNotSaved(){
+  var ch=false;
+  ['sales','items','repairs','services'].forEach(function(c){
+    (S[c]||[]).forEach(function(r){ if(r&&(r._notSaved||r._inBackup)){ delete r._notSaved; delete r._inBackup; ch=true; } });
+  });
+  return ch;
+}
 function fillSaleItems(kind){
   var sel=document.getElementById('saleItem'); if(!sel)return;
   var qtyWrap=document.getElementById('qtyWrap');
@@ -3837,7 +3890,17 @@ function syncDropPending(){
     SYNC.error=''; syncSchedule(60); toast('اتشال التعديل المعلّق. بنجيب آخر نسخة…');
   });
 }
-function syncPaint(){var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();translateDom(document.body);}
+function syncClearEmptyHold(){
+  try{
+    var st=syncStore(); if(!st||!st.emptyHold)return false;
+    var has=(S.items&&S.items.length)||(S.sales&&S.sales.length)||(S.repairs&&S.repairs.length)||(S.services&&S.services.length);
+    if(!has)return false;
+    delete st.emptyHold; delete st.notice; st.dirty=true; st.gen=(st.gen||0)+1;
+    syncStoreSet(st);
+    return true;
+  }catch(_){return false;}
+}
+function syncPaint(){try{syncClearEmptyHold();}catch(_){}var e=document.getElementById('stockSyncState');if(e)e.innerHTML=syncBanner();translateDom(document.body);}
 function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++){if(k[j]==='_upd')continue;b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));}return '{'+b.join(',')+'}'; }
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
 function syncClone(x){return JSON.parse(JSON.stringify(x));}
@@ -4536,7 +4599,10 @@ function openSheet(html){
   if(w.querySelector('#pattWrap'))pattSync();
   var b=w.querySelector('.sheet-body'); if(b)b.scrollTop=0;
 }
+var CFM_OPEN=false;
 function askConfirm(msg){
+  if(CFM_OPEN)return Promise.resolve(false);
+  CFM_OPEN=true;
   return new Promise(function(res){
     var w=document.createElement('div');
     w.className='cfm-wrap';
@@ -4545,9 +4611,9 @@ function askConfirm(msg){
       '<button type="button" class="btn ghost" data-c="0">'+(LANG==='en'?'Go back':'رجوع')+'</button></div></div>';
     w.addEventListener('click',function(e){
       var t=e.target.closest('[data-c]');
-      if(!t){if(e.target===w){w.remove();res(false);}return;}
+      if(!t){if(e.target===w){CFM_OPEN=false;w.remove();res(false);}return;}
       var v=t.getAttribute('data-c')==='1';
-      w.remove(); res(v);
+      CFM_OPEN=false; w.remove(); res(v);
     });
     document.body.appendChild(w);
   });
@@ -4585,6 +4651,8 @@ function sheetCancelLabel(){
   return 'إلغاء';
 }
 function askDiscard(label){
+  if(CFM_OPEN)return Promise.resolve(false);
+  CFM_OPEN=true;
   return new Promise(function(res){
     var w=document.createElement('div');
     w.className='cfm-wrap';
@@ -4594,9 +4662,9 @@ function askDiscard(label){
       '<button type="button" class="btn danger" data-c="1">'+esc(_yes)+'</button></div></div>';
     w.addEventListener('click',function(e){
       var t=e.target.closest('[data-c]');
-      if(!t){ if(e.target===w){w.remove();res(false);} return; }
+      if(!t){ if(e.target===w){CFM_OPEN=false;w.remove();res(false);} return; }
       var v=t.getAttribute('data-c')==='1';
-      w.remove(); res(v);
+      CFM_OPEN=false; w.remove(); res(v);
     });
     document.body.appendChild(w);
   });
@@ -5910,6 +5978,16 @@ document.addEventListener('submit',async function(e){
         return x.id!==curId&&x.type==='device'&&imeiDigits(x.imei)===imDigits;
       })[0];
       if(dupIt){fieldErr(f,'imei','رقم التعريف ده موجود لجهاز تاني في قائمة البضاعة');return;}
+      var soldHit=null;
+      (S.sales||[]).forEach(function(sl){
+        if(soldHit||saleCancelled(sl))return;
+        var lns=saleLines(sl);
+        for(var _sj=0;_sj<lns.length;_sj++){
+          var _ln=lns[_sj];
+          if(_ln.imei&&imeiDigits(_ln.imei)===imDigits&&saleLineReturnable(sl,_sj)>0){soldHit=sl;break;}
+        }
+      });
+      if(soldHit){fieldErr(f,'imei','رقم التعريف ده متباع على فاتورة '+soldHit.serial);return;}
     }
     var id=f.getAttribute('data-id');
     var it=id?S.items.filter(function(x){return x.id===id;})[0]:null;
@@ -5985,14 +6063,10 @@ document.addEventListener('submit',async function(e){
       customer:(d.get('customer')||'').trim()||'عميل نقدي',phone:(d.get('phone')||'').trim(),
       costKnown:linesOut.every(function(L){return L.cost>0;}),payment:d.get('payment')||'cash',lines:linesOut};
     S.sales.push(sale);
-    linesOut.forEach(function(L){
-      var it=S.items.filter(function(x){return x.id===L.itemId;})[0]; if(!it)return;
-      if(it.type==='device'){ it.qty=Math.max(0,(Number(it.qty)||0)-1); it.soldSerial=sale.serial; it.soldDate=sale.date; }
-      else it.qty=Math.max(0,(Number(it.qty)||0)-L.qty);
-    });
     UI.salesDay=null; UI.salesMonth=null;
-    var saved=save();
-    if(!saved){ sale._notSaved=true; closeSheet(); render(); return; }
+    var _stockLines=linesOut.map(function(L){return {itemId:L.itemId,qty:L.qty};});
+    var saved=save({sale:sale,stock:_stockLines});
+    if(!saved){ sale._notSaved=true; applyStock(_stockLines,sale); closeSheet(); render(); return; }
     closeSheet(); render();
     await askDone('اتضافت البيعة');
     invoiceSheet(sale.id);
