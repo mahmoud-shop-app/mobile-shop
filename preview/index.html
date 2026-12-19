@@ -867,7 +867,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-18.03';
+var BUILD_ID='2026-12-18.04';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -4707,6 +4707,7 @@ function drvKeepAlive(){
     if(!authOk())return;
     if(typeof DRV==='undefined'||!DRV||!DRV.renew||!DRV.needsRenew)return;
     if(!DRV.tok)return;
+    if(DRV.needGesture)return;          /* محتاج ضغطة من المحل: الزرار في شريط الحالة */
     if(!DRV.needsRenew())return;
     DRV.renew().catch(function(){});
   }catch(_){}
@@ -4983,10 +4984,11 @@ DRV.renew=function(){
     var done=false;
     var tc=google.accounts.oauth2.initTokenClient({client_id:DRV.cid,scope:DRV.scope,callback:function(r){
       if(r&&r.access_token){done=true;DRV.save(r.access_token);try{var _a=authGet();if(_a&&_a.u){_a.t=r.access_token;_a.at=new Date().toISOString();authSet(_a);}}catch(_){}DRV.state('linked');syncSchedule(100);res(r.access_token);}
-      else if(!done){done=true;rej(new Error('norenew'));}
+      else if(!done){done=true;DRV.needGesture=true;try{DRV.state('reauth');}catch(_){}rej(new Error('norenew'));}
     }});
-    try{tc.requestAccessToken({prompt:''});}catch(e){if(!done){done=true;rej(e);}}
-    setTimeout(function(){if(!done){done=true;rej(new Error('timeout'));}},9000);
+    /* تجديد صامت بس: prompt:'none' بيفضل جوه المتصفح ومابيفتحش نافذة. لو محتاج تفاعل، بنطلع زرار «اربط» بدل ما نحاول لوحدنا */
+    try{tc.requestAccessToken({prompt:'none'});}catch(e){if(!done){done=true;DRV.needGesture=true;try{DRV.state('reauth');}catch(_){}rej(e);}}
+    setTimeout(function(){if(!done){done=true;DRV.needGesture=true;try{DRV.state('reauth');}catch(_){}rej(new Error('timeout'));}},9000);
   });
 };
 DRV.api=async function(url,opts){
@@ -5003,7 +5005,7 @@ DRV.api=async function(url,opts){
 DRV.link=function(){
   if(typeof google==='undefined'||!google.accounts){toast('مكتبة جوجل لسه بتحمل، جرب تاني');return;}
   google.accounts.oauth2.initTokenClient({client_id:DRV.cid,scope:DRV.scope,callback:function(r){
-    if(r&&r.access_token){DRV.tok=r.access_token;sessionStorage.setItem('drvtok',DRV.tok);try{localStorage.setItem('mobile_shop_drvtok',JSON.stringify({t:DRV.tok,exp:Date.now()+3300*1000}));}catch(e){}DRV.state('linked');syncSchedule(100);}
+    if(r&&r.access_token){DRV.needGesture=false;DRV.tok=r.access_token;sessionStorage.setItem('drvtok',DRV.tok);try{localStorage.setItem('mobile_shop_drvtok',JSON.stringify({t:DRV.tok,exp:Date.now()+3300*1000}));}catch(e){}DRV.state('linked');syncSchedule(100);}
     else{DRV.state('reauth');}
   }}).requestAccessToken();
 };
