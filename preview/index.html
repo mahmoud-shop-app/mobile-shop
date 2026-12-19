@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.88';
+var BUILD_ID='2026-12-17.89';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1169,6 +1169,18 @@ function stockAudit(){
   });
   (S.items||[]).forEach(function(i){ if(i&&Number(i.qty)<0)neg.push({name:itemLabel(i),qty:Number(i.qty)}); });
   return {dup:dup,neg:neg,liveAvail:liveAvail};
+}
+/* الفاتورة دي لسه على الجهاز ومش مرفوعة للسحابة؟ */
+function saleUnpushed(s){
+  try{
+    if(!s||!s.id)return false;
+    var st=syncStore(); var base=(st&&st.base)||null;
+    if(!base||!Array.isArray(base.sales))return true;      /* مفيش نسخة مرفوعة أصلاً */
+    var b=null;
+    for(var i=0;i<base.sales.length;i++){ var x=base.sales[i]; if(x&&x.id===s.id){ b=x; break; } }
+    if(!b)return true;                                     /* عمرها ماترفعتش */
+    return syncCanon(s)!==syncCanon(b);                     /* اتعدلت بعد آخر رفع */
+  }catch(_){ return false; }
 }
 function localUnpushed(){
   try{
@@ -2684,6 +2696,7 @@ function screenSales(){
   var invHtml=inv.length?inv.map(function(s){
     var dead=saleCancelled(s), rets=saleReturns(s);
     var stChip=s._notSaved?'<div class="chip bad">مش محفوظ</div>':(dead?'<div class="chip bad">ملغية</div>':(rets.length?'<div class="chip warn">مرتجع</div>':''));
+    if(!s._notSaved&&saleUnpushed(s))stChip+='<div class="chip warn" title="الفاتورة لسه على الجهاز ومش مرفوعة للسحابة">على الجهاز</div>';
     var amtHtml=dead
       ?'<b class="strike" style="font-variant-numeric:tabular-nums">'+mv(saleTotal(s))+'</b>'
       :(rets.length
