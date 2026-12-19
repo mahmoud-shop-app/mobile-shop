@@ -874,7 +874,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-18.00';
+var BUILD_ID='2026-12-18.01';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -4395,7 +4395,6 @@ function reportSheet(){
       '<button class="btn '+(p.kind==='day'?'primary':'ghost')+'" type="button" data-act="report-day">تقرير اليوم</button>'+
       '<button class="btn '+(p.kind==='month'?'primary':'ghost')+'" type="button" data-act="report-month">تقرير الشهر</button></div>'+
     reportHTML()+
-    '<div class="note no-print" style="margin-top:16px">التقرير بيطبع على A4، وفيه نفس هيدر المحل اللي في الفاتورة. لو الأرقام قليلة بيطلع في صفحة واحدة.</div>'+
     '</div>'+
     '<div class="sheet-foot"><button class="btn primary" type="button" data-act="report-print">طباعة التقرير</button>'+
     '<button class="btn ghost" type="button" data-act="close-sheet">رجوع</button></div>');
