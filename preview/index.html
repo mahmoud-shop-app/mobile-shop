@@ -343,8 +343,17 @@ html[data-font="large"] body{zoom:1.12}
   #sheetWrap .sheet{box-shadow:none;border:0;border-radius:0;max-width:none;max-height:none;width:auto;background:#fff;color:#0f172a}
   .sheet-head,.sheet-foot,.no-print{display:none!important}
   .sheet-body{overflow:visible;padding:12mm 12mm}
-  .inv,.inv *{color:#0f172a!important}
-  .inv .inv-total-v{color:#0d9488!important}
+  .inv,.inv *{color:#000!important}
+  .inv .inv-total-v{color:#000!important}
+  .inv .inv-total-l,.inv-row>span,.inv-shop-a,.inv-shop-p,.inv-f,.inv-it-sub,.inv-it-qty{color:#1f2937!important}
+  .inv-sec+.inv-sec,.inv-total{border-top:1.3px solid #111!important}
+  .inv-it,.inv-row{border-bottom-color:#111!important}
+  .inv-pt th{border-bottom:1.3px dashed #111!important}
+  .inv-void{border:2px solid #000!important;background:#fff!important;color:#000!important}
+  .inv-void small{color:#000!important}
+  .inv-ret,.inv .inv-ret *{color:#000!important}
+  .inv .inv-it-amt{color:#000!important}
+  #sheetWrap .sheet{background:#fff!important}
   .inv{display:none!important}
   .inv-print{display:block!important}
   .inv-pt{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -810,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.73';
+var BUILD_ID='2026-12-17.74';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -887,6 +896,7 @@ function bcInit(){
       if(!ev||!ev.data||ev.data.from===TAB_ID)return;
       if(document.querySelector('#sheetWrap .sheet')){
         pendingReload=true;watchPending();
+        try{ mergeItemsFromStore(); refreshSalePool(); }catch(_rp){}
         if(!window.__tabNoticeAt||Date.now()-window.__tabNoticeAt>4000){window.__tabNoticeAt=Date.now();toast(LANG==='en'?'Another tab changed the data. It will refresh when you close this screen.':'فيه تعديل من تاب تاني. هيتحدّث بعد ما تقفل الشاشة دي.');}
         return;
       }
@@ -2628,8 +2638,8 @@ function saleSheet(){
     '<div class="sheet-head"><div class="sheet-title">بيع جديد</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
     '<div class="sheet-body">'+
     '<div class="field"><label>النوع</label><div class="seg" data-seg="kind">'+
-      '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'" '+(devs.length?'':'disabled')+'>جهاز</button>'+
-      '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'" '+(accs.length?'':'disabled')+'>إكسسوار</button></div>'+
+      '<button type="button" data-val="device" class="'+(start==='device'?'on':'')+'">جهاز</button>'+
+      '<button type="button" data-val="acc" class="'+(start==='acc'?'on':'')+'">إكسسوار</button></div>'+
       '<input type="hidden" name="kind" value="'+start+'"></div>'+
     '<div class="field"><label>الصنف</label><input class="inp" id="saleItemQ" autocomplete="off" placeholder="دوّر بالاسم أو آخر أرقام الرقم التعريفي"><select class="inp" id="saleItem" name="item"></select><div class="inv-suggest-count" id="saleItemCount" role="status"></div><div class="errline" data-err="item"></div><div id="saleBlocked" style="margin-top:6px"></div></div>'+
     (devs.length?'<div class="field"><label for="saleImei">'+imeiMsg('رقم تعريف الجهاز','Device number')+'</label><input class="inp" id="saleImei" type="text" name="scanimei" inputmode="numeric" autocomplete="off" placeholder="امسح أو اكتب الرقم"><div class="errline" data-err="scanimei"></div></div>':'')+
@@ -2868,6 +2878,29 @@ function fillSaleItems(kind){
   if(pl)pl.textContent=T(kind==='device'?'سعر البيع النهائي':'سعر الوحدة');
   onSaleItem();
   updateSaleSum();
+}
+/* قائمة الأصناف في شيت البيع تتحدّث لما الأصناف تتغير من تاب تاني أو من جهاز تاني.
+   بنسحب الأصناف من التخزين (النسخة الأحدث) وبنعيد تعبئة القائمة بس — سطور الفاتورة المسجلة مالاتلمسش. */
+function mergeItemsFromStore(){
+  try{
+    var r=load(); if(!r||!r.data||!Array.isArray(r.data.items))return false;
+    var fresh=r.data.items, freshIds={}, out=fresh.slice();
+    fresh.forEach(function(i){ if(i&&i.id)freshIds[i.id]=1; });
+    (S.items||[]).forEach(function(i){ if(i&&i.id&&!freshIds[i.id]&&!isDel(i.id))out.push(i); });
+    S.items=out; return true;
+  }catch(_e){ return false; }
+}
+function refreshSalePool(){
+  try{
+    if(!document.getElementById('saleForm'))return false;
+    var kindIn=document.querySelector('#saleForm input[name=kind]');
+    var kind=(kindIn&&kindIn.value)||'device';
+    var sel0=document.getElementById('saleItem'), prev=sel0?sel0.value:'';
+    fillSaleItems(kind);
+    var sel=document.getElementById('saleItem');
+    if(sel&&prev){ for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===prev&&!sel.options[i].disabled){ sel.value=prev; onSaleItem(); break; } } }
+    return true;
+  }catch(_e2){ return false; }
 }
 function onSaleItem(){
   var sel=document.getElementById('saleItem'), price=document.getElementById('salePrice');
@@ -3110,10 +3143,12 @@ function drawInv(ctx,s,W,img){
     row(T('الإجمالي'),num(s.price),false,14.5);
     row(T('الخصم')+(s.discKind==='pct'&&s.discIn?' \u200e'+num(s.discIn)+'%':''),'('+num(saleDisc(s))+')',false,14.5);
   }
+  try{ INV_CUTS.push(Math.round(y)); }catch(_ic4){}
   var dRet=saleReturns(s), dDead=saleCancelled(s);
   for(var dri=0;dri<dRet.length;dri++){
     var dr=dRet[dri];
     row('مرتجع'+(Number(dr.qty)>1?' '+num(dr.qty):'')+(dr.date?' · '+fd(dr.date):''),'('+num(dr.amount)+')',false,14.5);
+    try{ INV_CUTS.push(Math.round(y)); }catch(_ic5){}
   }
   if(dDead){
     y+=12;
@@ -3129,6 +3164,7 @@ function drawInv(ctx,s,W,img){
     ctx.fillText(((s.cancelledAt?fd(s.cancelledAt)+' · ':'')+'القطعة رجعت للبضاعة'),W/2,y+47);
     y+=bh+8;
   }
+  try{ INV_CUTS.push(Math.round(y)); }catch(_ic6){}
   y+=16;
   ctx.save(); ctx.strokeStyle=ACC; ctx.lineWidth=2;
   ctx.beginPath(); ctx.moveTo(L,y+1); ctx.lineTo(R,y+1); ctx.stroke(); ctx.restore(); y+=14;
@@ -3140,6 +3176,7 @@ function drawInv(ctx,s,W,img){
     ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=MUT; ctx.font=invF('700',12.5);
     ctx.fillText((dDead?'قبل الإلغاء: ':'قبل رجوع البضاعة: ')+egp(saleTotal(s)), R, y+18); y+=18;
   }
+  try{ INV_CUTS.push(Math.round(y+PAD)); }catch(_ic7){}
   return y+PAD;
 }
 var INV_CUTS=[];   /* حدود السطور في صورة الفاتورة (بالبكسل المنطقي) */
@@ -4260,6 +4297,7 @@ function syncApplyView(data,at){
     if(!r.lockType||r.lockType==='none'){ var _p=_locks[r.id]; if(_p&&_p.c){ r.lockType=_p.t; r.lockCode=_p.c; } }
     if(!r.lockType)r.lockType='none';
   });SYNC.last=at||'';try{ if(typeof _saveRaw==='function')_saveRaw(); }catch(e){}try{syncBaseline=syncSnapStr();}catch(e){}try{stampBaseReset();}catch(e){}render();
+  try{ refreshSalePool(); }catch(_rp2){}
 }
 function syncReadDetail(kind,id){
   var repair=kind==='repair', x=(repair?S.repairs:S.items).find(function(z){return z.id===id;}); if(!x)return;
