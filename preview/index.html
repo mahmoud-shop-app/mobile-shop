@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.84';
+var BUILD_ID='2026-12-17.85';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -954,7 +954,17 @@ function dedupeSalesSerials(list){
     if(_can)best=_can;
     out.push(best);
     g.items.forEach(function(r){
-      if(r!==best){ try{ console.warn('[stock] duplicate invoice number '+g.key+': dropped '+r.id+', kept '+best.id); }catch(_){} }
+      if(r===best)return;
+      var _sig=function(x){ return JSON.stringify([x.customer,x.phone,x.price,x.disc,(x.lines||[]).map(function(L){return [L.itemId,L.qty,L.price];})]); };
+      if(_sig(r)===_sig(best)){
+        try{ console.warn('[stock] duplicate invoice '+g.key+': identical copy dropped '+r.id); }catch(_){}
+        return;                                        /* نسخة مكررة بالحرف: تتشال */
+      }
+      /* فاتورتين مختلفتين بنفس الرقم (جهازين بيصدروا نفس الرقم): بنديهم رقم جديد بدل ما نضيّع واحدة */
+      var _new=String(r.serial||g.key)+'-'+String(r.id||'').slice(-4);
+      try{ console.warn('[stock] duplicate invoice number '+g.key+': renumbered '+r.id+' to '+_new); }catch(_){}
+      r.serial=_new; r._renum=true;
+      out.push(r);
     });
   });
   if(changed){ list.length=0; for(var j=0;j<out.length;j++)list.push(out[j]); }
@@ -1054,7 +1064,14 @@ function stampBaseReset(){
 function stampChangedItems(){
   try{
     if(!_STAMP_BASE){ stampBaseReset(); return; }
-    var now=Date.now();
+    /* ساعة الجهاز ممكن تكون ورا: الطابع بيبدأ من أكبر _upd شافه الجهاز +1 عشان تعديله مايخسرش في الدمج */
+    var _mx=0;
+    try{
+      ['items','sales','repairs','services'].forEach(function(c){
+        (S[c]||[]).forEach(function(o){ var u=Number(o&&o._upd)||0; if(u>_mx)_mx=u; });
+      });
+    }catch(_mxE){}
+    var now=Math.max(Date.now(),_mx+1);
     ['items','sales','repairs','services'].forEach(function(coll){
       (S[coll]||[]).forEach(function(o){
         if(!o||!o.id)return;
@@ -1126,7 +1143,35 @@ function showSaveFail(){
   });
   document.body.appendChild(w);
 }
+function stockAudit(){
+  var dup=[], neg=[], byItem={};
+  var byId={}; (S.items||[]).forEach(function(i){ if(i&&i.id)byId[i.id]=i; });
+  (S.sales||[]).forEach(function(sl){
+    if(!sl||saleCancelled(sl))return;
+    saleLines(sl).forEach(function(L,li){
+      if(!L)return;
+      if(saleLineReturnable(sl,li)<=0)return;
+      var it=L.itemId?byId[L.itemId]:null;
+      if(!it||it.type!=='device')return;             /* الإكسسوار بيتكرر عادي؛ الجهاز لأ */
+      (byItem[L.itemId]=byItem[L.itemId]||[]).push(String(sl.serial||''));
+    });
+  });
+  Object.keys(byItem).forEach(function(k){
+    if(byItem[k].length>1)dup.push({name:itemLabel(byId[k]),serials:byItem[k]});
+  });
+  (S.items||[]).forEach(function(i){ if(i&&Number(i.qty)<0)neg.push({name:itemLabel(i),qty:Number(i.qty)}); });
+  return {dup:dup,neg:neg};
+}
 function storeBanner(){
+  try{
+    var _au=stockAudit();
+    if(_au.dup.length||_au.neg.length){
+      var _am=[];
+      _au.dup.slice(0,3).forEach(function(d){ _am.push('جهاز «'+d.name+'» متسجل على أكتر من فاتورة: '+d.serials.join(' · ')); });
+      _au.neg.slice(0,3).forEach(function(d){ _am.push('«'+d.name+'» كميته '+num(d.qty)); });
+      return '<div class="banner bad"><b>مخزون محتاج مراجعة</b>'+_am.join('<br>')+'<br><span style="font-size:11px;opacity:.85">ده بيحصل لو جهازين سجّلوا نفس الجهاز في نفس الوقت. راجع الفواتير دي وسجّل مرتجع على الواحدة الغلط.</span></div>';
+    }
+  }catch(_auE){}
   if(saveFail)return '<div class="banner bad"><b>الحفظ مش شغال دلوقتي</b>المساحة المتاحة للبرنامج خلصت، فالتعديلات الجديدة مش بتتحفظ.'+
     '<button type="button" data-act="export" style="margin-top:8px;display:block;min-height:42px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:900;font-size:12px;padding:0 14px;cursor:pointer">نزّل نسخة من شغلك</button></div>';
   if(SYNC.tooBig) return '<div class="banner bad"><b>حجم بيانات المحل أكبر من المساحة المتاحة على الإنترنت</b>نزّل نسخة من شغلك واحتفظ بيها، وشيل صور أو أصناف مش محتاجها.</div>';
