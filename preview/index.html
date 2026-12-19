@@ -819,7 +819,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
 (function(){
 'use strict';
 
-var BUILD_ID='2026-12-17.76';
+var BUILD_ID='2026-12-17.77';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -6436,7 +6436,7 @@ document.addEventListener('submit',async function(e){
     if(type==='device'){
       it.brand=(d.get('brand')||'').trim(); it.storage=(d.get('storage')||'').trim();
       it.color=(d.get('color')||'').trim(); it.cond=d.get('cond')||'new';
-      it.imei=imDigits; it.qty=1;
+      it.imei=imDigits; if(!id)it.qty=1;   /* الكمية 1 للجهاز الجديد بس — الموجود كميته بتتغير بالبيع والمرتجع مش بالتعديل */
     } else {
       it.brand=''; it.storage=''; it.color=''; it.cond='new'; it.imei='';
       var qRaw=String(d.get('qty')==null?'':d.get('qty')).trim();
