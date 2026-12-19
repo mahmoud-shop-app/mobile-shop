@@ -867,7 +867,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-18.05';
+var BUILD_ID='2026-12-18.06';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -7503,6 +7503,15 @@ if(bootBroken)brokenDataSheet();
 })();
 
 })();
+
+/* PWA: تسجيل الservice worker بعد ما الصفحة تخلص تحميل — بيتسجل من غير ما يعطّل الإقلاع */
+try{
+  if('serviceWorker' in navigator && location.protocol!=='file:'){
+    var _swGo=function(){ try{ navigator.serviceWorker.register('sw.js'); }catch(e){} };
+    if(document.readyState==='complete') setTimeout(_swGo,1200);
+    else window.addEventListener('load',function(){ setTimeout(_swGo,1200); });
+  }
+}catch(e){}
 </script>
 </body>
   </html>
