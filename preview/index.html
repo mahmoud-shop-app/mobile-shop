@@ -873,7 +873,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-17.97';
+var BUILD_ID='2026-12-17.98';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -3325,7 +3325,7 @@ function drawInv(ctx,s,W,img){
     var ln=_dl[li3], lq=Number(ln.qty)||1, lnNet=saleLineNet(s,li3);
     var iy=y+4+Math.round(16.5*0.8);
     ctx.direction='rtl'; ctx.textAlign='right'; ctx.fillStyle=INK; ctx.font=invF('800',16.5);
-    var tl=invWrap(ctx,String((_dm?('\u2066'+(li3+1)+'.\u2069 '):'')+(ln.title||'')),W-2*PAD-96);
+    var tl=invWrap(ctx,String((_dm?('\u2066'+(li3+1)+'\u2069 '):'')+(ln.title||'')),W-2*PAD-96);
     ctx.fillText(tl[0]||'',R,iy);
     ctx.textAlign='left'; ctx.fillStyle=INK; ctx.font=invF('900',16.5);
     ctx.fillText(num(lnNet),L,iy);
@@ -4350,16 +4350,20 @@ function reportData(){
   var svc=S.services.filter(function(x){return !svcCancelled(x)&&inSel(x.date);});
   var fees=svc.reduce(function(a,x){return a+(Number(x.fee)||0);},0);
   var coll=svc.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
-  var parts=S.repairs.filter(function(r){return !r.cancelled&&inSel(r.dateIn||todayISO())&&(Number(r.parts)||0)>0;}).reduce(function(a,r){return a+(Number(r.parts)||0);},0);
+  var reps=S.repairs.filter(function(r){return !r.cancelled&&inSel(r.dateOut||r.dateIn||todayISO());});
+  var repIn=reps.reduce(function(a,r){return a+(Number(r.price)||0);},0);
+  var parts=reps.reduce(function(a,r){return a+(Number(r.parts)||0);},0);
+  var repProfit=repIn-parts;
   return {n:live.length,canc:canc.length,retCnt:retCnt,gross:repR2(gross),refunds:repR2(refunds),net:repR2(net),
-    cancAmt:repR2(cancAmt),profit:repR2(devProfit+fees),devProfit:repR2(devProfit),fees:repR2(fees),
-    coll:repR2(coll),parts:repR2(parts),svcN:svc.length};
+    cancAmt:repR2(cancAmt),profit:repR2(devProfit+fees+repProfit),devProfit:repR2(devProfit),fees:repR2(fees),
+    coll:repR2(coll),parts:repR2(parts),svcN:svc.length,repN:reps.length,repIn:repR2(repIn),repProfit:repR2(repProfit)};
 }
 function reportHTML(){
   var p=repPeriod(), d=reportData();
   var phs=[S.shop.phone,S.shop.phone2].filter(function(v){return !!(v||'').trim();});
   var rows=[];
-  rows.push('<tr><td>عدد الفواتير</td><td>'+num(d.n)+'</td></tr>');
+  var _totN=d.n+d.canc;
+  rows.push('<tr><td>عدد الفواتير</td><td>'+num(_totN)+(d.canc?(' ('+num(d.n)+' بدون الملغية)'):'')+'</td></tr>');
   rows.push('<tr><td>إجمالي البيع</td><td>'+egp(d.gross)+'</td></tr>');
   if(d.retCnt||d.refunds)rows.push('<tr class="mut"><td>مرتجعات ('+num(d.retCnt)+')</td><td>('+egp(d.refunds)+')</td></tr>');
   if(d.canc)rows.push('<tr class="mut"><td>فواتير ملغية ('+num(d.canc)+')</td><td>('+egp(d.cancAmt)+')</td></tr>');
@@ -4367,7 +4371,9 @@ function reportHTML(){
   rows.push('<tr><td>مكسب البيع</td><td>'+egp(d.devProfit)+'</td></tr>');
   if(d.svcN)rows.push('<tr><td>خدمات الدفع ('+num(d.svcN)+')</td><td>'+egp(d.coll)+'</td></tr>');
   if(d.svcN)rows.push('<tr class="mut"><td>رسوم الخدمات (مكسب)</td><td>'+egp(d.fees)+'</td></tr>');
-  if(d.parts)rows.push('<tr class="mut"><td>شراء قطع غيار (صيانة)</td><td>('+egp(d.parts)+')</td></tr>');
+  if(d.repN)rows.push('<tr><td>دخل الصيانة ('+num(d.repN)+')</td><td>'+egp(d.repIn)+'</td></tr>');
+  if(d.repN&&d.parts)rows.push('<tr class="mut"><td>شراء قطع غيار (صيانة)</td><td>('+egp(d.parts)+')</td></tr>');
+  if(d.repN)rows.push('<tr class="mut"><td>مكسب الصيانة</td><td>'+egp(d.repProfit)+'</td></tr>');
   rows.push('<tr class="sum"><td>إجمالي المكسب</td><td>'+egp(d.profit)+'</td></tr>');
   return '<div class="rp"><div class="inv-print">'+
     '<div class="inv-shop">'+esc(S.shop.name||'اسم المحل')+'</div>'+
@@ -4382,7 +4388,7 @@ function reportSheet(){
   var p=repPeriod();
   openSheet('<div class="sheet-head"><div class="sheet-title">'+esc(p.ttl)+'</div><button type="button" class="x" data-act="close-sheet">✕</button></div>'+
     '<div class="sheet-body">'+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
+    '<div class="no-print" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
       '<button class="btn '+(p.kind==='day'?'primary':'ghost')+'" type="button" data-act="report-day">تقرير اليوم</button>'+
       '<button class="btn '+(p.kind==='month'?'primary':'ghost')+'" type="button" data-act="report-month">تقرير الشهر</button></div>'+
     reportHTML()+
