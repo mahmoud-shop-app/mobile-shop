@@ -168,6 +168,7 @@ body.locked{overflow:hidden}
 .rp-t td:last-child{text-align:left;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rp-t tr.sum td{font-size:15.5px;font-weight:800;border-bottom:1.5px solid #111;padding-top:10px}
 .rp-t tr.mut td{color:#475569}
+.rp-note{display:block;font-size:10.5px;color:#64748b;margin-top:2px}
 .rp-foot{font-size:11px;color:#1f2937;text-align:center;margin-top:26px;padding-top:10px;border-top:1px solid #dbe3ec}
 @media print{.rp{padding:0;border-radius:0}.rp-t td{font-size:12.5px;padding:6px 0}.rp-ttl{font-size:15px;margin:12px 0 10px}}
 .cfm.guard{max-width:390px}
@@ -873,7 +874,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-17.99';
+var BUILD_ID='2026-12-18.00';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -4368,7 +4369,7 @@ function reportHTML(){
   rows.push('<tr><td>عدد الفواتير</td><td>'+num(_totN)+(d.canc?(' ('+num(d.n)+' بدون الملغية)'):'')+'</td></tr>');
   rows.push('<tr><td>إجمالي البيع</td><td>'+egp(d.gross)+'</td></tr>');
   if(d.retCnt||d.refunds)rows.push('<tr class="mut"><td>مرتجعات ('+num(d.retCnt)+')</td><td>('+egp(d.refunds)+')</td></tr>');
-  if(d.canc)rows.push('<tr class="mut"><td>فواتير ملغية ('+num(d.canc)+')</td><td>('+egp(d.cancAmt)+')</td></tr>');
+  if(d.canc)rows.push('<tr class="mut"><td>فواتير ملغية ('+num(d.canc)+')<span class="rp-note">مش محسوبة في الإجمالي</span></td><td>'+egp(d.cancAmt)+'</td></tr>');
   rows.push('<tr class="sum"><td>صافي المبيعات</td><td>'+egp(d.net)+'</td></tr>');
   rows.push('<tr><td>مكسب البيع</td><td>'+egp(d.devProfit)+'</td></tr>');
   if(d.svcN)rows.push('<tr><td>خدمات الدفع ('+num(d.svcN)+')</td><td>'+egp(d.coll)+'</td></tr>');
@@ -4383,7 +4384,7 @@ function reportHTML(){
     (phs.length?'<div class="inv-shop-p">ت: '+phs.map(esc).join(' · ')+'</div>':'')+
     '<div class="rp-ttl">'+esc(p.ttl)+'</div>'+
     '<table class="rp-t">'+rows.join('')+'</table>'+
-    '<div class="rp-foot">ستوك · '+esc(BUILD_ID)+' · اطبع في '+fdt(new Date().toISOString())+'</div>'+
+    '<div class="rp-foot">اطبع في '+fdt(new Date().toISOString())+'</div>'+
     '</div></div>';
 }
 function reportSheet(){
