@@ -1255,11 +1255,15 @@ function restoreStock(s,qty,li){
 }
 function doVoid(s,why){
   var snap=snapStock(s);
-  s.cancelled=true; s.cancelledAt=new Date().toISOString(); s.cancelNote=why;
-  var lines=saleLines(s), dl=[];
+  var lines=saleLines(s), rest=[], dl=[];
+  /* الكمية اللي هترجع بتتحسب قبل ما الفاتورة تتعلم ملغية — بعدها saleLineReturnable بترجع صفر */
   for(var i=0;i<lines.length;i++){
     var lq=saleLineReturnable(s,i);
-    if(lq>0&&restoreStock(s,lq,i))dl.push({itemId:lines[i].itemId,dqty:lq,clearSold:true});
+    if(lq>0)rest.push({i:i,lq:lq});
+  }
+  s.cancelled=true; s.cancelledAt=new Date().toISOString(); s.cancelNote=why;
+  for(var j=0;j<rest.length;j++){
+    if(restoreStock(s,rest[j].lq,rest[j].i))dl.push({itemId:lines[rest[j].i].itemId,dqty:rest[j].lq,clearSold:true});
   }
   if(!save({stock:dl})){ unstock(s,snap); delete s.cancelled; delete s.cancelledAt; delete s.cancelNote; return false; }
   return true;
