@@ -1095,7 +1095,14 @@ function flushConflicts(){
       var raw=JSON.stringify(S); mem=raw;
       try{localStorage.setItem(KEY,raw);}catch(_){}
       try{ stampBaseReset(); }catch(_){}
-      if(c.cloud){ try{ var _cs=syncStore(); _cs.dirty=true; _cs.gen=(_cs.gen||0)+1; syncStoreSet(_cs); }catch(_){} }
+      if(c.cloud){
+        try{
+          var _h=((S.meta&&S.meta.syncHistory)||[]).slice(-19);
+          _h.push({at:Date.now(),coll:c.coll,id:c.id,name:c.name,kept:keepMine?c.mine:c.theirs,lost:keepMine?c.theirs:c.mine,dev:DEV_ID});
+          S.meta=S.meta||{}; S.meta.syncHistory=_h.slice(-20);
+        }catch(_){}
+        try{ var _cs=syncStore(); _cs.dirty=true; _cs.gen=(_cs.gen||0)+1; syncStoreSet(_cs); }catch(_){}
+      }
       bcPost();
       render();
     }catch(_){ }
@@ -1127,6 +1134,7 @@ function askVersion(c){
       (conflictDiff(c)?'<div class="cfm-msg" style="font-size:12.5px;opacity:.85">'+esc(conflictDiff(c))+'</div>':'')+
       '<div class="cfm-btns"><button type="button" class="btn primary" data-v="1">'+imeiMsg('النسخة اللي هنا','The copy in this tab')+'</button>'+
       '<button type="button" class="btn ghost" data-v="0">'+imeiMsg('النسخة التانية','The other copy')+'</button></div></div>';
+    document.body.appendChild(w);
     w.addEventListener('click',function(e){
       var t=e.target.closest('[data-v]');
       if(!t){if(e.target===w){w.remove();res(true);}return;}
@@ -4987,7 +4995,7 @@ function syncDriveBar(){
     DRV.state('linked');
   }catch(_){}
 }
-function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++){if(k[j]==='_upd')continue;b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));}return '{'+b.join(',')+'}'; }
+function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++){if(k[j]==='_upd'||k[j]==='_dev')continue;b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));}return '{'+b.join(',')+'}'; }
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
 function syncClone(x){return JSON.parse(JSON.stringify(x));}
 function syncSnapshot(){
@@ -5569,6 +5577,7 @@ async function syncTick(){
             return;
           }
           S.items=syncMerge(n0.base,mineU,pr.data);
+          try{ (_rcPull||[]).forEach(function(c){ var arr=S[c.coll]||[]; for(var _i=0;_i<arr.length;_i++){ if(arr[_i]&&arr[_i].id===c.id){ arr[_i]=c.mine; break; } } }); }catch(_eR){}
           if(pr.data.sales)S.sales=mergeColl(mineU.sales,pr.data.sales,n0.base?n0.base.sales:null);
           if(pr.data.repairs)S.repairs=mergeColl(mineU.repairs,pr.data.repairs,n0.base?n0.base.repairs:null);
           if(pr.data.services)S.services=mergeColl(mineU.services,pr.data.services,n0.base?n0.base.services:null);
@@ -5656,6 +5665,7 @@ async function syncTick(){
           return;
         }
         S.items=syncMerge(next.base, mine, prc.data);
+        try{ (_rcPush||[]).forEach(function(c){ var arr=S[c.coll]||[]; for(var _i=0;_i<arr.length;_i++){ if(arr[_i]&&arr[_i].id===c.id){ arr[_i]=c.mine; break; } } }); }catch(_eR2){}
         function unionById(local,remote,base){
           var bm={};(base||[]).forEach(function(x){if(x&&x.id)bm[x.id]=JSON.stringify(x)});
           var rm={};(remote||[]).forEach(function(x){if(x&&x.id)rm[x.id]=x});
