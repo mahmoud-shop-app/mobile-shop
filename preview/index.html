@@ -2384,10 +2384,17 @@ function applyAccent(k){
 var DOOR={err:'',busy:false,mode:'login'};
 function doorSession(){var a=authGet();if(!a||!a.u||!a.t)return null;if(a.ends&&Date.parse(a.ends)<=Date.now())return null;if(!(authAgeDays()<LIC_GRACE_DAYS))return null;return a;}
 function driveGatePending(){
-  try{ var a=authGet(); return !!(a&&a.u&&a.t&&a.needDrive&&!driveLinkedNow()); }catch(_){ return false; }
+  try{
+    if(driveLinkedNow())return false;
+    var need=false;
+    try{ need=(localStorage.getItem('mobile_shop_need_drive')==='1'); }catch(_){}
+    if(!need){ var a=authGet(); need=!!(a&&a.u&&a.t&&a.needDrive); }
+    return need;
+  }catch(_){ return false; }
 }
 function driveGateLinked(){
   try{
+    try{ localStorage.removeItem('mobile_shop_need_drive'); }catch(_){}
     var a=authGet(); if(a&&a.needDrive){ delete a.needDrive; authSet(a); }
     DOOR.busy=false; DOOR.err=''; DOOR.info='';
     try{ render(); }catch(_e){}
@@ -2550,6 +2557,7 @@ async function doorSubmit(f){
     DOOR.busy=false;
     if(rv&&rv.ok){
       authSet({u:rv.user,t:rv.token,role:'editor',ends:rv.ends||'',at:new Date().toISOString(),endsKnown:true,trial:!!rv.trial,needDrive:1});
+      try{ localStorage.setItem('mobile_shop_need_drive','1'); }catch(_){ }
       try{localStorage.setItem('mobile_shop_lastuser',rv.user||'');}catch(e){}
       var _shopN=(DOOR.vals&&DOOR.vals.shop)||'';
       resetForAccount(rv.user, _shopN);
