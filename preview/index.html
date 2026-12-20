@@ -867,7 +867,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-18.08';
+var BUILD_ID='2026-12-20.01';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -4004,14 +4004,14 @@ function licenceCheckRows(a){
 }
 function screenSettings(){
   var L=licState(), p=prefs(), lastBk=S.meta&&S.meta.lastBackupAt, au=authGet();
-  var state=syncViewer()?'<b style="color:var(--ok)">قراءة</b>':(L.ok?'<b style="color:var(--ok)">شغّال</b>'
+  var state=syncViewer()?'<b style="color:var(--ok)">قراءة</b>':(L.sessionLost?'<b style="color:var(--bad)">مش متأكد — سجّل دخول تاني</b>':L.ok?'<b style="color:var(--ok)">شغّال</b>'
     :(authOk()?'<b style="color:var(--bad)">'+(L.expired?'الترخيص انتهى':'وصّل النت عشان تكمل')+'</b>'
     :(L.locked?'<b style="color:var(--bad)">التجربة خلصت</b>':'<b style="color:var(--warn)">باقي '+arNum(L.days)+' يوم في التجربة</b>')));
   var logo=S.meta.logo||'';
   var accName=(L.mode==='account'||L.mode==='viewer')?esc(L.user):(L.mode==='legacy'?'البرنامج متفعّل على الجهاز ده':'<span style="color:var(--muted)">لسه ما دخلتش بحساب</span>');
   var licBtns=L.mode==='account'
     ?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
-      '<button class="btn ghost" type="button" data-act="lic-check">اتأكد من الترخيص</button>'+
+      (L.sessionLost?'<button class="btn primary" type="button" data-act="lic-login">سجّل الدخول من جديد</button>':'<button class="btn ghost" type="button" data-act="lic-check">اتأكد من الترخيص</button>')+
       '<button class="btn ghost" type="button" data-act="lic-logout">تسجيل خروج</button></div>'
     :'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
       '<button class="btn primary" type="button" data-act="lic-activate">فعّل بكود</button>'+
@@ -4586,10 +4586,12 @@ function licCall(action,payload){
           var ends=(typeof j.ends==='string')?j.ends:((action==='verify'||prev.u===j.user)?prev.ends||'':'');
           var endsKnown=(typeof j.ends==='string')||((action==='verify'||prev.u===j.user)&&prev.endsKnown===true);
           authSet({u:j.user||prev.u||'',t:j.token||prev.t||'',d:deviceId(),at:new Date().toISOString(),kicked:false,ends:ends,endsKnown:endsKnown,expired:false});
+          var _slc=licStoreGet(); if(_slc.sessionLost){ delete _slc.sessionLost; licStoreSet(_slc); }
         }
         res(j);
       } else {
         if(j.code==='lic_expired' && (action==='verify' || action==='login')){var old=authGet();if(old && (action==='verify' || old.u===payload.user)){old.expired=true;authSet(old);}}
+        if((j.code==='no_session'||j.code==='bad_login'||j.code==='disabled'||j.code==='kicked') && (action==='verify' || action==='login')){var _sl=licStoreGet();_sl.sessionLost={code:j.code,at:new Date().toISOString()};licStoreSet(_sl);}
         res(j);
       }
     }).catch(function(){ clearTimeout(tmo); res({ok:false,code:'offline'}); });
@@ -5499,7 +5501,7 @@ function licState(){
   var tLimit=!!LS.trialLimit;
   var _st={ok:ok,days:days,locked:locked,needNet:netNeeded,trialLimit:tLimit,device:d,code:act?act.code:'',
           expired:acc&&accountExpired(a),mode:acc?'account':(legacyOk?'legacy':'trial'),user:acc?a.u:'',age:age,kicked:kicked,
-          grace:Math.max(0,Math.ceil(LIC_GRACE_DAYS-authAgeDays()))};
+          grace:Math.max(0,Math.ceil(LIC_GRACE_DAYS-authAgeDays())),sessionLost:LS.sessionLost?LS.sessionLost.code:''};
   if(syncViewer()&&!accountExpired(a)){_st.ok=true;_st.locked=false;_st.needNet=false;_st.mode='viewer';}
   return _st;
 }
