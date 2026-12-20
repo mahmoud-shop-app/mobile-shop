@@ -2354,7 +2354,6 @@ function translateDom(root){
   if(LANG!=='en'||!root||!document.createTreeWalker)return;
   try{
     var prot=storedStrings(),i;
-    if(!prot.length)return;
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;
     while((n=w.nextNode())){
       var v=n.nodeValue;
@@ -2778,7 +2777,7 @@ function render(){
   var msSlot=document.querySelector('.ms-slot');
   if(msSlot&&ms)msSlot.appendChild(ms);
   if(msSlot&&msSheet)msSlot.appendChild(msSheet);
-  if(LANG==='en'){ try{ translateDom(document.body); }catch(_em){} }
+  if(LANG==='en'){ try{ translateDom(document.body); translateAttrs(document.body); }catch(_em){} }
   if(r==='inv'){applyInv();invReindex();invSmartRender();}
   if(r==='sales') applySale();
   if(r==='repair') applyRep();
@@ -5377,7 +5376,7 @@ DRV.paint=function(kind,txt){
 };
 DRV.busy=function(on){
   try{ var s=document.getElementById('drvsync'); if(s)s.style.visibility=on?'visible':'hidden'; }catch(e){}
-  translateDom(document.body);
+  translateDom(document.body); translateAttrs(document.body);
 };
 DRV.state=function(k,extra){
   DRV.last=k;
@@ -8001,7 +8000,7 @@ document.addEventListener('submit',async function(e){
     }
     if(!(await askGuard('إلغاء فاتورة')))return;
     if(!doVoid(vs,vwhy)){render();return;}
-    guardLog('void','فاتورة '+vs.serial+' · '+egp(vAmt)+(vwhy?' · '+vwhy:''));
+    guardLog('void',(LANG==='en'?'Invoice ':'فاتورة ')+vs.serial+' · '+egp(vAmt)+(vwhy?' · '+vwhy:''));
     render(); invoiceSheet(vs.id); toast('الفاتورة اتلغت '+mvt(vAmt));
     return;
   }
@@ -8058,7 +8057,7 @@ document.addEventListener('submit',async function(e){
     if(!(await askGuard('مرتجع')))return;
     if(!doReturns(rs2,picks,why)){render();return;}
     var totAmt=picks.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
-    guardLog('return','فاتورة '+rs2.serial+' · '+egp(Math.round(totAmt*100)/100)+(why?' · '+why:''));
+    guardLog('return',(LANG==='en'?'Invoice ':'فاتورة ')+rs2.serial+' · '+egp(Math.round(totAmt*100)/100)+(why?' · '+why:''));
     render(); invoiceSheet(rs2.id); toast('المرتجع اتسجل · '+mvt(Math.round(totAmt*100)/100)+' اتردت للعميل');
     return;
   }
