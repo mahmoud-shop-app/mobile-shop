@@ -1798,7 +1798,6 @@ S.services.forEach(function(x){
   if(!x.type){ x.type = (x.service==='كاش')?'شحن رصيد':'فواتير'; x.channel = (x.service==='فوري')?'كاش':(x.service||'كاش'); x.opRef = x.opRef||''; }
 });
 S.repairs.forEach(function(r){ if(!r.lockType){ r.lockType='none'; r.lockCode=''; } });
-if('plans' in S){ try{ delete S.plans; }catch(_epl){} }   /* التقسيط اتشال من البرنامج — تنظيف أي أثر قديم */
 var _wr=false;
 S.sales.forEach(function(x){ if('warranty' in x){ delete x.warranty; _wr=true; } }); // warranty was removed from the app
 if(_wr) save();
@@ -4905,7 +4904,6 @@ function syncApplyView(data,at){
   var _lDel=(_lm.del&&typeof _lm.del==='object')?_lm.del:{};
   S=syncClone(data);S.meta=S.meta||{};S.meta.prefs=localPrefs;
   ALLC.forEach(function(k){ if(!Array.isArray(S[k]))S[k]=[]; });
-  if('plans' in S){ try{ delete S.plans; }catch(_epl2){} }
   /* علامات المسح والحذف مالاتضيعش ولو جت نسخة سيرفر مافهاش العلامات */
   if(resetNewer(_lm,S.meta)){ S.meta.resetSeq=Number(_lm.resetSeq)||0; S.meta.resetAt=_lResetAt; S.meta.resetId=_lResetId; }
   var _rd=(S.meta.del&&typeof S.meta.del==='object')?S.meta.del:{};
