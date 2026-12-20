@@ -4327,7 +4327,7 @@ function screenSettings(){
   var accName=(L.mode==='account'||L.mode==='viewer')?esc(L.user):(L.mode==='legacy'?'البرنامج متفعّل على الجهاز ده':'<span style="color:var(--muted)">لسه ما دخلتش بحساب</span>');
   var licBtns=L.mode==='account'
     ?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
-      (L.sessionLost?'<button class="btn primary" type="button" data-act="lic-login">سجّل الدخول من جديد</button>':'<button class="btn ghost" type="button" data-act="lic-check">اتأكد من الترخيص</button>')+
+      (L.sessionLost?'<button class="btn primary" type="button" data-act="lic-login">'+(LANG==='en'?'Sign in again':'سجّل الدخول من جديد')+'</button>':'<button class="btn ghost" type="button" data-act="lic-check">اتأكد من الترخيص</button>')+
       '<button class="btn ghost" type="button" data-act="lic-logout">تسجيل خروج</button></div>'
     :'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
       '<button class="btn primary" type="button" data-act="lic-activate">فعّل بكود</button>'+
@@ -4990,7 +4990,7 @@ function syncBanner(){
   try{ var _bs=syncStore(); if(_bs.notice&&_bs.authWarn&&!_bs.dirty){ _bs.notice=''; _bs.authWarn=false; syncStoreSet(_bs); } }catch(_){}
   if(!driveLinkedNow()&&!syncStore().notice&&!syncStore().conflict)return '';
   var st=syncStore(), msg='', cls='', acts='';
-  if(st.notice){msg=st.notice;cls='warn'; if(st.authWarn){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="relogin-now">سجّل الدخول من جديد</button></div>';}
+  if(st.notice){msg=st.notice;cls='warn'; if(st.authWarn){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="relogin-now">'+(LANG==='en'?'Sign in again':'سجّل الدخول من جديد')+'</button></div>';}
     if(st.emptyHold){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-allow-empty">ارفع المحل الفاضي</button></div>';}}
   else if(st.conflict){msg='فيه نسخة أحدث على الإنترنت. بنجيبها دلوقتي.';cls='warn';}
   else if(st.dirty){
@@ -5082,13 +5082,27 @@ function syncPaint(){try{syncClearEmptyHold();}catch(_){}var e=document.getEleme
 /* الشريط العلوي لازم يقول الحقيقة: فيه تعديل لسه ما اترفعش؟ يبقى مش أخضر */
 function syncDriveBar(){
   try{
-    if(!driveLinkedNow())return;
     var st=syncStore();
+    if(!driveReady()){
+      var ever=false; try{ ever=!!JSON.parse(localStorage.getItem('mobile_shop_drvtok')||'null'); }catch(_){}
+      DRV.state(ever?(DRV.offlineChoice?'offline':'reauth'):'notlinked');
+      return;
+    }
     if(st.conflict){DRV.state('conflict');return;}
     if(st.dirty){ if((st.tries||0)>=2){DRV.state('fail');} else {DRV.state('pending');} return; }
     if(SYNC.staleBuild){DRV.state('fail');return;}
     DRV.state('linked');
   }catch(_){}
+}
+/* توكن درايف خلص: ده مش انتهاء جلسة الحساب — بنقول الحقيقة ونعرض نافذة الربط */
+function syncDriveAuthLost(){
+  try{
+    DRV.needGesture=true;
+    DRV.state(DRV.offlineChoice?'offline':'reauth');
+    DRV.renewFailed('no_auth');
+  }catch(_){}
+  try{ syncPaint(); }catch(_){}
+  try{ syncSchedule(5000); }catch(_){}
 }
 function syncCanon(o){ if(o===null||typeof o!=='object')return JSON.stringify(o); if(Array.isArray(o)){var a=[];for(var i=0;i<o.length;i++)a.push(syncCanon(o[i]));return '['+a.join(',')+']';} var k=Object.keys(o).sort(),b=[];for(var j=0;j<k.length;j++){if(k[j]==='_upd'||k[j]==='_dev')continue;b.push(JSON.stringify(k[j])+':'+syncCanon(o[k[j]]));}return '{'+b.join(',')+'}'; }
 function syncFingerprint(x){var h=2166136261;for(var i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+x.length;}
@@ -5732,7 +5746,7 @@ async function syncTick(){
       var pr=await licCall('sync',{op:'pull',token:captured,baseRev:_fp?-1:(st.rev||0)});
       if((authGet()||{}).t!==captured)return;
       if(pr&&pr.ok&&pr.data)syncCheckBuild(pr.data.meta);
-      if(!pr.ok){if(pr.code==='no_auth'){syncNeedRelogin();return;}syncReplyError(pr);return;}
+      if(!pr.ok){if(pr.code==='no_auth'){syncDriveAuthLost();return;}syncReplyError(pr);return;}
       SYNC.error='';
       if(pr.data){
         var n0=syncStore();
@@ -5899,7 +5913,7 @@ async function syncTick(){
         syncSchedule(500);
       } else { next.conflict=true; syncStoreSet(next); try{DRV.state('conflict');}catch(e){} render(); }
     }
-    else if(reply.code==='no_auth'){syncNeedRelogin();}
+    else if(reply.code==='no_auth'){syncDriveAuthLost();}
     else if(reply.code==='empty_guard'){SYNC.error='empty_guard';}
     else syncReplyError(reply);
   }catch(_){SYNC.error='offline';try{var _cf=syncStore(); if(_cf.dirty){_cf.tries=(_cf.tries||0)+1; _cf.err='offline'; syncStoreSet(_cf);}}catch(_){}}
