@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.09">
+<html lang="ar" dir="rtl" data-build="2026-12-21.10">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -137,7 +137,7 @@ body.locked{overflow:hidden}
 .seg button{flex:1;min-height:42px;border:0;background:transparent;border-radius:9px;font-weight:800;color:var(--ink2);font-size:calc(13.5px * var(--fk,1));font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--accent-soft);color:var(--accent)}
 .seg button:disabled{opacity:.35}
-.sheet-wrap{position:fixed;inset:0;z-index:60;background:rgba(4,8,16,.66);display:flex;align-items:flex-end;justify-content:center}
+.sheet-wrap{position:fixed;inset:0;z-index:9500;background:rgba(4,8,16,.66);display:flex;align-items:flex-end;justify-content:center}
 .sheet-wrap[hidden]{display:none}
 .sheet{background:var(--bg2);width:100%;max-width:560px;max-height:92vh;border-radius:22px 22px 0 0;display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden;
   border-top:1px solid var(--line);animation:up .18s ease-out}
@@ -148,9 +148,9 @@ body.locked{overflow:hidden}
 .x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:calc(16px * var(--fk,1));font-family:inherit;cursor:pointer}
 .sheet-body{padding:14px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
 .sheet-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px;background:var(--bg2);box-shadow:0 -12px 24px -18px #000}
-.cfm-wrap{position:fixed;inset:0;z-index:80;background:rgba(4,8,16,.72);display:flex;align-items:center;justify-content:center;padding:22px}
+.cfm-wrap{position:fixed;inset:0;z-index:9600;background:rgba(4,8,16,.72);display:flex;align-items:center;justify-content:center;padding:22px}
 .cfm{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px 16px;max-width:420px;width:100%;box-shadow:var(--shadow)}
-.cfm-wrap.donew{background:none;pointer-events:none;z-index:95;align-items:flex-start;justify-content:center;padding:10px 12px 0}
+.cfm-wrap.donew{background:none;pointer-events:none;z-index:9600;align-items:flex-start;justify-content:center;padding:10px 12px 0}
 .cfm-wrap.donew .cfm{pointer-events:auto;max-width:360px;width:auto;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;box-shadow:var(--shadow);background:var(--card)}
 .cfm-wrap.donew .done-ic{width:20px;height:20px;flex:0 0 auto}
 .cfm-wrap.donew .done-ic svg{width:20px;height:20px}
@@ -178,7 +178,7 @@ body.locked{overflow:hidden}
 .stop-ic{width:66px;height:66px;border-radius:50%;background:var(--bad-soft);border:2px solid var(--bad);color:var(--bad);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:calc(34px * var(--fk,1));font-weight:900;line-height:1}
 .stop-msg{font-size:calc(15.5px * var(--fk,1));font-weight:900;line-height:1.7;margin-bottom:16px;white-space:pre-line}
 .cfm.stop .btn{width:100%}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom));z-index:90;pointer-events:none;background:#e9f1fa;color:#0a1120;
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom));z-index:9700;pointer-events:none;background:#e9f1fa;color:#0a1120;
   padding:11px 16px;border-radius:12px;font-size:calc(13.5px * var(--fk,1));font-weight:800;max-width:88%;text-align:center;box-shadow:0 16px 40px -16px #000}
 .toast[hidden]{display:none}
 .tbl-card{background:var(--card);border-radius:var(--r);padding:12px 12px 4px;border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -887,7 +887,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.09';
+var BUILD_ID='2026-12-21.10';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1906,7 +1906,7 @@ function route(){
   window.scrollTo(0,0);
 }
 /* ============ prefs / language / theme ============ */
-var LANG='ar';
+var LANG=(function(){try{return localStorage.getItem('mobile_shop_lang')==='en'?'en':'ar';}catch(e){return 'ar';}})();
 var APP_TITLE=document.title;
 function setDocTitle(t){ document.title=t||APP_TITLE; }
 function prefs(){
@@ -1999,7 +1999,10 @@ function applyPrintSize(sz){
 window.addEventListener('beforeprint',function(){applyPrintSize(prefs().invoice);});
 function applyPrefs(){
   var p=prefs();
-  LANG = p.lang==='en' ? 'en' : 'ar';
+  /* اللغة المختارة بتتحفظ على الجهاز، وشاشات الدخول بتقراها حتى لو مفيش حساب داخل */
+  var _au0=null; try{ _au0=authGet(); }catch(_au1){}
+  if(_au0&&_au0.u){ LANG = p.lang==='en' ? 'en' : 'ar'; try{ localStorage.setItem('mobile_shop_lang',LANG); }catch(_lng){} }
+  else { try{ LANG = localStorage.getItem('mobile_shop_lang')==='en' ? 'en' : 'ar'; }catch(_lng2){ LANG='ar'; } }   /* اللغة تفضل محفوظة على الجهاز حتى لو خرج من الحساب */
   document.documentElement.setAttribute('data-theme',p.theme==='light'?'light':'dark');
   document.documentElement.setAttribute('data-font',p.font==='large'?'large':'normal');
   document.documentElement.setAttribute('dir',LANG==='en'?'ltr':'rtl');
@@ -2364,6 +2367,65 @@ EN['يرجع للعميل']='Refund to the customer';
 EN['المكسب يقل']='Profit drops by';
 EN['اكتب كمية في صنف واحد على الأقل']='Type a quantity in at least one item';
 EN['الكمية أكبر من المتبقي']='Quantity is more than the remaining';
+
+/* ==== door + licence sheet English (item 14) ==== */
+EN['أهلاً بيك']='Welcome';
+EN['ادخل على حساب المحل، أو اعمل حساب جديد وتجرّبه ١٠ أيام.']='Sign in to the shop account, or make a new account and try it for 10 days.';
+EN['الدخول بحساب موجود']='Sign in with an existing account';
+EN['إنشاء حساب']='Create an account';
+EN['تسجيل الدخول']='Sign in';
+EN['اربط درايف بتاعك']='Link your Drive';
+EN['شغل محلك بيتحفظ على جوجل درايف بتاعك، عشان يفضل معاك لو الموبايل باظ أو غيّرته، وتقدر تفتح المحل من أي جهاز.']='Your shop is saved on your own Google Drive, so it stays with you if the phone breaks or you change it, and you can open the shop from any device.';
+EN['دوس «اربط جوجل درايف» واختار الإيميل اللي عملت بيه الحساب، ووافق على إذن الحفظ.']='Tap "Link Google Drive", pick the email you made the account with, and allow saving.';
+EN['اربط جوجل درايف']='Link Google Drive';
+EN['كمّل من غير درايف دلوقتي']='Continue without Drive for now';
+EN['الربط بيدّيك نسخة على حسابك ترجّعها لو الموبايل باظ. لو كمّلت من غيره، شغلك هيتحفظ على الجهاز ده بس، وتقدر تربط في أي وقت من الإعدادات.']='Linking gives you a copy on your account to restore if the phone breaks. If you skip it, your work stays on this device only and you can link any time from settings.';
+EN['اكتب كلمة المرور بتاعة']='Type the password for';
+EN['كلمة المرور']='Password';
+EN['نسيت كلمة المرور']='Forgot password';
+EN['مش انت؟']='Not you?';
+EN['دخول']='Sign in';
+EN['اسم المستخدم']='Username';
+EN['إظهار كلمة المرور']='Show password';
+EN['اسم المحل']='Shop name';
+EN['الإيميل']='Email';
+EN['الكود']='Code';
+EN['كلمة السر الجديدة']='New password';
+EN['كلمة السر تاني']='Password again';
+EN['اكتبه تاني']='Type it again';
+EN['أربع خانات وتبدأ. الحساب بيبدأ بتجربة ١٠ أيام.']='Four fields and you are in. The account starts with a 10-day trial.';
+EN['اعمل الحساب']='Create the account';
+EN['كود جديد لكلمة السر']='New password code';
+EN['اكتب اسم المستخدم، ولو الحساب عليه إيميل هنبعتلك كود تغيّر بيه كلمة السر.']='Type the username; if the account has an email we will send a code to change the password.';
+EN['ابعتلي كود']='Send me a code';
+EN['هنبعتلك كود على الإيميل']='We will send a code to the email';
+EN['اكتب الكود اللي وصلك، وكلمة السر الجديدة.']='Type the code you got and the new password.';
+EN['غيّر كلمة السر']='Change the password';
+EN['تأكيد']='Confirm';
+EN['بعتنالك كود ٦ أرقام على الإيميل ده. اكتبه تحت عشان نعمل الحساب.']='We sent a 6-digit code to this email. Type it below to create the account.';
+EN['إعادة إرسال بعد']='Resend after';
+EN['إعادة إرسال']='Resend';
+EN['٦ على الأقل']='at least 6';
+EN['هنبعتلك كود على الإيميل ده عشان نتأكد إنه بتاعك.']='We will send a code to this email to confirm it is yours.';
+EN['رجوع']='Back';
+EN['التجربة المجانية على الجهاز ده اتاخدت قبل كده. فعّل البرنامج بكود ترخيص، أو ادخل بحساب موجود.']='The free trial on this device has already been used. Activate the app with a licence code, or sign in with an existing account.';
+EN['التجربة خلصت. فعّل البرنامج بكود ترخيص عشان تكمّل. بياناتك زي ما هي.']='The trial has ended. Activate the app with a licence code to keep using it. Your data is still here.';
+EN['فعّل بكود الترخيص']='Activate with a licence code';
+EN['تفعيل بكود ترخيص']='Activate with a licence code';
+EN['كود الترخيص']='Licence code';
+EN['كود التفعيل']='Activation code';
+EN['إدخال كود التفعيل']='Enter the activation code';
+EN['تفعيل النسخة']='Activate the app';
+EN['تفعيل']='Activate';
+EN['لو معاك كود، اكتبه هنا والتجربة بتتحول لمدة الترخيص. لو لسه مش معاك، كمّل على التجربة عادي.']='If you have a code, type it here and the trial turns into the licence period. If not, carry on with the trial.';
+EN['دخول بحساب']='Sign in with an account';
+EN['الدخول للتعديل هنا ممكن يوقف التعديل على الجهاز التاني. لو هتتفرّج بس، اختار دخول للعرض.']='Signing in to edit here can stop editing on the other device. If you only want to look, pick view-only sign-in.';
+EN['هتشوف نفس شغل المحل. الإضافة والتعديل من الجهاز التاني بس.']='You will see the same shop work. Adding and editing only from the other device.';
+EN['التفعيل متوقف في نسخة المعاينة.']='Activation is off in the preview build.';
+EN['تسجيل الدخول متوقف في نسخة المعاينة.']='Sign-in is off in the preview build.';
+EN['مثال: mahmoud123']='e.g. mahmoud123';
+EN['مثال: name@gmail.com']='e.g. name@gmail.com';
+EN['مثال: موبايلات النور']='e.g. Noor Mobiles';
 var EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
 function _arw(ch){return !!ch && /[\u0621-\u064A]/.test(ch);}
 /* آخر خطوة بعد الرندر: أي نص عربي اتكتب بعد الترجمة العامة (شرايب الحالة، شريط الدرايف، أزرار الحوار) بيتترجم هنا */
