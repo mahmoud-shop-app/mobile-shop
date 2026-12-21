@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.01">
+<html lang="ar" dir="rtl" data-build="2026-12-21.02">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -887,7 +887,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.01';
+var BUILD_ID='2026-12-21.02';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1833,7 +1833,7 @@ function resetNewer(a,b){
 function syncForcePush(){
   try{
     var st=syncStore(); if(!st)return;
-    st.allowEmpty=true; delete st.emptyHold; delete st.notice;
+    st.allowEmpty=true; delete st.emptyHold; delete st.notice; delete st.noticeKey;
     st.dirty=true; st.gen=(st.gen||0)+1;
     syncStoreSet(st); syncSchedule(200);
   }catch(_){}
@@ -2003,6 +2003,7 @@ function applyPrefs(){
   document.documentElement.setAttribute('lang',LANG);
   setDocTitle(LANG==='en'?'Stock':'ستوك');
   applyPrintSize(p.invoice);
+  try{ if(DRV&&DRV.repaint)DRV.repaint(); }catch(_){}
 }
 var EN={"اليوم": "Today", "مفيش نتائج": "No results", "الإجمالي هو اللي بتقبضه من العميل، وشراء قطع غيار هو اللي دفعته بره. لو القطعة من البضاعة اللي عندك سيب خانة الشراء فاضية عشان متتحسبش مرتين.": "Total is what you collect from the customer, parts bought is what you paid outside. If the part comes from your own stock, leave the parts box empty so it is not counted twice.", "المبالغ بتظهر نقط، وتقدر تدوس على العين في شاشة المبيعات تشوفها. اختار عرض دائم لو عايزها ظاهرة على طول.": "Amounts show as dots; tap the eye on the sales screen to see them. Pick Always show to keep them visible.", "البضاعة": "Inventory", "المبيعات": "Sales", "الصيانة": "Repairs", "خدمات فوري": "Services", "خدمات الدفع": "Payments", "النسخة الاحتياطية فيها كل حاجة: البضاعة، الفواتير، الصيانة، خدمات الدفع، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.": "The backup holds everything: stock, invoices, warranty, repairs, payment services and the store name. The rest of the app runs offline with no connection.", "احتياطي": "Backup", "الإعدادات": "Settings", "النسخة الاحتياطية": "Backup", "تابع بضاعة المحل من أجهزة وإكسسوارات. بياناتك محفوظة على جهازك.": "Devices and accessories in one place. Your data stays on this device.", "الفواتير ومكسب الشهر، كله من شاشة واحدة.": "Invoices and monthly profit, all on one screen.", "أجهزة العملاء اللي في الصيانة وحالتها.": "Customer devices in repair and where they stand.", "الخدمات اللي بتقبضها للعملاء والرسوم وتوتال اليوم.": "Services you collect for customers, the fees and today's total.", "نسخة من بياناتك ترجعها في أي وقت، ووقت آخر نسخة.": "A copy of your data you can restore any time, and when the last one was.", "ظبّط بيانات المحل وشكل البرنامج.": "Store name, your details and data controls.", "بعد كده هتقف شاشات الإدخال لحد ما تفعّل النسخة من الإعدادات.": "After that, entry screens lock until you activate from settings.", "انتهت فترة التجربة": "Trial ended", "البيانات كلها موجودة زي ما هي. فعّل النسخة من الإعدادات عشان تكمل تسجيل بيع أو صيانة.": "All your data is still here. Activate from settings to keep recording sales or repairs.", "أصناف متاحة": "Items in stock", "قيمة البضاعة": "Stock value", "البضاعة قليلة": "Low stock", "+ إضافة صنف": "+ Add item", "الكل": "All", "أجهزة": "Devices", "إكسسوارات": "Accessories", "الصنف": "Item", "النوع": "Type", "الكمية": "Qty", "شراء": "Buy", "بيع": "Sell", "جهاز": "Device", "إكسسوار": "Accessory", "الأسعار بالجنيه المصري. الأحمر يعني الصنف خلص، والأصفر يعني الكمية قليلة. اضغط على أي صنف عشان تعدله.": "Prices in Egyptian pounds. A red quantity means sold out, amber means low stock. Tap any item to edit it.", "مفيش بضاعة متاحة للبيع": "No items match", "مفيش بضاعة لسه": "Stock is empty", "اضغط \"إضافة صنف\" وابدأ تدخل الأجهزة والإكسسوارات.": "Tap \"Add item\" to start entering devices and accessories.", "دوّر بالاسم أو الـIMEI": "Search by name or IMEI", "جديد": "New", "مستعمل": "Used", "مبيعات النهارده": "Sales today", "مبيعات الشهر": "Sales this month", "مكسب الشهر": "Profit this month", "مكسب الأجهزة": "Device profit", "مكسب فوري": "Service fees", "قيمة البضاعة بسعر الشراء": "Stock value at cost", "رسوم فوري النهارده": "Service fees today", "+ بيع جديد": "+ New sale", "الفواتير": "Invoices", "مفيش فواتير لسه": "No invoices yet", "مفيش فواتير في اليوم ده": "No invoices on that day", "اختار يوم تاني أو امسح اليوم ترجع للشهر.": "Pick another day, or clear the day to go back to the month.", "مستلم": "Received", "جاري": "In progress", "جاري العمل": "In progress", "خلص": "Done", "اتسلم": "Delivered", "جاهز للتسليم": "Ready", "في الورشة": "In workshop", "دخل الشهر": "In this month", "مفيش أجهزة": "No devices", "مفيش أجهزة هنا": "No devices here", "مفيش عمليات هنا": "No operations here", "غيّر الفلتر أو سجّل صيانة جديدة.": "Change the filter or add a new repair.", "غيّر الفلتر أو سجّل عملية جديدة.": "Change the filter or add a new service.", "دوّر بالاسم أو الموبايل أو IMEI": "Search by name, mobile or IMEI", "دوّر بالاسم أو الموبايل أو الجهاز أو الباسورد": "Search by name, mobile, device or password", "إظهار": "Show", "إخفاء": "Hide", "رقم سري": "PIN", "بصمة/وش": "Biometric", "نمط": "Pattern", "بدون": "None", "نوع القفل": "Lock type", "الباسورد أو الرمز": "Password or code", "الباسورد بيظهر مخفي في الكارت، ومش بيطلع في أي فاتورة مطبوعة.": "The password stays hidden on the card and never appears on a printed invoice.", "العطل": "Fault", "الموبايل": "Phone", "تاريخ الاستلام": "Date in", "تاريخ التسليم": "Date out", "تم الاستلام": "Received", "السعر": "Price", "صيانة جديدة": "New repair", "إضافة الصيانة": "Add repair", "تفاصيل الصيانة": "Repair details", "حذف": "Delete", "حذف الصنف": "Delete item", "حذف العملية": "Delete operation", "حفظ": "Save", "تم": "Done", "طباعة": "Print", "عميل نقدي": "Cash customer", "اختياري": "Optional", "اسم العميل": "Customer name", "رقم الموبايل": "Mobile number", "طريقة الدفع": "Payment method", "كاش": "Cash", "شهور": "months", "سنة": "1 year", "سنتين": "2 years", "إصدار الفاتورة": "Issue invoice", "سعر البيع النهائي": "Final sell price", "الفاتورة": "Invoice", "فاتورة رقم": "Invoice no.", "الإجمالي": "Total", "شكراً لتعاملكم معانا · الأسعار بالجنيه المصري": "Thank you · Prices in Egyptian pounds", "بيع جديد": "New sale", "الماركة": "Brand", "السعة": "Storage", "اللون": "Colour", "الحالة": "Condition", "سعر الشراء": "Buy price", "سعر البيع": "Sell price", "المورد": "Supplier", "تاريخ الدخول": "Date in", "إضافة الصنف": "Add item", "إضافة صنف": "Add item", "أضف": "Add", "تعديل صنف": "Edit item", "حفظ التعديل": "Save changes", "اسم المحل": "Store name", "اسم المحل (بيظهر في الفاتورة)": "Store name (shown on the invoice)", "رقم التليفون": "Phone number", "بيانات المحل": "Store details", "الترخيص": "Licence", "رقم الجهاز": "Device ID", "نسخ": "Copy", "حالة النسخة": "Licence status", "مفعّلة": "Activated", "التجربة انتهت": "Trial ended", "كود التفعيل": "Activation code", "تفعيل النسخة": "Activate", "ابعت رقم الجهاز للمالك وهو يديك كود التفعيل والصقه هنا. التجربة ": "Send the device ID to the owner, then paste the code here. The trial is ", " يوم من أول تشغيل.": " days from first launch.", "لون النظام": "Colour", "اللون بيتطبق على كل التطبيق وبيتحفظ على الجهاز ده.": "Applies to the whole app and is saved on this device.", "البيانات": "Data", "البيانات محفوظة على الجهاز ده بس، مفيش سيرفر ولا حساب.": "Data is stored on this device only. No server, no account.", "المتصفح مش بيسمح بالحفظ هنا، فالتعديلات هتضيع لما تقفل الصفحة.": "This browser blocks storage, so changes are lost when you close the page.", "امسح البيانات وابدأ من الصفر": "Erase data and start over", "رجّع البيانات التجريبية": "Restore sample data", "الملخص": "Summary", "آخر نسخة احتياطية": "Last backup", "لسه مفيش نسخة احتياطية": "No backup yet", "نسخ احتياطي الآن (ملف)": "Back up now (file)", "استرجاع من ملف": "Restore from file", "الملف بينزل على جهازك، وتقدر ترجعه في أي وقت أو على موبايل تاني لو الجهاز باظ.": "The file downloads to your device; restore it any time, or on another phone if this one breaks.", "نسخة على الجهاز": "On this device", "اربط جوجل درايف (محتاج لينك https)": "Connect Google Drive (needs an https link)", "الربط بجوجل درايف محتاج التطبيق يشتغل على عنوان https ثابت + تسجيل دخول جوجل. النسخة دي محلية، فالنسخ والاسترجاع شغالين بالملف.": "Google Drive needs the app on a fixed https address plus a Google sign-in. This build is local, so backup and restore work through the file.", "ملاحظة": "Note", "النسخة الاحتياطية فيها كل حاجة: البضاعة، الفواتير، الصيانة، خدمات الدفع، واسم المحل. باقي التطبيق شغال أوفلاين عادي من غير أي ربط.": "The backup holds everything: stock, invoices, warranty, repairs, services and the store name. The rest of the app runs offline with no connection.", "عمليات النهارده": "Operations today", "محصل النهارده": "Collected today", "رسوم النهارده": "Fees today", "تفصيل النهارده": "Today's breakdown", "عملية خدمة جديدة": "New service", "نوع الخدمة": "Service type", "القناة أو المحفظة": "Channel or wallet", "رقم العميل أو المحفظة": "Customer or wallet number", "رقم العملية أو المرجع (اختياري)": "Reference (optional)", "المبلغ المحصل": "Amount collected", "الرسوم": "Fees", "التاريخ والوقت بيتسجلوا أوتوماتيك وقت الحفظ.": "Date and time are recorded automatically when you save.", "حفظ العملية": "Save", "الرسوم هي مكسبك من الخدمة، وبتتحسب في التقارير منفصلة عن مكسب الأجهزة.": "The fee is your profit on the service, counted separately from device profit.", "شحن رصيد": "Top-up", "فواتير": "Bills", "تحويل فلوس": "Money transfer", "استلام فلوس": "Receive money", "فودافون كاش": "Vodafone Cash", "إتصالات كاش": "Etisalat Cash", "أورنج كاش": "Orange Cash", "وي باي": "WE Pay", "إنستا باي": "InstaPay", "شاشة مكسورة، بطارية...": "Broken screen, battery...", "مثال: 1985 أو L-2-5-8": "e.g. 1985 or L-2-5-8", "مثال: iPhone 13 أو كابل Type-C": "e.g. iPhone 13 or USB-C cable", "15 رقم": "15 digits", "اسم المورد": "Supplier name", "تم تفعيل النسخة": "Licence activated", "الكود مش صح للجهاز ده": "That code does not match this device", "اكتب كود التفعيل": "Enter the activation code", "افتح التطبيق من لينك https عشان التفعيل يشتغل": "Open the app from its https link so activation can work", "بيتحقق...": "Checking...", "رقم الجهاز اتنسخ": "Device ID copied", "مش قادر أنسخ، اكتب الرقم بإيدك": "Could not copy, type it manually", "اللون اتغير": "Colour changed", "اتحفظ": "Saved", "اتحفظت العملية": "Operation saved", "هتخرج وتسيب اللي كتبته؟": "Leave and lose what you typed?", "استكمال": "Keep editing", "إلغاء إضافة جهاز للصيانة": "Discard this repair", "إلغاء تعديل الصيانة": "Discard repair changes", "إلغاء إضافة صنف": "Discard this item", "إلغاء تعديل الصنف": "Discard item changes", "إلغاء البيعة": "Discard this sale", "إلغاء الخدمة": "Discard this service", "اتحفظت الإعدادات": "Settings saved", "اتحفظ الشعار": "Logo saved", "اتفعّلت النسخة": "Licence activated", "اتضافت البيعة": "Sale added", "اتضاف للبضاعة": "Added to stock", "اتضافت للصيانة": "Added to repairs", "اتحذف": "Deleted", "اتحذفت": "Deleted", "اتمسحت البيانات، ابدأ من الصفر": "Data erased, starting fresh", "رجعت البيانات التجريبية": "Sample data restored", "رجعت البيانات من الملف": "Data restored from the file", "النسخة اتنزلت على جهازك": "Backup downloaded", "مش قادر أقرا الملف": "Could not read the file", "الملف مش نسخة احتياطية صحيحة": "That file is not a valid backup", "النسخة مش مفعّلة. فعّلها من الإعدادات": "Not activated. Activate it from settings", "الكمية أكبر من المتاح": "Quantity is more than available", "اكتب اسم الصنف": "Enter the item name", "اكتب المبلغ": "Enter the amount", "اكتب سعر البيع": "Enter the sell price", "اكتب نوع الجهاز": "Enter the device type", "اختار الصنف": "Choose the item", "محتاج التطبيق يبقى على لينك https ومربوط بجوجل الأول": "The app must be on an https link and connected to Google first", "الربط جاهز، ناقص تسجيل الدخول": "Connection ready, sign-in still needed", "تحذف الصنف ده من البضاعة؟": "Delete this item from stock?", "تحذف العملية دي؟": "Delete this operation?", "تحذف سجل الصيانة ده؟": "Delete this repair record?", "هتمسح البضاعة والفواتير وطلبات الصيانة وخدمات الدفع. اسم المحل ورقم التليفون وباقي بيانات المحل هتفضل. تكمّل؟": "All items, invoices and repairs will be erased. Continue?", "الأمثلة هتاخد مكان البضاعة والفواتير وطلبات الصيانة وخدمات الدفع اللي سجلتها. اسم المحل ورقم التليفون وباقي بيانات المحل هتفضل. تكمّل؟": "Sample data will replace what you entered. Continue?", "شراء قطع غيار": "Parts bought", "المكسب": "Profit", "المبالغ في المبيعات": "Money on the sales screen", "عرض دائم": "Always show", "الخصوصية": "Privacy", "المبالغ": "Money", "المظهر": "Appearance", "اللغة": "Language", "عربي": "Arabic", "+ بيع جديد": "+ New sale", "بيع جديد": "New sale", "الوضع": "Mode", "ليلي": "Dark", "نهاري": "Light", "حجم الخط": "Text size", "عادي": "Normal", "كبير": "Large", "مقاس الطباعة": "Print size", "حراري 80 مم": "80mm thermal", "شعار المحل": "Store logo", "ارفع صورة": "Upload image", "شيل": "Remove", "مفيش شعار": "No logo", "حفظ PDF": "Save PDF", "مشاركة واتساب": "Share on WhatsApp", "اختار Save as PDF من شاشة الطباعة": "Choose Save as PDF in the print dialog", "ملخص ": "Summary: ", "يومي": "Daily", "أسبوعي": "Weekly", "شهري": "Monthly", "النهارده": "today", "الأسبوع": "this week", "الشهر": "Month", "الإجمالي": "Total", "إجمالي البيع": "Total sales", "الربح": "Profit", "عدد الفواتير": "Invoices", "الخدمات": "Services", "من السبت ": "since Sat ", "من أول ": "from 1 ", "سعر البيع ناقص سعر الشراء": "sell price minus cost", "كل الفواتير بسعر شراء": "all invoices have a cost", "منها ": "of them ", " بدون سعر شراء": " without a cost", "اتسلموا": "delivered", "دخلوا": "received", "عمليات": "ops", "اتباع ": "Sold ", "+ عملية جديدة": "+ New service", "الشعار بيظهر في الفاتورة والطباعة، ومحفوظ على الجهاز بس.": "The logo appears on the invoice and in print, and is stored on this device only.", "الطباعة بتطلع من شاشة الطباعة في الجهاز، وتقدر تختار PDF من هناك.": "Printing goes through the device print dialog, where you can pick PDF.", "الفاتورة اتنسخت، الصقها في واتساب": "Invoice copied, paste it in WhatsApp", "جنيه": "EGP", "رسوم ": "Fees ", "عملية ": "ref ", "دخل ": "In ", "العميل: ": "Customer: ", "ت: ": "Tel: ", "اتنسخ": "Copied", "واتساب": "WhatsApp", "الصنف ده عليه فاتورة، فهيتأرشف مش يتحذف": "This item has an invoice, so it will be archived rather than deleted", "اتأرشف": "Archived", "اتأرشف من البضاعة": "Archived from stock", "حذف الصنف من قائمة البضاعة": "Delete from stock", "أرشفة الصنف": "Archive item", "الصنف ده مستخدم في فاتورة، فمش هيتحذف. هيتأرشف ويختفي من البضاعة والإجماليات، والفاتورة تفضل زي ما هي.": "This item appears on an invoice, so it will not be deleted. It will be archived: it leaves stock and the totals, and the invoice stays as it is.", "هيتحذف نهائي من قائمة البضاعة. مفيش فاتورة بتستخدمه.": "It will be removed from stock for good. No invoice uses it.", "الجهاز ده اتباع، فمش هينفع يتحذف. تقدر تأرشفه.": "This device was sold, so it cannot be deleted. You can archive it.", "حذف نهائي": "Delete for good", "أرشفة": "Archive", "إلغاء": "Cancel", "عرض المؤرشف": "Show archived", "المؤرشف": "Archived"};
 
@@ -4983,38 +4984,56 @@ function driveLinkedNow(){
   try{ if(DRV&&DRV.tok)return true; }catch(_){}
   return false;
 }
+/* نصوص إشعارات المزامنة بلغتين: النص بيتختار وقت الرسم، مش وقت ما الإشعار اتسجل.
+   الإشعار القديم اللي اتسجل قبل التحديث بيتعرف من نصه العربي، فبيتحول إنجليزي برضه. */
+var SYNC_NOTICE_TXT={
+  relogin:{ar:'الربط بالإنترنت انتهى. شغلك محفوظ على الجهاز بس، وهيرفع أول ما تسجّل الدخول تاني.',en:'Your link to the server has ended. Your work is saved on this device only — it will upload once you sign in again.'},
+  conflict:{ar:'فيه بيانة اتعدلت من جهازين. اختار النسخة اللي تحبها، وبعد ما تختار بنرفع اللي عندك.',en:'Something was changed on two devices. Pick the copy you want, then we upload what you have.'}
+};
+function syncNoticeKey(st){
+  var k=(st&&st.noticeKey)||'';
+  if(k&&SYNC_NOTICE_TXT[k])return k;
+  var t=(st&&st.notice)||'';
+  for(var kk in SYNC_NOTICE_TXT){ if(SYNC_NOTICE_TXT[kk].ar===t)return kk; }
+  return '';
+}
 function syncBanner(){
   var a=authGet(); if(!a||!a.u||!a.t)return '';
-  if(SYNC.staleBuild)return '<div class="banner warn"><b>فيه نسخة أحدث من البرنامج</b>حدّث الصفحة عشان تعديلاتك تترفع وتشوف آخر حاجة.<div class="banner-acts"><button type="button" class="btn sm primary" data-act="reload-app">حدّث دلوقتي</button></div></div>';
-  try{ var _bs=syncStore(); if(_bs.notice&&_bs.authWarn&&!_bs.dirty){ _bs.notice=''; _bs.authWarn=false; syncStoreSet(_bs); } }catch(_){}
+  var en=(LANG==='en');
+  if(SYNC.staleBuild)return '<div class="banner warn"><b>'+(en?'A newer version of the app is available':'فيه نسخة أحدث من البرنامج')+'</b>'+(en?'Refresh the page so your changes upload and you see the latest.':'حدّث الصفحة عشان تعديلاتك تترفع وتشوف آخر حاجة.')+'<div class="banner-acts"><button type="button" class="btn sm primary" data-act="reload-app">'+(en?'Refresh now':'حدّث دلوقتي')+'</button></div></div>';
+  try{ var _bs=syncStore(); if(_bs.notice&&_bs.authWarn&&!_bs.dirty){ _bs.notice=''; delete _bs.noticeKey; _bs.authWarn=false; syncStoreSet(_bs); } }catch(_){}
   if(!driveLinkedNow()&&!syncStore().notice&&!syncStore().conflict)return '';
   var st=syncStore(), msg='', cls='', acts='';
-  if(st.notice){msg=st.notice;cls='warn'; if(st.authWarn){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="relogin-now">'+(LANG==='en'?'Sign in again':'سجّل الدخول من جديد')+'</button></div>';}
-    if(st.emptyHold){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-allow-empty">ارفع المحل الفاضي</button></div>';}}
-  else if(st.conflict){msg='فيه نسخة أحدث على الإنترنت. بنجيبها دلوقتي.';cls='warn';}
+  if(st.notice){
+    /* النص بيتكتب بلغة الواجهة وقت الرسم، مش وقت ما الرسالة اتسجلت */
+    var _nk=syncNoticeKey(st);
+    msg=_nk?SYNC_NOTICE_TXT[_nk][en?'en':'ar']:st.notice;
+    cls='warn'; if(st.authWarn){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="relogin-now">'+(en?'Sign in again':'سجّل الدخول من جديد')+'</button></div>';}
+    if(st.emptyHold){acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-allow-empty">'+(en?'Upload the empty shop':'ارفع المحل الفاضي')+'</button></div>';}}
+  else if(st.conflict){msg=(en?'There is a newer copy online. Fetching it now.':'فيه نسخة أحدث على الإنترنت. بنجيبها دلوقتي.');cls='warn';}
   else if(st.dirty){
     if((st.tries||0)>=2){
-      msg=(LANG==='en'?'We could not upload the changes to the server'+syncErrText(st.err)+'. They are still saved on this device.':'مش قادرين نرفع التعديلات للسيرفر'+syncErrText(st.err)+'. التعديلات لسه محفوظة على الجهاز ده.');
+      msg=(en?'We could not upload the changes to the server'+syncErrText(st.err)+'. They are still saved on this device.':'مش قادرين نرفع التعديلات للسيرفر'+syncErrText(st.err)+'. التعديلات لسه محفوظة على الجهاز ده.');
       cls='bad';
-      acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-retry">جرّب تاني</button><button type="button" class="btn sm ghost" data-act="sync-drop">شيل التعديل المعلّق</button></div>';
+      acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="sync-retry">'+(en?'Try again':'جرّب تاني')+'</button><button type="button" class="btn sm ghost" data-act="sync-drop">'+(en?'Drop the pending change':'شيل التعديل المعلّق')+'</button></div>';
     } else if(!driveReady()){
-      msg=(LANG==='en'?'Not linked — some changes have not been uploaded yet.':'مش مربوط — فيه تعديلات لسه ما اترفعتش.');
+      msg=(en?'Not linked — some changes have not been uploaded yet.':'مش مربوط — فيه تعديلات لسه ما اترفعتش.');
       cls='bad';
-      acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="drv-relink">'+(LANG==='en'?'Reconnect Drive':'أعد الربط')+'</button></div>';
-    } else { msg=(SYNC.busy?(LANG==='en'?'Uploading your changes…':'بيترفع دلوقتي…'):(LANG==='en'?'Your changes are saved on this device and will upload by themselves.':'التعديلات محفوظة على الجهاز وهتترفع لوحدها.')); cls='warn'; }
+      acts='<div class="banner-acts"><button type="button" class="btn sm primary" data-act="drv-relink">'+(en?'Reconnect Drive':'أعد الربط')+'</button></div>';
+    } else { msg=(SYNC.busy?(en?'Uploading your changes…':'بيترفع دلوقتي…'):(en?'Your changes are saved on this device and will upload by themselves.':'التعديلات محفوظة على الجهاز وهتترفع لوحدها.')); cls='warn'; }
   }
-  else if(st.at){msg=(LANG==='en'?'Last copy on the server: ':'آخر اتصال بالإنترنت: ')+syncTime(st.at)+'.';}
+  else if(st.at){msg=(en?'Last copy on the server: ':'آخر اتصال بالإنترنت: ')+syncTime(st.at)+'.';}
   if(!msg)return '';
   return '<div class="banner'+(cls?' '+cls:'')+'">'+msg+acts+'</div>';
 }
 function syncNeedRelogin(){
-  var st=syncStore(); st.notice=(LANG==='en'?'Your link to the server has ended. Your work is saved on this device only — it will upload once you sign in again.':'الربط بالإنترنت انتهى. شغلك محفوظ على الجهاز بس، وهيرفع أول ما تسجّل الدخول تاني.'); st.authWarn=1; syncStoreSet(st);
+  var st=syncStore(); st.noticeKey='relogin'; st.notice=SYNC_NOTICE_TXT.relogin.ar; st.authWarn=1; syncStoreSet(st);
   SYNC.error='auth_warn'; syncPaint();
   /* keep trying to renew in the background: the moment the session comes back the queue goes up by itself */
   var waits=[2500,60000,300000,900000,1800000], i=0;
   function attempt(){
     try{ licVerifyNow().then(function(r){
-      if(r&&r.ok){var s2=syncStore(); s2.notice=''; delete s2.authWarn; delete s2.pending; s2.tries=0; delete s2.err; syncStoreSet(s2); SYNC.error=''; syncPaint(); syncSchedule(150); return;}
+      if(r&&r.ok){var s2=syncStore(); s2.notice=''; delete s2.noticeKey; delete s2.authWarn; delete s2.pending; s2.tries=0; delete s2.err; syncStoreSet(s2); SYNC.error=''; syncPaint(); syncSchedule(150); return;}
       i++; if(i<waits.length) setTimeout(attempt, waits[i]);
     }); }catch(_e){ i++; if(i<waits.length) setTimeout(attempt, waits[i]); }
   }
@@ -5031,7 +5050,7 @@ function licKeepAlive(){
     licCall('verify',{token:a.t}).then(function(r){
       if(!r||!r.ok)return;
       var st=syncStore();
-      if(st.notice||st.authWarn||st.pending){ delete st.pending; st.tries=0; delete st.err; delete st.notice; delete st.authWarn; syncStoreSet(st); SYNC.error=''; syncPaint(); syncSchedule(200); }
+      if(st.notice||st.authWarn||st.pending){ delete st.pending; st.tries=0; delete st.err; delete st.notice; delete st.noticeKey; delete st.authWarn; syncStoreSet(st); SYNC.error=''; syncPaint(); syncSchedule(200); }
     });
   }catch(_){}
 }
@@ -5052,11 +5071,11 @@ try{ setInterval(drvKeepAlive, 120000); }catch(_){}
 try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden){ setTimeout(licKeepAlive,3000); setTimeout(drvKeepAlive,4000); } }); }catch(_){}
 try{ window.addEventListener('online',function(){ setTimeout(licKeepAlive,2000); setTimeout(drvKeepAlive,2500); }); }catch(_){}
 function syncReloginNow(){
-  var st=syncStore(); st.notice=''; delete st.authWarn; syncStoreSet(st);
+  var st=syncStore(); st.notice=''; delete st.noticeKey; delete st.authWarn; syncStoreSet(st);
   authSet(null); render(); toast('سجّل دخولك تاني');
 }
 function syncRetryNow(){
-  var st=syncStore(); st.tries=0; delete st.err; st.notice=''; syncStoreSet(st);
+  var st=syncStore(); st.tries=0; delete st.err; st.notice=''; delete st.noticeKey; syncStoreSet(st);
   SYNC.error=''; syncPaint(); syncSchedule(60); toast('بنحاول نرفع تاني…');
 }
 function syncDropPending(){
@@ -5281,7 +5300,8 @@ function syncBeginConflict(list,pr){
   st.conflictData={rev:pr.rev,at:pr.at||'',data:pr.data};
   st.conflictList=list;
   st.tries=0; delete st.err;
-  st.notice='فيه بيانة اتعدلت من جهازين. اختار النسخة اللي تحبها، وبعد ما تختار بنرفع اللي عندك.';
+  st.noticeKey='conflict';
+  st.notice=SYNC_NOTICE_TXT.conflict.ar;
   syncStoreSet(st);
   try{DRV.state('conflict');}catch(_){}
   queueConflicts(list,true);
@@ -5291,7 +5311,7 @@ function syncFinishConflict(){
   var st=syncStore();
   if(!st.conflict)return;
   delete st.conflictData; delete st.conflictList;
-  st.conflict=false; st.dirty=true; st.gen=(st.gen||0)+1; st.tries=0; delete st.err; delete st.notice;
+  st.conflict=false; st.dirty=true; st.gen=(st.gen||0)+1; st.tries=0; delete st.err; delete st.notice; delete st.noticeKey;
   syncStoreSet(st);
   try{ syncBaseline=syncSnapStr(); }catch(_){}
   try{ _saveRaw(); }catch(_){}
@@ -5456,33 +5476,47 @@ DRV.renewFailed=function(code){
     DRV.showModal();
   }catch(_){}
 };
+DRV.modalHtml=function(){
+  var en=(LANG==='en');
+  return '<div role="dialog" aria-modal="true" style="width:100%;max-width:420px;background:var(--card,#fff);color:var(--ink,#0f1a2b);border:1px solid var(--line,#d8dfe8);border-radius:18px;padding:18px;box-shadow:0 24px 60px -20px rgba(6,12,22,.55);font:inherit">'+
+    '<div style="font-weight:900;font-size:15px;margin-bottom:8px">'+(en?'Drive link stopped':'الربط بدرايف اتوقف')+'</div>'+
+    '<div style="font-size:12.5px;line-height:1.7;color:var(--ink2,#2b3d54);margin-bottom:14px">'+
+    (en?'The permission that lets the app save to your Drive has expired. Your work is still saved on this device, but it is not being uploaded until you link again.'
+        :'الصلاحية اللي البرنامج بيحفظ بيها على درايف بتاعك انتهت. شغلك لسه محفوظ على الجهاز، بس مش بيترفع على درايف لحد ما تربط تاني.')+'</div>'+
+    '<button type="button" data-drvm="relink" class="btn primary" style="width:100%">'+(en?'Link again':'أعد الربط')+'</button>'+
+    '<button type="button" data-drvm="later" class="btn ghost" style="width:100%;margin-top:8px">'+(en?'Continue offline and link later':'كمّل أوفلاين واربط بعدين')+'</button>'+
+    '</div>';
+};
 DRV.showModal=function(){
   try{
-    if(DRV.modalShown)return;
-    var en=(LANG==='en');
     var d=document.getElementById('drvModal');
     if(!d){
       d=document.createElement('div'); d.id='drvModal';
       d.style.cssText='position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(6,12,22,.55)';
       document.body.appendChild(d);
     }
-    d.innerHTML='<div role="dialog" aria-modal="true" style="width:100%;max-width:420px;background:var(--card,#fff);color:var(--ink,#0f1a2b);border:1px solid var(--line,#d8dfe8);border-radius:18px;padding:18px;box-shadow:0 24px 60px -20px rgba(6,12,22,.55);font:inherit">'+
-      '<div style="font-weight:900;font-size:15px;margin-bottom:8px">'+(en?'Drive link stopped':'الربط بدرايف اتوقف')+'</div>'+
-      '<div style="font-size:12.5px;line-height:1.7;color:var(--ink2,#2b3d54);margin-bottom:14px">'+
-      (en?'The permission that lets the app save to your Drive has expired. Your work is still saved on this device, but it is not being uploaded until you link again.'
-          :'الصلاحية اللي البرنامج بيحفظ بيها على درايف بتاعك انتهت. شغلك لسه محفوظ على الجهاز، بس مش بيترفع على درايف لحد ما تربط تاني.')+'</div>'+
-      '<button type="button" data-drvm="relink" class="btn primary" style="width:100%">'+(en?'Link again':'أعد الربط')+'</button>'+
-      '<button type="button" data-drvm="later" class="btn ghost" style="width:100%;margin-top:8px">'+(en?'Continue offline and link later':'كمّل أوفلاين واربط بعدين')+'</button>'+
-      '</div>';
+    if(!d._drvClick){
+      d._drvClick=true;
+      d.onclick=function(ev){
+        var b=ev.target&&ev.target.closest?ev.target.closest('[data-drvm]'):null;
+        if(!b)return;
+        var what=b.getAttribute('data-drvm');
+        if(what==='relink'){ DRV.gesture=true; DRV.hideModal(); DRV.renew().catch(function(){}); setTimeout(function(){DRV.gesture=false;},2000); }
+        else { DRV.offlineChoice=true; try{localStorage.setItem('mobile_shop_drv_offline','1');}catch(_){}
+               DRV.hideModal(); try{DRV.state('offline');}catch(_){} try{syncPaint();}catch(_){} }
+      };
+    }
+    d.innerHTML=DRV.modalHtml();     /* النص بيتكتب بلغة الواجهة الحالية وقت الرسم، مش وقت التحميل */
     d.hidden=false; DRV.modalShown=true;
-    d.onclick=function(ev){
-      var b=ev.target&&ev.target.closest?ev.target.closest('[data-drvm]'):null;
-      if(!b)return;
-      var what=b.getAttribute('data-drvm');
-      if(what==='relink'){ DRV.gesture=true; DRV.hideModal(); DRV.renew().catch(function(){}); setTimeout(function(){DRV.gesture=false;},2000); }
-      else { DRV.offlineChoice=true; try{localStorage.setItem('mobile_shop_drv_offline','1');}catch(_){}
-             DRV.hideModal(); try{DRV.state('offline');}catch(_){} try{syncPaint();}catch(_){} }
-    };
+  }catch(_){}
+};
+/* لو اللغة اتغيرت والنافذة مفتوحة: نعيد رسمها باللغة الجديدة (بتتنادى من applyPrefs) */
+DRV.repaint=function(){
+  try{
+    if(!DRV.modalShown)return;
+    var d=document.getElementById('drvModal');
+    if(!d||d.hidden)return;
+    d.innerHTML=DRV.modalHtml();
   }catch(_){}
 };
 DRV.hideModal=function(){
