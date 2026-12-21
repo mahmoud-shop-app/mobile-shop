@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.13">
+<html lang="ar" dir="rtl" data-build="2026-12-21.14">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -137,6 +137,7 @@ body.locked{overflow:hidden}
 .seg button{flex:1;min-height:42px;border:0;background:transparent;border-radius:9px;font-weight:800;color:var(--ink2);font-size:calc(13.5px * var(--fk,1));font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--accent-soft);color:var(--accent)}
 .seg button:disabled{opacity:.35}
+[hidden]{display:none!important}   /* hidden لازم يخفي فعلًا حتى لو العنصر عليه display من inline style */
 .sheet-wrap{position:fixed;inset:0;z-index:9500;background:rgba(4,8,16,.66);display:flex;align-items:flex-end;justify-content:center}
 .sheet-wrap[hidden]{display:none}
 .sheet{background:var(--bg2);width:100%;max-width:560px;max-height:92vh;border-radius:22px 22px 0 0;display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden;
@@ -889,7 +890,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.13';
+var BUILD_ID='2026-12-21.14';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -1066,7 +1067,7 @@ function mergeInto(local,stored){
       } else if(lu!==tu){
         if(tu>lu){L[i]=other;out.changed=true;}
       } else {
-        out.conflicts.push({coll:coll,id:r.id,name:r.name||r.id,mine:r,theirs:other});
+        out.conflicts.push({coll:coll,id:r.id,name:conflictName(coll,r),mine:r,theirs:other});
       }
     }
     for(i=0;i<T.length;i++){
@@ -1118,6 +1119,16 @@ function flushConflicts(){
 }
 var _conflictFromCloud=false;
 /* بيوصف الفرق بالكلام العادي عشان صاحب المحل يقرر من غير ما يفتح حاجة */
+function conflictName(coll,rec){
+  try{
+    var r=rec||{}, en=(LANG==='en');
+    if(coll==='items')return (r.name||(en?'an item':'صنف'))+(r.imei?' · '+r.imei:'');
+    if(coll==='sales')return (en?'invoice ':'فاتورة ')+(r.serial||r.title||'');
+    if(coll==='repairs')return (r.device||r.name||(en?'a repair':'جهاز'))+(r.customer?(en?' · ':' · ')+r.customer:'');
+    if(coll==='services')return (r.type||(en?'a service':'عملية'))+(r.amount?' · '+num(r.amount)+(en?' EGP':' جنيه'):'');
+    return r.name||(en?'this record':'البيانة دي');
+  }catch(_){return (LANG==='en'?'this record':'البيانة دي');}
+}
 function conflictDiff(c){
   try{
     var a=c.mine||{}, b=c.theirs||{};
@@ -1133,6 +1144,7 @@ function conflictDiff(c){
 }
 function askVersion(c){
   return new Promise(function(res){
+    try{ if(!c.name||c.name===c.id)c.name=conflictName(c.coll,c.mine||c.theirs); }catch(_cn){}
     var w=document.createElement('div');
     w.className='cfm-wrap';
     w.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><div class="cfm-msg">'+
@@ -6187,7 +6199,7 @@ DRV.showModal=function(){
       };
     }
     d.innerHTML=DRV.modalHtml();     /* النص بيتكتب بلغة الواجهة الحالية وقت الرسم، مش وقت التحميل */
-    d.hidden=false; DRV.modalShown=true;
+    d.hidden=false; d.style.display='flex'; DRV.modalShown=true;
   }catch(_){}
 };
 /* لو اللغة اتغيرت والنافذة مفتوحة: نعيد رسمها باللغة الجديدة (بتتنادى من applyPrefs) */
@@ -6195,12 +6207,12 @@ DRV.repaint=function(){
   try{
     if(!DRV.modalShown)return;
     var d=document.getElementById('drvModal');
-    if(!d||d.hidden)return;
+    if(!d||d.hidden||d.style.display==='none')return;
     d.innerHTML=DRV.modalHtml();
   }catch(_){}
 };
 DRV.hideModal=function(){
-  try{ var d=document.getElementById('drvModal'); if(d){d.hidden=true;d.innerHTML='';} DRV.modalShown=false; }catch(_){}
+  try{ var d=document.getElementById('drvModal'); if(d){d.hidden=true;d.style.display='none';d.innerHTML='';d.onclick=null;d._drvClick=false;} DRV.modalShown=false; }catch(_){}
 };
 DRV.scheduleRenew=function(){
   try{
