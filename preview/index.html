@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.08">
+<html lang="ar" dir="rtl" data-build="2026-12-21.09">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -887,7 +887,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.08';
+var BUILD_ID='2026-12-21.09';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -5219,6 +5219,7 @@ var LIC_ERR_EN={
   offline:'No internet. Try again when the network is back.',
   bad_answer:'We could not confirm the licence, try again.',
   server_error:'We could not confirm the licence right now, try again.',
+  no_auth:'The server does not recognise this session. Sign in again.',
   no_session:'The licence is not confirmed. Sign in again so we can confirm it.'
 };
 function licErrText(code){ return (LANG==='en'?(LIC_ERR_EN[code]||''):'')||LIC_ERR[code]||''; }
@@ -5236,6 +5237,7 @@ var LIC_ERR={
   offline:'مفيش نت. جرّب لما الشبكة ترجع',
   bad_answer:'مقدرناش نأكد الترخيص، جرّب تاني',
   server_error:'مقدرناش نأكد الترخيص دلوقتي، جرّب تاني',
+  no_auth:'السيرفر مش عارف الجلسة دي. سجّل دخول تاني.',
   no_session:'الترخيص مش متأكد. سجّل دخول تاني عشان نتأكد من الترخيص'
 };
 function authGet(){ try{ var r=localStorage.getItem(LIC_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
@@ -8329,6 +8331,12 @@ document.addEventListener('submit',async function(e){
       await askDone(_life?(_en3?'Activated — lifetime licence':'اتفعّل — الترخيص مدى الحياة')
         :(_et?((_en3?'Activated. The licence runs until ':'اتفعّل. الترخيص شغّال لحد ')+_et):(_en3?'Activated':'اتفعّل')));
     } else {
+      if(rc&&rc.code==='no_auth'){
+        /* توكن قديم من السيرفر القديم: نمسحه وندخّل من جديد على السيرفر الحالي */
+        authSet(null); closeSheet(); render();
+        toast(_en3?'The server does not recognise this session. Sign in again.':'السيرفر مش عارف الجلسة دي. سجّل دخول تاني.');
+        licLoginSheet(); return;
+      }
       var _msg=(rc&&rc.code)
         ? (licErrText(rc.code)||(_en3?'We could not activate the code. Try again.':'مقدرناش نفعّل الكود دلوقتي. جرّب تاني.'))
         : (_en3?'We could not activate the code, try again.':'ماعرفناش نفعّل الكود، جرّب تاني.');
