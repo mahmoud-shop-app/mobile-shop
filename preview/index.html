@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.04">
+<html lang="ar" dir="rtl" data-build="2026-12-21.05">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -887,7 +887,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.04';
+var BUILD_ID='2026-12-21.05';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2459,6 +2459,7 @@ function doorSession(){var a=authGet();if(!a||!a.u||!a.t)return null;if(a.ends&&
 function driveGatePending(){
   try{
     if(driveLinkedNow())return false;
+    if(!doorSession())return false;        /* الربط خطوة بعد إنشاء الحساب، مش شاشة للجهاز من غير حساب */
     var need=false;
     try{ need=(localStorage.getItem('mobile_shop_need_drive')==='1'); }catch(_){}
     if(!need){ var a=authGet(); need=!!(a&&a.u&&a.t&&a.needDrive); }
@@ -2490,11 +2491,29 @@ function doorHtml(){
   var m=DOOR.mode||'start';
   var head='<div class="door"><div class="door-card"><div class="door-brand">'+BRAND_SVG+'<span>'+(LANG==='en'?'Stock':'ستوك')+'</span></div>';
   var note=(DOOR.info?'<div class="door-info">'+esc(DOOR.info)+'</div>':'')+'<div class="door-err">'+esc(DOOR.err||'')+'</div>';
+  var en0=(LANG==='en');
+  var _L0=null; try{ _L0=licState(); }catch(_l0){}
+  var _dead=!!(_L0&&(_L0.trialLimit||_L0.locked||_L0.expired));
+  var _deadTxt='';
+  if(_dead){
+    _deadTxt=_L0&&_L0.trialLimit
+      ? (en0?'The free trial on this device has already been used. Activate the app with a licence code, or sign in with an existing account.'
+             :'التجربة المجانية على الجهاز ده اتاخدت قبل كده. فعّل البرنامج بكود ترخيص، أو ادخل بحساب موجود.')
+      : (en0?'The trial has ended. Activate the app with a licence code to keep using it. Your data is still here.'
+             :'التجربة خلصت. فعّل البرنامج بكود ترخيص عشان تكمّل. بياناتك زي ما هي.');
+  }
+  var deadBox=_dead
+    ? ('<div class="door-info" style="color:var(--warn)">'+esc(_deadTxt)+'</div>'+
+       '<button class="btn ghost" type="button" data-act="door-activate" style="width:100%;margin-top:8px">'+(en0?'Activate with a licence code':'فعّل بكود الترخيص')+'</button>')
+    : '';
   if(m==='start'){
-    return head+'<div class="door-title">أهلاً بيك</div>'+
-      '<div class="door-sub">ادخل على حساب المحل، أو اعمل حساب جديد وتجرّبه ١٠ أيام.</div>'+
-      '<button class="btn primary" type="button" data-act="door-mode" data-m="login" style="width:100%">تسجيل الدخول</button>'+
-      '<button class="btn ghost" type="button" data-act="door-mode" data-m="signup" style="width:100%;margin-top:8px">إنشاء حساب</button>'+
+    return head+'<div class="door-title">'+(en0?'Welcome':'أهلاً بيك')+'</div>'+
+      '<div class="door-sub">'+(en0?'Sign in to the shop account, or make a new account and try it for 10 days.':'ادخل على حساب المحل، أو اعمل حساب جديد وتجرّبه ١٠ أيام.')+'</div>'+
+      deadBox+
+      (_dead
+        ? '<button class="btn ghost" type="button" data-act="door-mode" data-m="login" style="width:100%;margin-top:8px">'+(en0?'Sign in with an existing account':'الدخول بحساب موجود')+'</button>'
+        : '<button class="btn primary" type="button" data-act="door-mode" data-m="login" style="width:100%">'+(en0?'Sign in':'تسجيل الدخول')+'</button>'+
+          '<button class="btn ghost" type="button" data-act="door-mode" data-m="signup" style="width:100%;margin-top:8px">'+(en0?'Create an account':'إنشاء حساب')+'</button>')+
       note+'</div></div>';
   }
   var lastUser=''; try{ lastUser=localStorage.getItem('mobile_shop_lastuser')||''; }catch(e){}
@@ -2519,6 +2538,7 @@ function doorHtml(){
       note+
       '<button class="btn primary'+(DOOR.busy?' loading':'')+'" type="submit" style="width:100%"'+(DOOR.busy?' disabled':'')+'>دخول</button>'+
       '<button class="btn ghost" type="button" data-act="door-forget-user" style="width:100%;margin-top:8px">مش انت؟</button>'+
+      deadBox+
       '</form></div></div>';
   }
   if(m==='login'){
@@ -2530,6 +2550,7 @@ function doorHtml(){
       note+
       '<button class="btn primary'+(DOOR.busy?' loading':'')+'" type="submit" style="width:100%"'+(DOOR.busy?' disabled':'')+'>تسجيل الدخول</button>'+
       '<button class="linkbtn" type="button" data-act="door-mode" data-m="signup">إنشاء حساب</button>'+
+      deadBox+
       '</form></div></div>';
   }
   if(m==='signup'){
@@ -2544,6 +2565,7 @@ function doorHtml(){
       note+
       '<button class="btn primary'+(DOOR.busy?' loading':'')+'" type="submit" style="width:100%"'+(DOOR.busy?' disabled':'')+'>اعمل الحساب</button>'+
       '<button class="btn ghost" type="button" data-act="door-mode" data-m="start" style="width:100%;margin-top:8px">رجوع</button>'+
+      deadBox+
       '</form></div></div>';
   }
   if(m==='forgot'){
@@ -2757,6 +2779,7 @@ function render(){
     var _gated=false;
     try{ _gated=driveGatePending(); }catch(_ge){}
     if(_gated){ DOOR.mode='drive'; DOOR.err=''; DOOR.info=''; }
+    else if(DOOR.mode==='drive'){ DOOR.mode='start'; DOOR.err=''; DOOR.info=''; }
     else try{
       var _a0=authGet();
       if(_a0&&_a0.u&&_a0.t&&!DOOR.err&&!DOOR.info){
@@ -7928,7 +7951,7 @@ document.addEventListener('click',async function(e){
     try{ localStorage.setItem('mobile_shop_drv_skip','1'); }catch(_sk){}
     DRV.offlineChoice=true;
     try{ localStorage.setItem('mobile_shop_drv_offline','1'); }catch(_so){}
-    try{ DOOR.busy=false; DOOR.err=''; DOOR.info=''; }catch(_sd){}
+    try{ DOOR.busy=false; DOOR.err=''; DOOR.info=''; DOOR.mode='start'; }catch(_sd){}
     driveGateLinked();
     render();
   }
