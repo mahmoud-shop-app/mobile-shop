@@ -2,7 +2,7 @@
    index.html: network-first، ولو النت قطع بيرجّع النسخة المحفوظة (بيدوّر على /mobile-shop/ و /mobile-shop/index.html)
    الباقي: cache-first
    أي طلب مش من نفس الأصل (جوجل / Apps Script): شبكة بس ومش بيتكاش */
-const CACHE = 'ms-v2026-12-21.03';
+const CACHE = 'ms-v2026-12-21.04';
 /* بنجيب الـscope وقت الحاجة (مش وقت تحميل الملف) عشان مفيش أي اعتماد على globals وقت التحميل */
 function scopeOf() { return (self.registration && self.registration.scope) || './'; }
 function shell() { var s = scopeOf(); return [s, s + 'index.html']; }

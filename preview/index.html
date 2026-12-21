@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.03">
+<html lang="ar" dir="rtl" data-build="2026-12-21.04">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -520,7 +520,7 @@ main .banner.info b{color:var(--ink)}
   .rp .inv-total-v{font-size:calc(16px * var(--fk,1));white-space:nowrap}
 }
 </style>
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com https://accounts.google.com; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; frame-src https://accounts.google.com; form-action 'none'"><style>/* ===== ستوك بورد؟ لا: شخصية ستوك ===== */
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com https://accounts.google.com https://stock-license.mahmoudmahmoudshehata54.workers.dev; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; frame-src https://accounts.google.com; form-action 'none'"><style>/* ===== ستوك بورد؟ لا: شخصية ستوك ===== */
 #ms{position:fixed;left:12px;bottom:14px;z-index:45;display:block}
 #ms[hidden]{display:none}
 #ms .notice{z-index:3}
@@ -887,7 +887,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.03';
+var BUILD_ID='2026-12-21.04';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -5130,7 +5130,11 @@ function licVerify(code,dev){
   });
 }
 /* ===== الترخيص على حساب: كود مرة واحدة + يوزر وباسورد + تحقق أونلاين ===== */
-var LIC_API='https://script.google.com/macros/s/AKfycbxQQDftovVAV1zi75rvt19uZdzVJF_U00vPIygVjAV-t7_v2u5dYt-MQpC1F1FUZbPfGA/exec';
+var LIC_API='https://stock-license.mahmoudmahmoudshehata54.workers.dev/';
+var LIC_API_OLD='https://script.google.com/macros/s/AKfycbxQQDftovVAV1zi75rvt19uZdzVJF_U00vPIygVjAV-t7_v2u5dYt-MQpC1F1FUZbPfGA/exec';
+var LIC_READ_ACTIONS={'verify':1,'door':1,'login':1,'trial':1};
+var LIC_WRITE_OWNER={signup_start:'old',signup_resend:'old',signup_confirm:'old',reset_request:'old',reset_confirm:'old',activate:'new',apply_code:'new'};
+var LIC_FALLBACK_CODES={bad_login:1,no_session:1,bad_answer:1,server_error:1,unknown_action:1};
 var LIC_GRACE_DAYS=14;              /* أقصى مدة أوفلاين بعد آخر تحقق ناجح */
 var LIC_KEY='mobile_shop_auth_v2';
 var LICSTORE_KEY='mobile_shop_lic_v2';
@@ -5176,19 +5180,19 @@ function authAgeDays(){ var a=authGet(); if(!a||!a.at)return 1e9; var t=new Date
 function accountExpired(a){return !!(a && (a.expired || (a.ends && !(Date.parse(a.ends)>Date.now()))));}
 function authFresh(){ var a=authGet();return authOk()&&!accountExpired(a)&&authAgeDays()<LIC_GRACE_DAYS; }
 var ISO_BUILD=false; /* نسخة معاينة معزولة: مفيش أي اتصال بالسيرفر */
-function licCall(action,payload){
+function licPost(url,action,payload){
   if(ISO_BUILD) return Promise.resolve({ok:false,code:'iso_offline'});
   return new Promise(function(res){
-    if(!LIC_API){ res({ok:false,code:'no_server'}); return; }
+    if(!url){ res({ok:false,code:'no_server'}); return; }
     var body=JSON.stringify({action:action,dev:deviceId(),fp:deviceFp(),plat:devicePlatform(),app:'stock',v:2,payload:payload||{}});
     var ctrl=window.AbortController?new AbortController():null;
     var tmo=setTimeout(function(){ if(ctrl){try{ctrl.abort();}catch(e){}} },40000);
     var opt={method:'POST',body:body,headers:{'Content-Type':'text/plain;charset=utf-8'}};
     if(ctrl)opt.signal=ctrl.signal;
-    fetch(LIC_API,opt).then(function(r){ return r.text(); }).then(function(txt){
+    fetch(url,opt).then(function(r){ return r.text(); }).then(function(txt){
       clearTimeout(tmo);
       var j=null; try{ j=JSON.parse(txt); }catch(e){}
-      if(!j){ res({ok:false,code:'bad_answer'}); return; }
+      if(!j){ res({__transport:1,ok:false,code:'bad_answer'}); return; }
       if(j.ok){
         var prev=authGet()||{};
         if(action==='activate'||action==='login'||action==='verify'){
@@ -5203,9 +5207,25 @@ function licCall(action,payload){
         if((j.code==='no_session'||j.code==='bad_login'||j.code==='disabled'||j.code==='kicked') && (action==='verify' || action==='login')){var _sl=licStoreGet();_sl.sessionLost={code:j.code,at:new Date().toISOString()};licStoreSet(_sl);}
         res(j);
       }
-    }).catch(function(){ clearTimeout(tmo); res({ok:false,code:'offline'}); });
+    }).catch(function(){ clearTimeout(tmo); res({__transport:1,ok:false,code:'offline'}); });
   });
 }
+function licCall(action,payload){
+  if(ISO_BUILD) return Promise.resolve({ok:false,code:'iso_offline'});
+  var w=LIC_WRITE_OWNER[action];
+  var first=w?(w==='old'?LIC_API_OLD:LIC_API):LIC_API;
+  var second=w?'':LIC_API_OLD;
+  return licPost(first,action,payload).then(function(r){
+    if(!second||!r) return r;
+    var retry=r.__transport||(!r.ok&&LIC_FALLBACK_CODES[r.code]);
+    if(!retry) return r;
+    return licPost(second,action,payload).then(function(r2){
+      if(r2&&r2.__transport) return {ok:false,code:'offline'};
+      return (r2&&r2.ok)?r2:r;
+    });
+  });
+}
+
 function licVerifyNow(){
   if(syncViewer()){syncSchedule(100);return Promise.resolve({ok:true});}
   if(!authOk()) return Promise.resolve({ok:false,code:'no_account'});
