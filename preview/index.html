@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.06">
+<html lang="ar" dir="rtl" data-build="2026-12-21.07">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -887,7 +887,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.06';
+var BUILD_ID='2026-12-21.07';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2645,8 +2645,8 @@ function licRunBanner(){
     if(acctIsTrial(a))return '';
     var ends=(a.ends&&Date.parse(a.ends)>Date.now())?a.ends:((paid&&paid.ends)||'');
     var en=(LANG==='en');
-    if(!ends||Date.parse(ends)>Date.now()+3650*86400000){
-      return '<div class="banner info"><b>'+(en?'Licensed':'النسخة مرخّصة')+'</b>'+(en?'This shop is licensed.':'المحل ده مرخّص.')+'</div>';
+    if(a.life||a.ends===''||!ends||Date.parse(ends)>Date.now()+3650*86400000){
+      return '<div class="banner info"><b>'+(en?'Licensed':'النسخة مرخّصة')+'</b>'+(en?'Lifetime licence.':'الترخيص مدى الحياة.')+'</div>';
     }
     var when=''; try{ when=new Intl.DateTimeFormat(en?'en-GB':'ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date(ends)); }catch(e){ when=''; }
     return '<div class="banner info"><b>'+(en?'Licensed':'النسخة مرخّصة')+'</b>'+(en?'Licensed until ':'مرخّص لحد ')+esc(when)+'.</div>';
@@ -8317,10 +8317,17 @@ document.addEventListener('submit',async function(e){
     clearTimeout(_watch);
     if(_b){_b.disabled=false;_b.textContent=_en3?'Activate':'تفعيل';}
     if(rc&&rc.ok){
-      _a.ends=rc.ends||_a.ends; _a.trial=false; _a.endsKnown=true; authSet(_a);
+      /* كود مدى الحياة بيرجع ends فاضي: معناه مفيش تاريخ انتهاء */
+      var _life=(rc.ends==='');
+      _a.ends=_life?'':(rc.ends||_a.ends);
+      _a.trial=false; _a.endsKnown=true;
+      if(_life)_a.life=true; else delete _a.life;
+      authSet(_a);
       paidSet(_a.u,_a.ends);
-      var _et=''; try{ _et=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date(rc.ends||_a.ends)); }catch(e){}
-      closeSheet(); render(); await askDone(_et?((_en3?'Activated. The licence runs until ':'اتفعّل. الترخيص شغّال لحد ')+_et):(_en3?'Activated':'اتفعّل'));
+      var _et=''; if(!_life){ try{ _et=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date(_a.ends)); }catch(e){} }
+      closeSheet(); render();
+      await askDone(_life?(_en3?'Activated — lifetime licence':'اتفعّل — الترخيص مدى الحياة')
+        :(_et?((_en3?'Activated. The licence runs until ':'اتفعّل. الترخيص شغّال لحد ')+_et):(_en3?'Activated':'اتفعّل')));
     } else {
       var _msg=(rc&&rc.code)
         ? (licErrText(rc.code)||(_en3?'We could not activate the code. Try again.':'مقدرناش نفعّل الكود دلوقتي. جرّب تاني.'))
@@ -8708,7 +8715,11 @@ document.addEventListener('submit',async function(e){
     try{ r1=await licCall('activate',{code:code0,user:usr0,pass:p10}); }catch(_e1){ r1=null; }
     clearTimeout(_w1);
     if(b1){b1.disabled=false;b1.textContent=_en?'Activate the licence':'تفعيل النسخة';}
-    if(r1.ok){ try{ paidSet(r1.user||usr0,r1.ends||''); }catch(_ps){} closeSheet(); render(); await askDone(_en?'Licence activated':'اتفعّلت النسخة'); }
+    if(r1.ok){
+      try{ paidSet(r1.user||usr0,r1.ends||''); }catch(_ps){}
+      closeSheet(); render();
+      await askDone((r1.ends==='')?(_en?'Activated — lifetime licence':'اتفعّلت — الترخيص مدى الحياة'):(_en?'Licence activated':'اتفعّلت النسخة'));
+    }
     else { fieldErr(f,(r1&&(r1.code==='user_taken'||r1.code==='weak'))?'user':'code',(r1&&licErrText(r1.code))||(_en?'We could not activate the app. Try again.':'ماعرفناش نفعّل البرنامج، جرّب تاني.')); }
     return;
   }
