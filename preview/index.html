@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.12">
+<html lang="ar" dir="rtl" data-build="2026-12-21.13">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -522,6 +522,8 @@ main .banner.info b{color:var(--ink)}
 </style>
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com https://accounts.google.com https://stock-license.mahmoudmahmoudshehata54.workers.dev; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; frame-src https://accounts.google.com; form-action 'none'"><style>/* ===== ستوك بورد؟ لا: شخصية ستوك ===== */
 #ms{position:fixed;left:12px;bottom:14px;z-index:45;display:block}
+/* فقاعة المساعد مالهاش لازمة على شاشة الدخول — تظهر جوه التطبيق بس */
+html[data-door="1"] #ms{display:none!important}
 #ms[hidden]{display:none}
 #ms .notice{z-index:3}
 #ms .menu{z-index:4}
@@ -887,7 +889,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.12';
+var BUILD_ID='2026-12-21.13';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2982,10 +2984,12 @@ function render(){
     try{ applyPrefs(); applyAccent(curAccent()); }catch(e){}
     var _app=document.getElementById('app'); if(_app)_app.innerHTML=T(doorHtml());
     var _m=document.getElementById('ms'); if(_m)_m.hidden=true;
+    document.documentElement.setAttribute('data-door','1');
     document.documentElement.classList.remove('stock-view-only');
     return;
   }
 
+  document.documentElement.removeAttribute('data-door');
   document.documentElement.classList.toggle('stock-view-only',syncViewer());
   applyPrefs();
   applyAccent(curAccent());
