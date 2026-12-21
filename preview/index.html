@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-build="2026-12-21.16">
+<html lang="ar" dir="rtl" data-build="2026-12-21.17">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -890,7 +890,7 @@ var StockScanDecoder=(()=>{var Nt=Object.defineProperty;var br=Object.getOwnProp
   }catch(_){}
 })();
 
-var BUILD_ID='2026-12-21.16';
+var BUILD_ID='2026-12-21.17';
 /* شبكة أمان: لو الصفحة اتعلقت أو الرندر ماوصلش، لازم يبقى فيه شاشة خروج بدل صفحة فاضية */
 var BOOT_OK=false, BOOT_T=null;
 window.__stockWipeLocal=function(){
@@ -2689,17 +2689,11 @@ function doorHtml(){
   var note=(DOOR.info?'<div class="door-info">'+esc(DOOR.info)+'</div>':'')+'<div class="door-err">'+esc(DOOR.err||'')+'</div>';
   var en0=(LANG==='en');
   var _L0=null; try{ _L0=licState(); }catch(_l0){}
-  /* «خلصت» = تجربة الجهاز اتاخدت، أو الترخيص انتهى، أو أيام التجربة خلصت. مش قفل مؤقت (نت/جلسة). */
-  var _why='';
-  if(_L0){
-    if(_L0.trialLimit)_why='limit';
-    else if(_L0.expired)_why='expired';
-    else if((typeof _L0.days==='number'&&_L0.days<=0)&&_L0.mode!=='account')_why='ended';
-  }
-  var _dead=!!_why;
+  /* زي ٢١.١٥ بالحرف: «خلصت» لو التجربة اتاخدت على الجهاز، أو الترخيص انتهى، أو النسخة مقفولة (أيام التجربة خلصت) */
+  var _dead=!!(_L0&&(_L0.trialLimit||_L0.locked||_L0.expired));
   var _deadTxt='';
   if(_dead){
-    _deadTxt=(_why==='limit')
+    _deadTxt=(_L0&&_L0.trialLimit)
       ? (en0?'The free trial on this device has already been used. Activate the app with a licence code, or sign in with an existing account.'
              :'التجربة المجانية على الجهاز ده اتاخدت قبل كده. فعّل البرنامج بكود ترخيص، أو ادخل بحساب موجود.')
       : (en0?'The trial has ended. Activate the app with a licence code to keep using it. Your data is still here.'
